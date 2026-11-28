@@ -24,6 +24,7 @@ class Link:
     label: str
     url: str
     icon: str = ""
+    description: str = ""
 
 
 @dataclass(frozen=True)
@@ -42,6 +43,8 @@ class Profile:
     bio: str = ""
     location: str = ""
     avatar: str = ""
+    nameplate: str = ""
+    backdrop: str = ""
 
 
 @dataclass(frozen=True)
@@ -154,6 +157,8 @@ def load_config(target: Path | str = ".") -> SiteConfig:
         bio=_as_str(profile_data.get("bio"), "profile.bio"),
         location=_as_str(profile_data.get("location"), "profile.location"),
         avatar=_as_str(profile_data.get("avatar"), "profile.avatar"),
+        nameplate=_as_str(profile_data.get("nameplate"), "profile.nameplate"),
+        backdrop=_as_str(profile_data.get("backdrop"), "profile.backdrop"),
     )
 
     links: list[Link] = []
@@ -164,7 +169,14 @@ def load_config(target: Path | str = ".") -> SiteConfig:
             raise ConfigError(f"第 {index} 个 [[links]] 需要同时填写 label 和 url。")
         if not href.startswith(("http://", "https://", "mailto:")):
             raise ConfigError(f"第 {index} 个 [[links]].url 必须是 http(s) 或 mailto 链接。")
-        links.append(Link(label, href, _as_str(item.get("icon"), f"links[{index}].icon")))
+        links.append(
+            Link(
+                label=label,
+                url=href,
+                icon=_as_str(item.get("icon"), f"links[{index}].icon"),
+                description=_as_str(item.get("description"), f"links[{index}].description"),
+            )
+        )
 
     projects: list[SiteProject] = []
     for index, item in enumerate(_array_of_tables(data, "projects"), start=1):

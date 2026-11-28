@@ -56,11 +56,13 @@ xigua init blog --title "我的站点" --force
 
 | 字段 | 说明 |
 | --- | --- |
-| `status` | 名字上方的小状态，例如「正在写代码」 |
-| `headline` | 一句话身份 |
+| `nameplate` | 可选的首页显示名，例如 `XiGua` |
+| `status` | 名字下方的身份或近况 |
+| `headline` | 简短的方向介绍，例如 `Python / Flutter / Arduino` |
 | `bio` | 简介，支持换行 |
 | `location` | 地点 |
 | `avatar` | 头像 URL；留空时显示站点标题首字 |
+| `backdrop` | 首页背景图的站点相对路径，例如 `assets/home-oregon-coast.webp` |
 
 ### `[[links]]`
 
@@ -68,7 +70,8 @@ xigua init blog --title "我的站点" --force
 [[links]]
 label = "GitHub"
 url = "https://github.com/your-name"
-icon = "github"   # 可选，目前只作为元数据保留
+icon = "github"   # 可选，内置 github、video、subtitles
+description = "开源项目与代码"
 ```
 
 `url` 必须以 `http://`、`https://` 或 `mailto:` 开头。

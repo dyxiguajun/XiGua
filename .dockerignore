@@ -1,0 +1,15 @@
+*
+!Dockerfile
+!README.md
+!pyproject.toml
+!xigua.toml
+!xigua/
+!xigua/**
+!posts/
+!posts/**
+!static/
+!static/**
+!deploy/
+!deploy/nginx.conf
+**/__pycache__/
+**/*.pyc

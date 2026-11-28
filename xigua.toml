@@ -1,28 +1,37 @@
 [site]
 title = "西瓜"
-description = "计算机科学学生，记录项目、学习过程和创作。"
+description = "西瓜的个人主页，收录自制工具、项目和技术文章。"
 url = "https://dyxiguajun.github.io/XiGua"
 lang = "zh-CN"
 author = "西瓜"
-accent = "#ea580c"
-footer = "用 XiGua 生成 · 内容归作者所有"
+accent = "#16745f"
+footer = "项目、工具与技术笔记"
 
 [profile]
-status = "在俄勒冈州立大学读计算机科学"
+nameplate = "XiGua"
+status = "俄勒冈州立大学 · 计算机科学"
 headline = "Python / Flutter / Arduino"
-bio = "在俄勒冈州立大学读计算机科学，预计 2030 年 6 月毕业。平时用 Python、Flutter 和 Arduino 做小项目，也在尝试 Codex、Claude Code 和 Ollama 这类 AI 开发工具。这里记录项目、踩过的坑和正在学的东西。"
+bio = "我用 Python、Flutter 和 Arduino 做小项目。这里收录我做的工具，也记录开发时碰到的问题和学到的东西。"
 location = "Oregon, USA"
-avatar = ""
+backdrop = "assets/home-oregon-coast.webp"
+
+[[links]]
+label = "B 站字幕提取器"
+url = "https://bili.dyxiguajun.dpdns.org/"
+icon = "subtitles"
+description = "在线提取 Bilibili 字幕并导出为 SRT"
 
 [[links]]
 label = "GitHub"
 url = "https://github.com/dyxiguajun"
 icon = "github"
+description = "开源项目与代码"
 
 [[links]]
 label = "Bilibili"
 url = "https://space.bilibili.com/402631059"
 icon = "video"
+description = "西瓜的 B 站空间"
 
 [[projects]]
 name = "GuardianCare Wearable"
@@ -44,7 +53,8 @@ year = "2026"
 
 [[projects]]
 name = "Bili CC Extractor"
-description = "本地 Python 工具，把 Bilibili 自动字幕导出为 SRT；支持视频 URL 和 BV 号两种输入。"
+description = "把 Bilibili 字幕导出为 SRT，支持视频链接和 BV 号。"
+url = "https://bili.dyxiguajun.dpdns.org/"
 tags = ["Python", "Bilibili"]
 year = "2025"
 
