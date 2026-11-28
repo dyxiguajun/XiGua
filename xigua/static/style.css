@@ -1234,7 +1234,7 @@ body:not(.page-post) .progress-bar {
 
 @media (max-width: 720px) {
   .wrap {
-    padding: 0 18px;
+    padding-inline: 18px;
   }
 
   .header-inner {
