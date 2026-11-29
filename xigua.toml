@@ -11,8 +11,7 @@ footer = "项目、工具与技术笔记"
 [profile]
 nameplate = "XiGua"
 status = "俄勒冈州立大学 · 计算机科学"
-headline = "Python / Flutter / Arduino"
-bio = "我用 Python、Flutter 和 Arduino 做小项目。这里收录我做的工具，也记录开发时碰到的问题和学到的东西。"
+bio = "这里收录我做的工具，也记录开发时碰到的问题和学到的东西。"
 location = "Oregon, USA"
 backdrop = "assets/home-oregon-coast.webp"
 

@@ -34,7 +34,7 @@ const siteIcon = { Blog, ChartLine, ClosedCaptioning, Github, Rss, Tags, Video }
     gap: 0.55rem;
     font-size: 1.13rem;
     font-weight: 650;
-    text-shadow: 0 0 5px #0008;
+    text-shadow: var(--line-shadow);
   }
 
   .link-all {

@@ -39,12 +39,32 @@ xigua serve
 
 Windows 上用 `.venv\Scripts\activate` 激活环境。打开 <http://127.0.0.1:8000/>。要创建独立站点，可以运行 `xigua init my-site --title "我的站点"`。
 
+## 配置主页管理员
+
+Docker 部署可以启用主页设置里的管理员登录。用 `python3 deploy/home_auth.py hash-password` 生成密码哈希，终端会隐藏输入。将下面三项写入 NAS 上权限为 `0600` 的私有环境文件。
+
+```dotenv
+XIGUA_HOME_ADMIN_USERNAME=<管理员用户名>
+XIGUA_HOME_ADMIN_HASH=<生成的哈希>
+XIGUA_HOME_AUTH_ORIGIN=https://home.example.com
+```
+
+`XIGUA_HOME_AUTH_ORIGIN` 填写站点的协议和主机，末尾无需斜杠。启动 Compose 时把 `XIGUA_HOME_AUTH_ENV_FILE` 指向该文件。默认未配置时，首页显示访客身份。GitHub Pages 同样支持访客浏览和主题切换。管理员会话最长持续八小时，认证服务重启后需要重新登录。
+
+## 配置服务状态和设备活动
+
+NAS 版使用 Gatus 定时探测公开服务，目标写在 [gatus.yaml](deploy/gatus.yaml)。访客访问 `/api/status` 查看公开摘要。主页登录后可展开 `/api/status/admin` 的检查时间、耗时和内网源站状态。Gatus 的原始接口只在 Compose 网络内可访问。 [Gatus 文档](https://github.com/TwiN/gatus#api)
+
+「西瓜在干嘛」可接入自己部署的设备数据源。在管理员的私有环境文件中设置 `XIGUA_HOME_PRESENCE_API`。它读取与 Pimeng 看板兼容的 `success` 和 `data.pc`、`data.mobile` 字段，设备项需带 `access_time`。`XIGUA_HOME_PUBLIC_APPS` 接受应用名到公开文案的 JSON 映射。源为设备提供 `battery.level`、`battery.charging` 时，可以用 `XIGUA_HOME_SHARE_BATTERY=1` 公开电量和充电状态。设备名和窗口标题只有有效管理员会话能读取。 [Pimeng 看板接口字段](https://github.com/Pimeng/shijian-monitor/blob/8313da05387a26d82234394c5fa9ffaacab2f6ef/src/types/health.ts#L67-L84)
+
 ## 修改内容
 
 | 内容 | 文件 |
 | --- | --- |
-| 首页简介和引文 | [profile.json](homepage/src/assets/profile.json) |
+| 首页简介 | [profile.json](homepage/src/assets/profile.json) |
+| 首页随机格言 | [maxims.json](homepage/src/assets/maxims.json) |
 | 首页项目卡片和社交链接 | [siteLinks.json](homepage/src/assets/siteLinks.json) 和 [socialLinks.json](homepage/src/assets/socialLinks.json) |
+| 首页随机背景 | [Background.vue](homepage/src/components/Background.vue) 使用 [LoliAPI](https://www.loliapi.com/docs/)，加载失败时显示本地海岸图 |
 | 博客配置、个人资料和项目列表 | [xigua.toml](xigua.toml) |
 | 文章 | [posts/](posts/) |
 
@@ -66,3 +86,5 @@ cp -R homepage/dist/. dist/
 - 更多配置和命令见[使用手册](docs/README.md)，也可阅读[完整搭建教程](https://home.dyxiguajun.dpdns.org/blog/%E7%94%A8-xigua-%E6%90%AD%E4%B8%80%E4%B8%AA%E8%87%AA%E5%B7%B1%E7%9A%84%E4%B8%BB%E9%A1%B5%E5%92%8C%E5%8D%9A%E5%AE%A2/)。
 
 首页基于 [imsyy/home](https://github.com/imsyy/home)。[模板 MIT 许可](homepage/public/licenses/imsyy-home.txt) · [Pacifico 字体许可](homepage/public/licenses/pacifico.txt)
+
+首页格言选自 Chinese-Poetry 收录的《论语》《增广贤文》《朱子家训》和《中庸》，语料转换为简体显示。[语料来源](https://github.com/chinese-poetry/chinese-poetry/tree/b8594f81a89752241442f2ce267d6f66f96704ee) · [MIT 许可](homepage/public/licenses/chinese-poetry.txt)

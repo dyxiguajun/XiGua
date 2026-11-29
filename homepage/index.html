@@ -3,21 +3,33 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#142322" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#dfe7ea" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#142322" />
     <script>
       (function () {
         var stored = null;
         try {
-          stored = localStorage.getItem("vueuse-color-scheme");
+          stored = localStorage.getItem("xigua-theme");
+          if (!stored) {
+            // Migrate the key used by earlier versions of the homepage.
+            var legacy = localStorage.getItem("vueuse-color-scheme");
+            if (legacy) {
+              stored = legacy;
+              localStorage.setItem("xigua-theme", legacy);
+            }
+          }
+          if (stored !== "light" && stored !== "dark" && stored !== "auto") {
+            stored = null;
+            localStorage.removeItem("xigua-theme");
+          }
         } catch (error) {}
-        var dark = stored
-          ? stored === "dark" || (stored === "auto" && matchMedia("(prefers-color-scheme: dark)").matches)
-          : true;
+        var dark = stored === "dark"
+          || (stored !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
         document.documentElement.classList.toggle("dark", dark);
+        var themeColor = document.querySelector('meta[name="theme-color"]');
+        if (themeColor) themeColor.setAttribute("content", dark ? "#142322" : "#dfe7ea");
       })();
     </script>
-    <meta name="description" content="西瓜的个人主页，汇集 B 站字幕提取器、自制项目和 Python、Flutter、Arduino 技术笔记。" />
+    <meta name="description" content="西瓜的个人主页，汇集 B 站字幕提取器、自制项目和技术笔记。" />
     <meta name="author" content="西瓜" />
     <link rel="canonical" href="%VITE_SITE_URL%/" />
     <link rel="icon" href="../static/assets/xigua-favicon.png" type="image/png" sizes="64x64" />
@@ -27,7 +39,7 @@
     <meta property="og:locale" content="zh_CN" />
     <meta property="og:site_name" content="XiGua 西瓜" />
     <meta property="og:title" content="XiGua 西瓜｜项目与技术博客" />
-    <meta property="og:description" content="西瓜的个人主页，汇集 B 站字幕提取器、自制项目和 Python、Flutter、Arduino 技术笔记。" />
+    <meta property="og:description" content="西瓜的个人主页，汇集 B 站字幕提取器、自制项目和技术笔记。" />
     <meta property="og:url" content="%VITE_SITE_URL%/" />
     <meta property="og:image" content="%VITE_SITE_URL%/assets/xigua-portrait.webp" />
     <meta property="og:image:type" content="image/webp" />

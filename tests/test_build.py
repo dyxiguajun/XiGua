@@ -191,6 +191,27 @@ def test_refuses_to_overwrite_site_root(config) -> None:
         build(config, out_dir=config.root)
 
 
+@pytest.mark.parametrize("name", ["posts", "static"])
+def test_refuses_to_overwrite_source_directories(config, name) -> None:
+    source = config.root / name
+    source.mkdir(exist_ok=True)
+    (source / "keep.txt").write_text("keep", encoding="utf-8")
+    write_post(config.root, "a.md", '---\ntitle: "A"\n---\nbody')
+
+    with pytest.raises(BuildError, match="拒绝"):
+        build(config, out_dir=source)
+
+    assert (source / "keep.txt").is_file()
+
+
+def test_refuses_to_overwrite_parent_of_site(config) -> None:
+    write_post(config.root, "a.md", '---\ntitle: "A"\n---\nbody')
+    with pytest.raises(BuildError, match="拒绝"):
+        build(config, out_dir=config.root.parent)
+
+    assert (config.root / "xigua.toml").is_file()
+
+
 def test_clean_false_keeps_existing_files(config) -> None:
     out = config.root / "dist"
     out.mkdir()

@@ -11,6 +11,8 @@
 !static/**
 !deploy/
 !deploy/nginx.conf
+!deploy/home_auth.py
+!deploy/home_status.py
 **/__pycache__/
 **/*.pyc
 !homepage/

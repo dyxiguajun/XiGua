@@ -22,9 +22,15 @@ RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY homepage/ ./
 COPY static/assets/ /site/static/assets/
 ARG SITE_URL
-RUN VITE_SITE_URL="$SITE_URL" npm run build
+RUN VITE_SITE_URL="$SITE_URL" VITE_HOME_AUTH=true VITE_HOME_STATUS=true npm run build
 
-FROM nginxinc/nginx-unprivileged:stable-alpine
+FROM python:3.13-slim AS auth
+
+COPY deploy/home_auth.py deploy/home_status.py /app/
+USER 65532:65532
+ENTRYPOINT ["python", "/app/home_auth.py"]
+
+FROM nginxinc/nginx-unprivileged:stable-alpine AS web
 
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=blog /site/dist/ /usr/share/nginx/html/

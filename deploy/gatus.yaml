@@ -1,0 +1,24 @@
+ui:
+  title: XiGua 服务状态
+
+endpoints:
+  - name: home
+    group: public
+    url: https://home.dyxiguajun.dpdns.org/
+    interval: 60s
+    conditions: ["[STATUS] == 200"]
+  - name: progress
+    group: public
+    url: https://progress.dyxiguajun.dpdns.org/api/v1/health
+    interval: 60s
+    conditions: ["[STATUS] == 200"]
+  - name: bili-cc
+    group: public
+    url: https://bili.dyxiguajun.dpdns.org/
+    interval: 60s
+    conditions: ["[STATUS] == 200"]
+  - name: home-origin
+    group: internal
+    url: http://web:8080/
+    interval: 60s
+    conditions: ["[STATUS] == 200"]

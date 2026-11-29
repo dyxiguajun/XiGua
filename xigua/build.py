@@ -42,7 +42,14 @@ def _write_text(path: Path, text: str) -> None:
 def _prepare_output(config: SiteConfig, out_dir: Path | None, clean: bool) -> Path:
     out = (Path(out_dir) if out_dir is not None else config.out_dir).expanduser().resolve()
     protected = {Path("/"), Path.home(), config.root}
-    if out in protected:
+    source_dirs = {config.posts_dir.resolve(), config.static_dir.resolve()}
+
+    # Refuse destinations that would delete the site itself, its source
+    # directories, or a parent directory containing the site.
+    dangerous = out in protected or out in source_dirs
+    dangerous = dangerous or any(out.is_relative_to(source) for source in source_dirs)
+    dangerous = dangerous or config.root.is_relative_to(out)
+    if dangerous:
         raise BuildError(f"拒绝把站点输出到 {out}。请换一个子目录，例如 dist/。")
     if clean and out.exists():
         if not out.is_dir():

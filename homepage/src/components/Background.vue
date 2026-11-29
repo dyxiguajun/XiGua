@@ -1,12 +1,29 @@
 <template>
   <div class="cover" aria-hidden="true">
-    <img :src="background" class="bg" alt="" fetchpriority="high" />
+    <img :src="fallback" class="bg fallback" alt="" fetchpriority="high" />
+    <img
+      v-if="!unavailable"
+      :src="randomPhoto"
+      class="bg random"
+      :class="{ loaded }"
+      alt=""
+      referrerpolicy="no-referrer"
+      @load="loaded = true"
+      @error="unavailable = true"
+    />
     <div class="gray" />
   </div>
 </template>
 
 <script setup>
-import background from "../../../static/assets/home-oregon-coast.webp";
+import { ref } from "vue";
+import fallback from "../../../static/assets/home-oregon-coast.webp";
+
+const portrait = window.matchMedia("(orientation: portrait)").matches;
+const wallpaper = portrait ? "pe" : "pc";
+const randomPhoto = `https://www.loliapi.com/acg/${wallpaper}/?random=${Date.now()}`;
+const loaded = ref(false);
+const unavailable = ref(false);
 </script>
 
 <style lang="scss" scoped>
@@ -23,7 +40,18 @@ import background from "../../../static/assets/home-oregon-coast.webp";
     height: 100%;
     object-fit: cover;
     object-position: center 64%;
-    animation: fade-blur-in 0.8s ease-out both;
+  }
+
+  .random {
+    position: absolute;
+    inset: 0;
+    object-position: center;
+    opacity: 0;
+    transition: opacity 0.45s ease-out;
+
+    &.loaded {
+      opacity: 1;
+    }
   }
 
   .gray {
@@ -31,5 +59,13 @@ import background from "../../../static/assets/home-oregon-coast.webp";
     inset: 0;
     background: var(--cover-shade);
   }
+}
+
+.random.loaded + .gray {
+  background: var(--cover-shade), #ffffff60;
+}
+
+:global(.dark) .random.loaded + .gray {
+  background: var(--cover-shade), #0008;
 }
 </style>
