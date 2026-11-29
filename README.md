@@ -92,3 +92,7 @@ cp -R homepage/dist/. dist/
 首页基于 [imsyy/home](https://github.com/imsyy/home)。[模板 MIT 许可](homepage/public/licenses/imsyy-home.txt) · [Pacifico 字体许可](homepage/public/licenses/pacifico.txt)
 
 首页格言选自 Chinese-Poetry 收录的《论语》《增广贤文》《朱子家训》和《中庸》，语料转换为简体显示。[语料来源](https://github.com/chinese-poetry/chinese-poetry/tree/b8594f81a89752241442f2ce267d6f66f96704ee) · [MIT 许可](homepage/public/licenses/chinese-poetry.txt)
+
+## 数字生活
+
+查看 [数字生活状态与 NAS 监控手册](docs/digital-life.md)，了解 Mac 采集、历史、私有监控与部署。

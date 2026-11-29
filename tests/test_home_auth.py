@@ -91,7 +91,7 @@ def test_dashboard_link_and_tailnet_owner_gate(service):
     login_cookie = response_headers["Set-Cookie"].split("; ")[0]
     assert request(service, gate, cookie=login_cookie)[0] == 403
 
-    owner = {"Host": service.dashboard_host, "X-Forwarded-Proto": "https", "Tailscale-User-Login": "OWNER@example.test"}
+    owner = {"Host": service.console_hosts["dashboard"], "X-Forwarded-Proto": "https", "Tailscale-User-Login": "OWNER@example.test"}
     assert request(service, gate, headers=owner)[0] == 204
     assert request(service, gate, headers={**owner, "Tailscale-User-Login": "member@example.test"})[0] == 403
     assert request(service, gate, headers={**owner, "X-Forwarded-Proto": "http"})[0] == 403
