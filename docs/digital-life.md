@@ -14,7 +14,7 @@
 | Gatus、Homepage | 服务可用性探测和私有工具入口 | [Gatus](https://github.com/TwiN/gatus) · [Homepage](https://github.com/gethomepage/homepage) |
 | ActivityWatch Android 0.14.3 | Android 历史采集候选，支持应用用量和经授权的媒体会话 | [aw-android，MPL-2.0](https://github.com/ActivityWatch/aw-android/tree/v0.14.3) |
 
-XiGua 的 Python 桥接负责转换当前应用、空闲、电量和媒体，发布到独立设备密钥保护的 v2 入口。服务端每台设备保留一份快照，并向现有公开和管理员接口投影不同字段。ActivityWatch 保存长期历史；Mac 断线期间可继续写入本地数据库，恢复连接后通过 aw-sync 和 Syncthing 补传。NAS 导入服务每分钟检查已接收的同步文件。
+XiGua 的 Python 桥接负责转换当前应用、空闲、电量和媒体，发布到独立设备密钥保护的 v2 入口。服务端每台设备保留一份快照，并向现有公开和管理员接口投影不同字段。ActivityWatch 保存长期历史。Mac 断线期间可继续写入本地数据库，恢复连接后通过 aw-sync 和 Syncthing 补传。NAS 导入服务每分钟检查已接收的同步文件。
 
 ## 权限和隐私
 
@@ -26,12 +26,12 @@ XiGua 的 Python 桥接负责转换当前应用、空闲、电量和媒体，发
 
 ## Mac 安装
 
-安装官方依赖：
+先安装官方依赖。
 
     brew install --cask activitywatch
     brew install media-control syncthing
 
-在当前用户的 ~/Library/Application Support/XiGua Presence 下建立 0700 目录，准备 0600 的 upload.key 和 client.json：
+在当前用户的 ~/Library/Application Support/XiGua Presence 下建立 0700 目录，准备 0600 的 upload.key，并按以下格式填写同权限的 client.json。
 
     {
       "deviceId": "mac",
@@ -49,7 +49,7 @@ XiGua 的 Python 桥接负责转换当前应用、空闲、电量和媒体，发
     python3 clients/mac_presence.py --config "$ROOT" pause
     python3 clients/mac_presence.py --config "$ROOT" resume
 
-要在登入后自动运行：
+用 launchd 配置登入后自动运行。
 
     mkdir -p "$HOME/Library/LaunchAgents"
     PLIST="$HOME/Library/LaunchAgents/org.xigua.home-presence.plist"
@@ -69,7 +69,7 @@ XiGua 的 Python 桥接负责转换当前应用、空闲、电量和媒体，发
 
 ## 统计口径
 
-ActivityWatch 原生界面可按设备查看应用、时间线和自定义分类。学习、开发、创作和游戏分类可以在「设置 → 分类」配置。设备时长按各设备的有效活动计算，Mac 依据空闲桶过滤，Android 依据有效前台会话。跨设备个人总活跃时长取有效区间并集。ActivityWatch 查询语言提供 period_union；用两台模拟设备各 60 秒、重叠 30 秒验证过并集查询得到 90 秒。现有多设备图表的统计口径需按视图检查。 [ActivityWatch 查询 API](https://docs.activitywatch.net/en/latest/api.html) · [period_union 源码](https://github.com/ActivityWatch/aw-server-rust/blob/master/aw-transform/src/period_union.rs)
+ActivityWatch 原生界面可按设备查看应用、时间线和自定义分类。学习、开发、创作和游戏分类可以在「设置 → 分类」配置。设备时长按各设备的有效活动计算，Mac 依据空闲桶过滤，Android 依据有效前台会话。跨设备个人总活跃时长取有效区间并集。ActivityWatch 查询语言提供 period_union。用两台模拟设备各 60 秒、重叠 30 秒验证过并集查询得到 90 秒。现有多设备图表的统计口径需按视图检查。 [ActivityWatch 查询 API](https://docs.activitywatch.net/en/latest/api.html) · [period_union 源码](https://github.com/ActivityWatch/aw-server-rust/blob/master/aw-transform/src/period_union.rs)
 
 ## Android 与 Windows
 
