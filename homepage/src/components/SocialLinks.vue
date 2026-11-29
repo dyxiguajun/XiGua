@@ -29,7 +29,7 @@ const socialIcon = { Github, Video };
 
     &:hover,
     &:focus-visible {
-      background: #0005;
+      background: var(--social-hover);
     }
   }
 }

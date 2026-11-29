@@ -41,9 +41,9 @@ import avatar from "../../../static/assets/xigua-portrait.webp";
       height: auto;
       aspect-ratio: 1;
       object-fit: cover;
-      border: 4px solid #f5fff4;
+      border: 4px solid var(--logo-border);
       border-radius: 50%;
-      background: #203d32;
+      background: var(--logo-bg);
       box-shadow: 0 6px 26px #041c2190;
     }
 
@@ -52,9 +52,9 @@ import avatar from "../../../static/assets/xigua-portrait.webp";
       align-items: baseline;
       gap: 0.55rem;
       min-width: 0;
-      color: #fff;
+      color: var(--name-ink);
       line-height: 1.35;
-      text-shadow: 0 3px 16px #1117;
+      text-shadow: var(--name-shadow);
 
       .bg {
         font-family: Pacifico, cursive;

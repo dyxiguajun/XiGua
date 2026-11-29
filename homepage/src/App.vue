@@ -1,5 +1,6 @@
 <template>
   <Background />
+  <ThemeToggle />
   <main id="main" class="container">
     <section class="all" aria-label="西瓜的个人主页">
       <MainLeft />
@@ -12,6 +13,7 @@
 import MainLeft from "@/views/Main/Left.vue";
 import MainRight from "@/views/Main/Right.vue";
 import Background from "@/components/Background.vue";
+import ThemeToggle from "@/components/ThemeToggle.vue";
 </script>
 
 <style lang="scss" scoped>

@@ -62,7 +62,7 @@ const siteIcon = { Blog, ChartLine, ClosedCaptioning, Github, Rss, Tags, Video }
       &:hover,
       &:focus-visible {
         transform: scale(1.025);
-        background: #0009;
+        background: var(--card-hover-bg);
       }
 
       &:active {
@@ -71,11 +71,11 @@ const siteIcon = { Blog, ChartLine, ClosedCaptioning, Github, Rss, Tags, Video }
     }
 
     li:first-child .item {
-      background: #102f29bb;
+      background: var(--highlight-bg);
 
       &:hover,
       &:focus-visible {
-        background: #123d31ee;
+        background: var(--highlight-hover-bg);
       }
     }
 

@@ -15,7 +15,7 @@ import background from "../../../static/assets/home-oregon-coast.webp";
   inset: 0;
   z-index: -1;
   overflow: hidden;
-  background: #142322;
+  background: var(--cover-bg);
 
   .bg {
     display: block;
@@ -29,7 +29,7 @@ import background from "../../../static/assets/home-oregon-coast.webp";
   .gray {
     position: absolute;
     inset: 0;
-    background: radial-gradient(ellipse at 62% 48%, #0001, #0008);
+    background: var(--cover-shade);
   }
 }
 </style>

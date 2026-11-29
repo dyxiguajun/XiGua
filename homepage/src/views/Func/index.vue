@@ -62,7 +62,7 @@ onBeforeUnmount(() => window.clearInterval(timeInterval));
     }
 
     .time-label {
-      color: #dde8e6;
+      color: var(--ink-soft);
       font-size: 0.875rem;
     }
   }

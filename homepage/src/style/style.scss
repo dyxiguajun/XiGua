@@ -10,9 +10,45 @@ The MIT license is available in public/licenses/imsyy-home.txt.
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
   font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
-  color: #fff;
+  --ink: #23302b;
+  --ink-soft: #4d5c56;
+  --card-bg: #ffffffb3;
+  --card-border: #ffffff80;
+  --card-hover-bg: #ffffffe0;
+  --highlight-bg: #ffffffd9;
+  --highlight-hover-bg: #ffffff;
+  --name-ink: #23302b;
+  --name-shadow: 0 3px 16px #ffffff90;
+  --cover-bg: #dfe7ea;
+  --cover-shade: radial-gradient(ellipse at 62% 48%, #ffffff2e, #ffffffa8);
+  --focus-ring: #2c3b35;
+  --logo-border: #ffffff;
+  --logo-bg: #dfe9e4;
+  --social-hover: #ffffff80;
+  --summary-bg: #f2f5f3;
+  color: var(--ink);
+}
+
+:root.dark {
+  color-scheme: dark;
+  --ink: #fff;
+  --ink-soft: #dde8e6;
+  --card-bg: #0006;
+  --card-border: #ffffff15;
+  --card-hover-bg: #0009;
+  --highlight-bg: #ffffff26;
+  --highlight-hover-bg: #ffffff40;
+  --name-ink: #fff;
+  --name-shadow: 0 3px 16px #1117;
+  --cover-bg: #142322;
+  --cover-shade: radial-gradient(ellipse at 62% 48%, #0001, #0008);
+  --focus-ring: #d8fdf0;
+  --logo-border: #f5fff4;
+  --logo-bg: #203d32;
+  --social-hover: #0005;
+  --summary-bg: #142322;
 }
 
 *,
@@ -42,7 +78,7 @@ p {
   margin: 1rem auto;
   padding: clamp(1rem, 4vw, 2.5rem);
   border-radius: 0.75rem;
-  background: #142322;
+  background: var(--summary-bg);
   line-height: 1.65;
 
   h1,
@@ -67,14 +103,14 @@ a {
 }
 
 a:focus-visible {
-  outline: 2px solid #d8fdf0;
+  outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
 }
 
 .cards {
-  border: 1px solid #ffffff15;
+  border: 1px solid var(--card-border);
   border-radius: 6px;
-  background-color: #0006;
+  background-color: var(--card-bg);
   backdrop-filter: blur(10px);
   transition:
     background-color 0.3s,
