@@ -1,6 +1,6 @@
 # 数字生活状态与 NAS 监控
 
-在 XiGua 管理员的「设置 → 账号」中打开「活动历史」或「NAS 资源监控」。两处经 Tailscale Serve 验证拥有者身份。Beszel 使用自己的登录。当前 Mac 的初始凭据保存在其 XiGua Presence 目录的 beszel-login.json，文件权限为 0600。公开主页显示设备实时摘要和 Gatus 服务状态。
+管理员登录后，首页「西瓜在干嘛」卡片和「设置 → 账号」都提供「活动历史」「NAS 资源监控」及「NAS 控制台」。这些入口经 Tailscale Serve 验证拥有者身份。Beszel 使用自己的登录。当前 Mac 的初始凭据保存在其 XiGua Presence 目录的 beszel-login.json，文件权限为 0600。公开主页显示设备实时摘要和 Gatus 服务状态。
 
 ## 组件与数据流
 
