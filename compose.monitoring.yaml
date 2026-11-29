@@ -99,7 +99,7 @@ services:
     restart: unless-stopped
     network_mode: none
     read_only: true
-    mem_limit: 32m
+    mem_limit: 64m
     cpus: 0.25
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
