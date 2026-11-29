@@ -1,0 +1,39 @@
+services:
+  web:
+    ports:
+      - "127.0.0.1:${XIGUA_DASHBOARD_PORT:-18881}:8082"
+  auth:
+    environment:
+      XIGUA_DASHBOARD_TAILNET_HOST: ${XIGUA_DASHBOARD_TAILNET_HOST:?Set the NAS MagicDNS name}
+      XIGUA_DASHBOARD_OWNER: ${XIGUA_DASHBOARD_OWNER:?Set the authorized Tailscale login}
+  dashboard:
+    image: ghcr.io/gethomepage/homepage:v2.8.0@sha256:019d8f063a7299e7c1c51ee4a70b692291809af3244894fbec2c2ac7d1f71b18
+    environment:
+      HOSTNAME: 0.0.0.0
+      HOMEPAGE_ALLOWED_HOSTS: "${XIGUA_DASHBOARD_TAILNET_HOST}:9445"
+      HOMEPAGE_VAR_TAILNET_HOST: ${XIGUA_DASHBOARD_TAILNET_HOST}
+      LOG_TARGETS: stdout
+    user: "1000:1000"
+    restart: unless-stopped
+    read_only: true
+    mem_limit: 384m
+    cpus: 0.50
+    pids_limit: 96
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=16m,mode=1777
+    volumes:
+      - type: bind
+        source: ./deploy/dashboard
+        target: /app/config
+        read_only: true
+        bind:
+          create_host_path: false
+    logging:
+      driver: json-file
+      options:
+        max-size: 5m
+        max-file: "2"

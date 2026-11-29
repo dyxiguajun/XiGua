@@ -1,0 +1,41 @@
+- 服务监测:
+    - Gatus 探测:
+        icon: mdi-heart-pulse
+        href: https://home.dyxiguajun.dpdns.org/
+        widget:
+          type: customapi
+          url: http://auth:8080/api/status
+          refreshInterval: 30000
+          mappings:
+            - field: services.0.status
+              label: 西瓜主页
+              remap: &availability
+                - value: up
+                  to: 正常
+                - value: down
+                  to: 异常
+                - any: true
+                  to: 未知
+            - field: services.1.status
+              label: Progress
+              remap: *availability
+            - field: services.2.status
+              label: 字幕提取器
+              remap: *availability
+- 公开服务:
+    - 西瓜主页:
+        icon: mdi-home-outline
+        href: https://home.dyxiguajun.dpdns.org/
+    - Progress:
+        icon: mdi-chart-line
+        href: https://progress.dyxiguajun.dpdns.org/
+    - B 站字幕提取器:
+        icon: mdi-closed-caption-outline
+        href: https://bili.dyxiguajun.dpdns.org/
+- 私有入口:
+    - Progress 与 Codex:
+        icon: mdi-console
+        href: "https://{{HOMEPAGE_VAR_TAILNET_HOST}}:9443/"
+    - 任务预览:
+        icon: mdi-format-list-checks
+        href: "https://{{HOMEPAGE_VAR_TAILNET_HOST}}:9444/"

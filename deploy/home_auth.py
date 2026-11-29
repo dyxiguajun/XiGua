@@ -7,6 +7,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
 import sys
 import time
@@ -25,6 +26,8 @@ SESSION_SECONDS = 8 * 60 * 60
 MAX_SESSIONS = 128
 MAX_BODY = 2048
 HASH_ROUNDS = 600_000
+DASHBOARD_PORT = 9445
+TAILNET_HOST = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+ts\.net")
 
 
 def password_digest(password, salt):
@@ -48,6 +51,11 @@ class HomeAuth(HTTPServer):
             if len(self.salt) != 16 or len(self.digest) != 32:
                 raise ValueError("Invalid administrator password hash.")
         self.sessions = {}
+        host = os.environ.get("XIGUA_DASHBOARD_TAILNET_HOST", "").strip().lower()
+        self.dashboard_owner = os.environ.get("XIGUA_DASHBOARD_OWNER", "").strip().casefold()
+        if bool(host) != bool(self.dashboard_owner) or (host and not TAILNET_HOST.fullmatch(host)):
+            raise ValueError("Configure the dashboard MagicDNS hostname and Tailscale login together.")
+        self.dashboard_host = f"{host}:{DASHBOARD_PORT}" if host else ""
         self.status_feed = HomeStatus()
         super().__init__(address, AuthHandler)
 
@@ -73,6 +81,8 @@ class AuthHandler(BaseHTTPRequestHandler):
 
     def respond(self, status, *, signed_in=False, cookie=None):
         user = {"username": self.server.username, "role": "admin"} if signed_in else None
+        if user and self.server.dashboard_host:
+            user["dashboardUrl"] = f"https://{self.server.dashboard_host}/"
         self.send_json(status, {"enabled": bool(self.server.username), "user": user}, cookie=cookie)
 
     def send_json(self, status, payload, *, cookie=None, private=False):
@@ -100,6 +110,15 @@ class AuthHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/healthz":
             self.respond(200)
+        elif self.path == "/internal/dashboard-access":
+            permitted = (
+                self.server.dashboard_owner
+                and self.headers.get("Host", "").lower() == self.server.dashboard_host
+                and self.headers.get("X-Forwarded-Proto") == "https"
+                and self.headers.get("Tailscale-User-Login", "").casefold() == self.server.dashboard_owner
+            )
+            self.send_response(204 if permitted else 403)
+            self.end_headers()
         elif self.path == API + "session":
             expiry = self.server.sessions.get(self.session_cookie(), 0)
             self.respond(200, signed_in=expiry > time.monotonic())

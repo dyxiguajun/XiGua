@@ -53,10 +53,13 @@
 
           <section class="account" aria-labelledby="account-title" :aria-busy="busy">
             <h3 id="account-title">账号</h3>
-            <div v-if="user" class="account-row">
-              <span>管理员 · {{ user.username }}</span>
-              <button type="button" class="action" :disabled="busy" @click="signOut">退出登录</button>
-            </div>
+            <template v-if="user">
+              <div class="account-row">
+                <span>管理员 · {{ user.username }}</span>
+                <button type="button" class="action" :disabled="busy" @click="signOut">退出登录</button>
+              </div>
+              <a v-if="user.dashboardUrl" class="action dashboard-link" :href="user.dashboardUrl" target="_blank" rel="noopener noreferrer">NAS 控制台</a>
+            </template>
             <form v-else-if="showLogin" @submit.prevent="signIn">
               <label>
                 管理员账号
@@ -459,6 +462,17 @@ function signOut() {
 .action {
   min-height: 2.5rem;
   padding: 0.45rem 0.65rem;
+}
+
+.dashboard-link {
+  display: flex;
+  align-items: center;
+  margin-top: 0.55rem;
+  text-decoration: none;
+}
+
+.dashboard-link:hover {
+  background: var(--settings-hover);
 }
 
 .guest {

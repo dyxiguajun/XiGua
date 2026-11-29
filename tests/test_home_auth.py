@@ -31,8 +31,8 @@ def service(monkeypatch):
             thread.join()
 
 
-def request(service, endpoint, *, body=None, origin=ORIGIN, cookie=None):
-    headers = {"Origin": origin}
+def request(service, endpoint, *, body=None, origin=ORIGIN, cookie=None, headers=None):
+    headers = {"Origin": origin, **(headers or {})}
     if body is not None:
         headers["Content-Type"] = "application/json"
     if cookie is not None:
@@ -46,7 +46,8 @@ def request(service, endpoint, *, body=None, origin=ORIGIN, cookie=None):
             headers=headers,
         )
         response = client.getresponse()
-        return response.status, json.loads(response.read()), response.headers
+        payload = response.read()
+        return response.status, json.loads(payload) if payload else None, response.headers
     finally:
         client.close()
 
@@ -77,6 +78,24 @@ def test_credentials_and_origin_are_checked(service):
     assert request(service, "login", body={"username": "admin", "password": "incorrect"})[0] == 401
     assert request(service, "login", body={"username": "admin"})[0] == 400
     assert not service.sessions
+
+
+def test_dashboard_link_and_tailnet_owner_gate(service):
+    gate = "/internal/dashboard-access"
+    assert request(service, gate)[0] == 403
+    service.dashboard_host = "nas.tailnet.ts.net:9445"
+    service.dashboard_owner = "owner@example.test"
+    assert request(service, "session")[1]["user"] is None
+    _, state, response_headers = request(service, "login", body={"username": "admin", "password": PASSWORD})
+    assert state["user"]["dashboardUrl"] == "https://nas.tailnet.ts.net:9445/"
+    login_cookie = response_headers["Set-Cookie"].split("; ")[0]
+    assert request(service, gate, cookie=login_cookie)[0] == 403
+
+    owner = {"Host": service.dashboard_host, "X-Forwarded-Proto": "https", "Tailscale-User-Login": "OWNER@example.test"}
+    assert request(service, gate, headers=owner)[0] == 204
+    assert request(service, gate, headers={**owner, "Tailscale-User-Login": "member@example.test"})[0] == 403
+    assert request(service, gate, headers={**owner, "X-Forwarded-Proto": "http"})[0] == 403
+    assert request(service, gate, headers={**owner, "Host": "nas.tailnet.ts.net:9443"})[0] == 403
 
 
 def test_status_projections_keep_details_behind_the_admin_session(service):

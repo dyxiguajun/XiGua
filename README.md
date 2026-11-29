@@ -57,6 +57,10 @@ NAS 版使用 Gatus 定时探测公开服务，目标写在 [gatus.yaml](deploy/
 
 「西瓜在干嘛」可接入自己部署的设备数据源。在管理员的私有环境文件中设置 `XIGUA_HOME_PRESENCE_API`。它读取与 Pimeng 看板兼容的 `success` 和 `data.pc`、`data.mobile` 字段，设备项需带 `access_time`。`XIGUA_HOME_PUBLIC_APPS` 接受应用名到公开文案的 JSON 映射。源为设备提供 `battery.level`、`battery.charging` 时，可以用 `XIGUA_HOME_SHARE_BATTERY=1` 公开电量和充电状态。设备名和窗口标题只有有效管理员会话能读取。 [Pimeng 看板接口字段](https://github.com/Pimeng/shijian-monitor/blob/8313da05387a26d82234394c5fa9ffaacab2f6ef/src/types/health.ts#L67-L84)
 
+## NAS 控制台
+
+管理员登录后，可在「设置 → 账号」打开 [gethomepage](https://github.com/gethomepage/homepage) 控制台。控制台用 Custom API 小组件读取同一份 Gatus 摘要，并提供公开服务及私有 Progress 和任务预览的入口。使用 [compose.dashboard.yaml](compose.dashboard.yaml) 启用。在私有 Compose 环境文件里设置 `XIGUA_DASHBOARD_TAILNET_HOST` 为 NAS 的 MagicDNS 名称，`XIGUA_DASHBOARD_OWNER` 为允许访问的 Tailscale 登录名。再用 Tailscale Serve 将 HTTPS `9445` 代理到回环地址 `http://127.0.0.1:18881`。控制台校验 Serve 注入的拥有者身份，镜像使用上游发行版本，面板内容由 [deploy/dashboard/](deploy/dashboard/) 配置。 [Homepage Docker 安装](https://gethomepage.dev/installation/docker/) · [Tailscale Serve 身份验证](https://tailscale.com/docs/features/tailscale-serve#identity-headers)
+
 ## 修改内容
 
 | 内容 | 文件 |
