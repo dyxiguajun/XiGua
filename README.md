@@ -1,10 +1,10 @@
 # XiGua（西瓜）
 
-西瓜的个人主页，包含个人简介、B 站字幕提取器、项目与技术笔记。首页布局参考 [imsyy/home](https://github.com/imsyy/home)，网站导航、个人资料和项目从 `xigua.toml` 读取。
+西瓜的个人主页采用 [imsyy/home](https://github.com/imsyy/home) 的 Vue 模板。首页提供站点导航、本地时钟、简介和社交链接，博客和 RSS 由 XiGua 静态生成器构建。
 
 一个用 Python 写的小型静态站点生成器：一份 `xigua.toml` 加几个 Markdown 文件，就能生成个人主页、博客、标签页、RSS 和 sitemap。
 
-没有数据库，没有前端构建，没有 Node.js。生成出来就是普通的 HTML / CSS / JS，可以放到任何静态托管上。
+Docker 镜像在构建时合并 Vue 首页与 Python 生成的博客，运行时由 Nginx 提供静态文件。
 
 > 更完整的字段说明、模板结构和常见问题见 [docs/README.md](docs/README.md)。
 
@@ -21,7 +21,7 @@
 
 ## 功能
 
-- 首页：背景图、个人简介、网站导航、项目卡片、最近文章
+- 首页：全屏背景、个人简介、网站导航、本地时钟、社交链接
 - 博客：文章列表、标签云、浏览器内即时搜索（按 `/` 聚焦）
 - 文章页：目录、阅读时间、上一篇 / 下一篇、相关文章、代码高亮、复制按钮
 - 标签页：全部标签 + 每个标签的归档
@@ -177,13 +177,23 @@ out = "dist"
 
 需要放图片时，可以把文件放进 `static/`，然后在文章里写 `![说明](/images/example.jpg)`。
 
+## 维护个人主页
+
+- 在 `homepage/src/assets/profile.json` 修改主页简介和引用。
+- 在 `homepage/src/assets/siteLinks.json` 添加或排序首页卡片，在 `homepage/src/assets/socialLinks.json` 管理社交链接。
+- 在 `posts/` 维护 Markdown 博客。`xigua.toml` 继续管理博客的站点信息与配置。
+
+本地修改首页用 Node.js 24。在仓库根目录执行 `npm --prefix homepage ci` 和 `npm --prefix homepage run dev`。要预览博客与首页的组合产物，先运行 `xigua build`，再运行 `npm --prefix homepage run build` 并把 `homepage/dist/.` 复制到 `dist/`。
+
+模板版权与字体许可见 [模板 MIT 许可](homepage/public/licenses/imsyy-home.txt) 和 [Pacifico 字体许可](homepage/public/licenses/pacifico.txt)。
+
 ## 部署到 NAS
 
-[个人主页](https://home.dyxiguajun.dpdns.org/) 从 `compose.yaml` 构建并运行，宿主机入口为 `127.0.0.1:18880`。现有 `xiguanas` Tunnel 转发到该入口。使用 `htpasswd` 生成独立的访问凭据，并将哈希文件只读挂入容器。开始部署、更新和验证的步骤保存在本机 **Nas服务端** 运维项目的 `xigua-home` 目录。
+[个人主页](https://home.dyxiguajun.dpdns.org/) 对访客公开。`compose.yaml` 构建并运行站点，NAS 源站监听 `127.0.0.1:18880`，入口使用现有 `xiguanas` Tunnel。部署、更新和回退步骤保存在本机「Nas服务端」运维项目的 `xigua-home` 目录。
 
 ## 部署到 GitHub Pages
 
-仓库里的 `.github/workflows/pages.yml` 已经配置好：推送到 `main` 后自动运行 `xigua build`，并把 `dist/` 发布到 GitHub Pages。
+仓库里的 `.github/workflows/pages.yml` 已经配置好：推送到 `main` 后自动构建 Vue 首页和 Markdown 博客，并把合并后的 `dist/` 发布到 GitHub Pages。
 
 首次使用时，在仓库的 **Settings → Pages → Build and deployment** 里把 Source 选为 **GitHub Actions**。
 
@@ -191,7 +201,7 @@ out = "dist"
 
 其他静态托管（Cloudflare Pages、Netlify、Vercel）只需要：
 
-- 构建命令：`pip install . && xigua build`
+- 构建命令：`pip install . && xigua build && npm --prefix homepage ci && npm --prefix homepage run build && cp -R homepage/dist/. dist/`
 - 输出目录：`dist`
 
 ## 开发

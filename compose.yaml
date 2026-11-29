@@ -10,13 +10,6 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:18880:8080"
-    volumes:
-      - type: bind
-        source: ${XIGUA_HOME_AUTH_FILE:-./.auth/htpasswd}
-        target: /run/secrets/xigua-home-htpasswd
-        read_only: true
-        bind:
-          create_host_path: false
     read_only: true
     mem_limit: 96m
     cpus: 0.50
@@ -32,7 +25,7 @@ services:
         max-size: 5m
         max-file: "2"
     healthcheck:
-      test: ["CMD-SHELL", "test -s /run/secrets/xigua-home-htpasswd && wget -q --spider http://127.0.0.1:8081/healthz"]
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8081/healthz"]
       interval: 10s
       timeout: 3s
       retries: 3

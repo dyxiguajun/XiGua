@@ -1,0 +1,83 @@
+/*
+Derived from imsyy/home, Copyright (c) 2022 imsyy.
+The MIT license is available in public/licenses/imsyy-home.txt.
+*/
+
+@font-face {
+  font-family: Pacifico;
+  font-display: swap;
+  src: url("../assets/Pacifico-Latin.woff2") format("woff2");
+}
+
+:root {
+  color-scheme: dark;
+  font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: #fff;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body,
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+#app {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+a:focus-visible {
+  outline: 2px solid #d8fdf0;
+  outline-offset: 3px;
+}
+
+.cards {
+  border: 1px solid #ffffff15;
+  border-radius: 6px;
+  background-color: #0006;
+  backdrop-filter: blur(10px);
+  transition:
+    background-color 0.3s,
+    transform 0.3s;
+}
+
+@keyframes fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fade-blur-in {
+  from {
+    filter: blur(20px) brightness(0.45);
+    transform: scale(1.15);
+  }
+  to {
+    filter: blur(0) brightness(1);
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

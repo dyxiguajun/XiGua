@@ -25,13 +25,25 @@ jobs:
           python-version: "3.13"
           cache: pip
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: homepage/package-lock.json
+
       - name: Install XiGua
         run: |
           python -m pip install --upgrade pip
           pip install .
 
-      - name: Build site
-        run: xigua build
+      - name: Build blog and homepage
+        env:
+          VITE_SITE_URL: https://dyxiguajun.github.io/XiGua
+        run: |
+          xigua build
+          npm --prefix homepage ci --ignore-scripts
+          npm --prefix homepage run build
+          cp -R homepage/dist/. dist/
 
       - uses: actions/upload-pages-artifact@v3
         with:

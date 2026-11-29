@@ -1,0 +1,32 @@
+[
+  {
+    "icon": "ClosedCaptioning",
+    "name": "B 站字幕提取器",
+    "link": "https://bili.dyxiguajun.dpdns.org/"
+  },
+  {
+    "icon": "Blog",
+    "name": "博客",
+    "link": "./blog/"
+  },
+  {
+    "icon": "Github",
+    "name": "站点源码",
+    "link": "https://github.com/dyxiguajun/XiGua"
+  },
+  {
+    "icon": "Video",
+    "name": "B 站空间",
+    "link": "https://space.bilibili.com/402631059"
+  },
+  {
+    "icon": "Tags",
+    "name": "文章标签",
+    "link": "./tags/"
+  },
+  {
+    "icon": "Rss",
+    "name": "RSS 订阅",
+    "link": "./feed.xml"
+  }
+]

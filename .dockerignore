@@ -13,3 +13,13 @@
 !deploy/nginx.conf
 **/__pycache__/
 **/*.pyc
+!homepage/
+!homepage/index.html
+!homepage/.env.production
+!homepage/vite.config.js
+!homepage/package.json
+!homepage/package-lock.json
+!homepage/public/
+!homepage/public/**
+!homepage/src/
+!homepage/src/**
