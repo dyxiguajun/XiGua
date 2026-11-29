@@ -59,6 +59,8 @@
                 <button type="button" class="action" :disabled="busy" @click="signOut">退出登录</button>
               </div>
               <a v-if="user.dashboardUrl" class="action dashboard-link" :href="user.dashboardUrl" target="_blank" rel="noopener noreferrer">NAS 控制台</a>
+              <a v-if="user.activityUrl" class="action dashboard-link" :href="user.activityUrl" target="_blank" rel="noopener noreferrer">活动历史</a>
+              <a v-if="user.monitoringUrl" class="action dashboard-link" :href="user.monitoringUrl" target="_blank" rel="noopener noreferrer">NAS 资源监控</a>
             </template>
             <form v-else-if="showLogin" @submit.prevent="signIn">
               <label>

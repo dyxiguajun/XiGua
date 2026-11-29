@@ -1,0 +1,78 @@
+services:
+  web:
+    ports:
+      - "127.0.0.1:${XIGUA_ACTIVITY_PORT:-18883}:8084"
+    networks:
+      - default
+      - activity-web
+  auth:
+    environment:
+      XIGUA_ACTIVITY_CONSOLE: "1"
+  activity:
+    image: xigua-activitywatch:0.14.3
+    platform: linux/amd64
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.activitywatch
+    command: ["server"]
+    environment:
+      XIGUA_ACTIVITY_ORIGIN: https://${XIGUA_DASHBOARD_TAILNET_HOST:?Set the NAS MagicDNS name}:9447
+    hostname: xigua-activity-nas
+    networks:
+      - activity-web
+    restart: unless-stopped
+    read_only: true
+    mem_limit: 192m
+    cpus: 0.50
+    pids_limit: 48
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=16m,mode=1777
+    volumes:
+      - type: bind
+        source: ${XIGUA_ACTIVITY_DATA:?Set the activity data directory}
+        target: /activity
+        bind:
+          create_host_path: false
+    logging:
+      driver: json-file
+      options:
+        max-size: 5m
+        max-file: "2"
+  activity-sync:
+    image: syncthing/syncthing:2.1.7@sha256:2b71da7c0d0a91a6ae5285ad079226fecc0a365d08b27720e1f7037b018f7546
+    user: "65532:65532"
+    hostname: xigua-activity-sync
+    restart: unless-stopped
+    read_only: true
+    mem_limit: 192m
+    cpus: 0.50
+    pids_limit: 96
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      STGUIADDRESS: 0.0.0.0:8384
+      STNOUPGRADE: "1"
+    ports:
+      - "127.0.0.1:${XIGUA_SYNCTHING_GUI_PORT:-18885}:8384"
+      - "127.0.0.1:${XIGUA_SYNCTHING_PEER_PORT:-22000}:22000/tcp"
+    networks:
+      - activity-sync
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=16m,mode=1777
+    volumes:
+      - type: bind
+        source: ${XIGUA_ACTIVITY_DATA:?Set the activity data directory}/sync
+        target: /var/syncthing
+        bind:
+          create_host_path: false
+    logging:
+      driver: json-file
+      options:
+        max-size: 5m
+        max-file: "2"
+networks:
+  activity-web:
+    internal: true
+  activity-sync:

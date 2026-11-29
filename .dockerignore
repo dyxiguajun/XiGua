@@ -13,6 +13,7 @@
 !deploy/nginx.conf
 !deploy/home_auth.py
 !deploy/home_status.py
+!deploy/home_presence.py
 **/__pycache__/
 **/*.pyc
 !homepage/
@@ -25,3 +26,5 @@
 !homepage/public/**
 !homepage/src/
 !homepage/src/**
+!deploy/Dockerfile.activitywatch
+!deploy/activitywatch-entrypoint

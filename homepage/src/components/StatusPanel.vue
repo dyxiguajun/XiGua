@@ -4,9 +4,18 @@
     <p v-if="failed" class="secondary" role="status">暂时无法读取活动状态</p>
     <p v-else-if="!snapshot" class="secondary" role="status">正在读取活动状态</p>
     <ul v-else-if="snapshot.devices.length" class="device-list">
-      <li v-for="device in snapshot.devices" :key="device.name">
+      <li v-for="device in snapshot.devices" :key="device.id || device.name">
         <span>{{ device.name }}</span>
         <span class="secondary">{{ deviceSummary(device) }}</span>
+        <span v-if="device.media" class="music">
+          {{ musicSummary(device.media) }}
+          <progress
+            v-if="device.media.durationMs > 0 && device.media.positionMs !== undefined"
+            :max="device.media.durationMs"
+            :value="Math.min(device.media.positionMs, device.media.durationMs)"
+            :aria-label="`《${device.media.title}》的播放进度`"
+          />
+        </span>
       </li>
     </ul>
     <p v-else class="secondary">暂无活动上报</p>
@@ -30,12 +39,13 @@
           <span v-if="service.httpStatus">HTTP {{ service.httpStatus }}</span>
           <span v-if="service.error">{{ service.error }}</span>
         </li>
-        <li v-for="device in adminSnapshot.devices" :key="device.name">
+        <li v-for="device in adminSnapshot.devices" :key="device.id || device.name">
           <strong>{{ device.device || device.name }}</strong>
           <span>{{ deviceSummary(device) }}</span>
           <time v-if="device.updatedAt" :datetime="device.updatedAt">{{ localTime(device.updatedAt) }}</time>
           <span v-if="device.application">{{ device.application }}</span>
           <span v-if="device.windowTitle">{{ device.windowTitle }}</span>
+          <span v-if="device.media">{{ musicSummary(device.media) }}</span>
         </li>
       </ul>
     </details>
@@ -51,18 +61,24 @@ const snapshot = ref(null);
 const adminSnapshot = ref(null);
 const failed = ref(false);
 const serviceStates = { up: "正常", down: "异常", unknown: "状态未知" };
-const deviceStates = { recent: "刚刚上报", stale: "状态已过期", paused: "已暂停", unknown: "暂无状态" };
+const deviceStates = { recent: "在线", stale: "离线", paused: "已暂停", unknown: "暂无状态" };
+const mediaStates = { playing: "正在播放", paused: "已暂停", stopped: "已停止", changing: "切换中" };
 let adminRequest = 0;
 let refreshing = false;
 
 function deviceSummary(device) {
   if (device.status !== "recent") return deviceStates[device.status] ?? deviceStates.unknown;
   const details = [];
+  if (device.idle) details.push("空闲");
   if (device.activity) details.push(device.activity);
   if (device.battery !== undefined) details.push(`${device.battery}%${device.charging ? " · 充电中" : ""}`);
   if (device.updatedMinutes > 0) details.push(`${device.updatedMinutes} 分钟前更新`);
-  if (!details.length) details.push(deviceStates.recent);
+  if (!details.length || device.id) details.push(deviceStates.recent);
   return details.join(" · ");
+}
+
+function musicSummary(media) {
+  return [mediaStates[media.status], media.title, media.artist, media.album].filter(Boolean).join(" · ");
 }
 
 const dateFormat = new Intl.DateTimeFormat("zh-CN", { dateStyle: "short", timeStyle: "medium" });
@@ -126,6 +142,8 @@ ul { margin: 0; padding: 0; list-style: none; }
 .signal[data-status="unknown"]::before { opacity: 0.5; }
 .device-list, .admin-results { display: grid; gap: 0.4rem; }
 .device-list li, .admin-results li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.6rem; overflow-wrap: anywhere; }
+.music { display: flex; align-items: center; flex-wrap: wrap; gap: 0.35rem 0.6rem; width: 100%; font-size: 0.88rem; }
+.music progress { width: 5.5rem; height: 0.6rem; }
 .admin-details { margin-top: 0.75rem; }
 summary { cursor: pointer; }
 .admin-results { margin-top: 0.55rem; font-size: 0.88rem; }

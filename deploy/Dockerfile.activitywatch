@@ -1,0 +1,13 @@
+FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS upstream
+ADD --checksum=sha256:bbe6604aa3db4b18af546b3ec5f57314d193fa4ecc3f05404351f05d6dd2c351 https://github.com/ActivityWatch/activitywatch/releases/download/v0.14.3/activitywatch-v0.14.3-linux-x86_64.zip /tmp/activitywatch.zip
+RUN apt-get update && apt-get install -y --no-install-recommends unzip \
+    && unzip -q /tmp/activitywatch.zip 'activitywatch/aw-server-rust/aw-server-rust' \
+      'activitywatch/aw-server-rust/aw-sync' 'activitywatch/aw-server/aw_server/static/*' -d /upstream
+
+FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
+COPY --from=upstream /upstream/activitywatch/aw-server-rust/ /usr/local/bin/
+COPY --from=upstream /upstream/activitywatch/aw-server/aw_server/static/ /srv/activitywatch/
+COPY deploy/activitywatch-entrypoint /usr/local/bin/activitywatch-entrypoint
+ENV HOME=/activity XDG_CONFIG_HOME=/activity/config XDG_DATA_HOME=/activity/data XDG_CACHE_HOME=/tmp
+USER 65532:65532
+ENTRYPOINT ["/usr/local/bin/activitywatch-entrypoint"]
