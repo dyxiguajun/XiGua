@@ -40,6 +40,35 @@ services:
       options:
         max-size: 5m
         max-file: "2"
+  activity-import:
+    image: xigua-activitywatch:0.14.3
+    platform: linux/amd64
+    command: ["import"]
+    network_mode: service:activity
+    depends_on:
+      activity:
+        condition: service_started
+        restart: true
+    restart: unless-stopped
+    read_only: true
+    mem_limit: 96m
+    cpus: 0.25
+    pids_limit: 48
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=16m,mode=1777
+    volumes:
+      - type: bind
+        source: ${XIGUA_ACTIVITY_DATA:?Set the activity data directory}
+        target: /activity
+        bind:
+          create_host_path: false
+    logging:
+      driver: json-file
+      options:
+        max-size: 5m
+        max-file: "2"
   activity-sync:
     image: syncthing/syncthing:2.1.7@sha256:2b71da7c0d0a91a6ae5285ad079226fecc0a365d08b27720e1f7037b018f7546
     user: "65532:65532"

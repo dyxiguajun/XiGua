@@ -1,10 +1,24 @@
 #!/bin/sh
 set -eu
 umask 077
-if [ "${1:-server}" = sync ]; then
-  shift
-  exec aw-sync --port 5600 --profile xigua-home "$@" sync
-fi
+case "${1:-server}" in
+  sync)
+    shift
+    exec aw-sync --port 5600 --profile xigua-home "$@" sync
+    ;;
+  import)
+    while true; do
+      for folder in /activity/sync/folders/*; do
+        [ -d "$folder" ] || continue
+        # Ignore a newly paired folder before the first committed database arrives.
+        set -- "$folder"/*/*/sync.db
+        [ -f "$1" ] || continue
+        aw-sync --port 5600 --profile xigua-home --sync-dir "$folder" sync || true
+      done
+      sleep 60
+    done
+    ;;
+esac
 
 config=/activity/server.toml
 printf 'cors = ["%s"]\n' "${XIGUA_ACTIVITY_ORIGIN:?Set ActivityWatch HTTPS origin}" > "$config"

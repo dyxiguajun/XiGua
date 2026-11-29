@@ -83,7 +83,7 @@ def test_credentials_and_origin_are_checked(service):
 def test_dashboard_link_and_tailnet_owner_gate(service):
     gate = "/internal/dashboard-access"
     assert request(service, gate)[0] == 403
-    service.dashboard_host = "nas.tailnet.ts.net:9445"
+    service.console_hosts["dashboard"] = "nas.tailnet.ts.net:9445"
     service.dashboard_owner = "owner@example.test"
     assert request(service, "session")[1]["user"] is None
     _, state, response_headers = request(service, "login", body={"username": "admin", "password": PASSWORD})

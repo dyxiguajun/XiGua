@@ -56,7 +56,7 @@ def battery():
 def media(executable, allowed):
     if not allowed:
         return {"status": "closed"}
-    track = json.loads(output((executable, "get", "--micros"))) or {}
+    track = json.loads(output((executable, "get", "--micros", "--no-artwork"))) or {}
     source = track.get("bundleIdentifier")
     if source not in allowed or not track.get("title"):
         return {"status": "closed"}
@@ -201,11 +201,19 @@ class Bridge:
             "--port", "5658", "--dbpath", self.directory / "activity.sqlite", "--no-legacy-import",
             "--webpath", ACTIVITYWATCH / "Resources/aw_server/static",
         ])
+        if folder := self.config.get("syncthingHome"):
+            self.sync_command = [self.config.get("syncthing", "/opt/homebrew/bin/syncthing"), "serve",
+                                 "--home", folder, "--no-browser", "--no-upgrade",
+                                 "--log-file", "-", "--log-level", "WARN"]
+        else:
+            self.sync_command = []
         try:
             while self.running:
                 try:
                     if self.children["server"].poll() is not None:
                         raise SystemExit("The private ActivityWatch server exited")
+                    if self.sync_command:
+                        self.child("syncthing", self.sync_command)
                     self.step()
                     self.last_error = ""
                 except (OSError, KeyError, ValueError, subprocess.SubprocessError) as error:
@@ -218,7 +226,7 @@ class Bridge:
                         break
                     time.sleep(1)
         finally:
-            for child in ("window", "afk", "sync", "server"):
+            for child in ("window", "afk", "sync", "syncthing", "server"):
                 self.stop_child(child)
 
 
