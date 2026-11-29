@@ -5,6 +5,11 @@
     "link": "https://bili.dyxiguajun.dpdns.org/"
   },
   {
+    "icon": "ChartLine",
+    "name": "进度 Progress",
+    "link": "https://progress.dyxiguajun.dpdns.org/"
+  },
+  {
     "icon": "Blog",
     "name": "博客",
     "link": "./blog/"

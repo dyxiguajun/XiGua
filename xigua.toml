@@ -23,6 +23,11 @@ icon = "subtitles"
 description = "在线提取 Bilibili 字幕并导出为 SRT"
 
 [[links]]
+label = "进度 Progress"
+url = "https://progress.dyxiguajun.dpdns.org/"
+description = "把你关心的事，放在同一个面板"
+
+[[links]]
 label = "GitHub"
 url = "https://github.com/dyxiguajun"
 icon = "github"
@@ -50,6 +55,13 @@ year = "2026"
 name = "CallRool-App"
 description = "为 Flutter 考勤应用添加 macOS 支持，配置沙盒权限并修复窗口缩放时的菜单定位问题；相关改动已合入上游 PR #11。"
 tags = ["Flutter", "macOS", "Open Source"]
+year = "2026"
+
+[[projects]]
+name = "进度 Progress"
+description = "进度追踪面板：把关心的事放在同一个面板里查看进展。"
+url = "https://progress.dyxiguajun.dpdns.org/"
+tags = ["Web", "Tool"]
 year = "2026"
 
 [[projects]]

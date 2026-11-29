@@ -19,10 +19,10 @@
 
 <script setup>
 import { Icon } from "@vicons/utils";
-import { Blog, ClosedCaptioning, Github, Link, Rss, Tags, Video } from "@vicons/fa";
+import { Blog, ChartLine, ClosedCaptioning, Github, Link, Rss, Tags, Video } from "@vicons/fa";
 import siteLinks from "@/assets/siteLinks.json";
 
-const siteIcon = { Blog, ClosedCaptioning, Github, Rss, Tags, Video };
+const siteIcon = { Blog, ChartLine, ClosedCaptioning, Github, Rss, Tags, Video };
 </script>
 
 <style lang="scss" scoped>

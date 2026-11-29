@@ -14,7 +14,7 @@
   <a href="https://home.dyxiguajun.dpdns.org/blog/"><img src="docs/images/blog.webp" alt="XiGua 博客，显示文章摘要、标签与站内搜索" width="720"></a>
 </p>
 
-XiGua 把个人简介、项目入口和博客放进同一个静态站点。首页展示你的链接和项目，Python 生成器从 TOML 和 Markdown 生成文章、标签归档、RSS 与 sitemap。线上示例包含 [B 站字幕提取器](https://bili.dyxiguajun.dpdns.org/)和技术笔记。
+XiGua 把个人简介、项目入口和博客放进同一个静态站点。首页展示你的链接和项目，Python 生成器从 TOML 和 Markdown 生成文章、标签归档、RSS 与 sitemap。线上示例包含 [B 站字幕提取器](https://bili.dyxiguajun.dpdns.org/)、[进度 Progress](https://progress.dyxiguajun.dpdns.org/)和技术笔记。
 
 ## 在本机预览
 
