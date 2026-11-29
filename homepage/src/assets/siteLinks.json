@@ -10,7 +10,7 @@
     "link": "https://progress.dyxiguajun.dpdns.org/"
   },
   {
-    "icon": "Blog",
+    "icon": "BookOpen",
     "name": "博客",
     "link": "./blog/"
   },
@@ -20,12 +20,12 @@
     "link": "https://github.com/dyxiguajun/XiGua"
   },
   {
-    "icon": "Video",
+    "icon": "Bilibili",
     "name": "B 站空间",
     "link": "https://space.bilibili.com/402631059"
   },
   {
-    "icon": "Tags",
+    "icon": "Tag",
     "name": "文章标签",
     "link": "./tags/"
   },

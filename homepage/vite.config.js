@@ -17,7 +17,7 @@ const homepageSummary = {
       '<main class="home-summary">',
       "<h1>" + escapeHtml(profile.name + " " + profile.author) + "</h1>",
       "<p>" + escapeHtml(profile.description) + "</p>",
-      '<nav aria-label="网站列表"><ul>' + links.join("") + "</ul></nav>",
+      '<nav aria-label="常用链接"><ul>' + links.join("") + "</ul></nav>",
       "</main>",
     ].join("");
     return html.replace("<!-- home-summary -->", () => summary);

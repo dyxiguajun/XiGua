@@ -1,7 +1,7 @@
 <template>
   <div class="right">
     <Func />
-    <StatusPanel v-if="statusEnabled" :is-admin="isAdmin" />
+    <StatusPanel v-if="statusEnabled" :user="user" />
     <Links />
   </div>
 </template>
@@ -11,7 +11,7 @@ import Func from "@/views/Func/index.vue";
 import Links from "@/components/Links.vue";
 import StatusPanel from "@/components/StatusPanel.vue";
 
-defineProps({ isAdmin: Boolean });
+defineProps({ user: Object });
 const statusEnabled = import.meta.env.VITE_HOME_STATUS === "true";
 </script>
 

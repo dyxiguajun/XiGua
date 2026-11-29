@@ -1,10 +1,10 @@
 <template>
   <Background />
-  <SettingsPanel @session-change="isAdmin = $event?.role === 'admin'" />
+  <SettingsPanel @session-change="homeUser = $event" />
   <main id="main" class="container">
     <section class="all" aria-label="西瓜的个人主页">
       <MainLeft />
-      <MainRight :is-admin="isAdmin" />
+      <MainRight :user="homeUser" />
     </section>
   </main>
 </template>
@@ -16,7 +16,7 @@ import MainRight from "@/views/Main/Right.vue";
 import Background from "@/components/Background.vue";
 import SettingsPanel from "@/components/SettingsPanel.vue";
 
-const isAdmin = ref(false);
+const homeUser = ref(null);
 </script>
 
 <style lang="scss" scoped>

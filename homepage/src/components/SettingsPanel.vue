@@ -58,9 +58,7 @@
                 <span>管理员 · {{ user.username }}</span>
                 <button type="button" class="action" :disabled="busy" @click="signOut">退出登录</button>
               </div>
-              <a v-if="user.dashboardUrl" class="action dashboard-link" :href="user.dashboardUrl" target="_blank" rel="noopener noreferrer">NAS 控制台</a>
-              <a v-if="user.activityUrl" class="action dashboard-link" :href="user.activityUrl" target="_blank" rel="noopener noreferrer">活动历史</a>
-              <a v-if="user.monitoringUrl" class="action dashboard-link" :href="user.monitoringUrl" target="_blank" rel="noopener noreferrer">NAS 资源监控</a>
+              <ConsoleLinks :user="user" />
             </template>
             <form v-else-if="showLogin" @submit.prevent="signIn">
               <label>
@@ -94,6 +92,8 @@ import { nextTick, onMounted, ref, watch } from "vue";
 import { useAnimate, useColorMode, usePreferredReducedMotion } from "@vueuse/core";
 import { Icon } from "@vicons/utils";
 import { ChevronRight, Cog, Desktop, Moon, Sun, Times } from "@vicons/fa";
+
+import ConsoleLinks from "@/components/ConsoleLinks.vue";
 
 const emit = defineEmits(["session-change"]);
 
@@ -464,17 +464,6 @@ function signOut() {
 .action {
   min-height: 2.5rem;
   padding: 0.45rem 0.65rem;
-}
-
-.dashboard-link {
-  display: flex;
-  align-items: center;
-  margin-top: 0.55rem;
-  text-decoration: none;
-}
-
-.dashboard-link:hover {
-  background: var(--settings-hover);
 }
 
 .guest {

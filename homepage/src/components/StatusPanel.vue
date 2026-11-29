@@ -29,6 +29,8 @@
     </ul>
     <p v-else class="secondary" role="status">{{ failed ? "暂时无法读取状态" : "正在读取状态" }}</p>
 
+    <ConsoleLinks v-if="isAdmin && adminSnapshot" :user="user" />
+
     <details v-if="isAdmin && adminSnapshot" class="admin-details">
       <summary>管理员详情</summary>
       <ul class="admin-results">
@@ -53,10 +55,13 @@
 </template>
 
 <script setup>
-import { onMounted, ref, watch } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { useEventListener, useIntervalFn } from "@vueuse/core";
 
-const props = defineProps({ isAdmin: Boolean });
+import ConsoleLinks from "@/components/ConsoleLinks.vue";
+
+const props = defineProps({ user: Object });
+const isAdmin = computed(() => props.user?.role === "admin");
 const snapshot = ref(null);
 const adminSnapshot = ref(null);
 const failed = ref(false);
@@ -94,7 +99,7 @@ async function readStatus(path) {
 
 async function refreshAdmin() {
   const request = ++adminRequest;
-  if (!props.isAdmin) {
+  if (!isAdmin.value) {
     adminSnapshot.value = null;
     return;
   }
@@ -121,7 +126,7 @@ async function refresh() {
   }
 }
 
-watch(() => props.isAdmin, refreshAdmin);
+watch(isAdmin, refreshAdmin);
 onMounted(refresh);
 useEventListener(document, "visibilitychange", refresh);
 useIntervalFn(refresh, 30_000);

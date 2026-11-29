@@ -91,6 +91,8 @@ cp -R homepage/dist/. dist/
 
 首页基于 [imsyy/home](https://github.com/imsyy/home)。[模板 MIT 许可](homepage/public/licenses/imsyy-home.txt) · [Pacifico 字体许可](homepage/public/licenses/pacifico.txt)
 
+B 站图标使用 Font Awesome Free 6.7.2 的品牌图标。[图标署名与许可](homepage/public/licenses/font-awesome-bilibili.txt)
+
 首页格言选自 Chinese-Poetry 收录的《论语》《增广贤文》《朱子家训》和《中庸》，语料转换为简体显示。[语料来源](https://github.com/chinese-poetry/chinese-poetry/tree/b8594f81a89752241442f2ce267d6f66f96704ee) · [MIT 许可](homepage/public/licenses/chinese-poetry.txt)
 
 ## 数字生活
