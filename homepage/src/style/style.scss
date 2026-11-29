@@ -32,9 +32,33 @@ p {
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-rows: 1fr auto;
   min-height: 100vh;
   min-height: 100svh;
+}
+
+.home-summary {
+  align-self: center;
+  width: min(42rem, calc(100% - 2rem));
+  margin: 1rem auto;
+  padding: clamp(1rem, 4vw, 2.5rem);
+  border-radius: 0.75rem;
+  background: #142322;
+  line-height: 1.65;
+
+  h1,
+  p {
+    margin-bottom: 0.75rem;
+  }
+
+  ul {
+    margin: 0;
+    padding-inline-start: 1.25rem;
+  }
+
+  a {
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
 }
 
 a {

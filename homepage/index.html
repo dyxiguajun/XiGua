@@ -1,24 +1,30 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" prefix="og: https://ogp.me/ns#">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#142322" />
-    <meta name="description" content="西瓜的个人主页，收录自制工具、项目和技术文章。" />
+    <meta name="description" content="西瓜的个人主页，汇集 B 站字幕提取器、自制项目和 Python、Flutter、Arduino 技术笔记。" />
     <meta name="author" content="西瓜" />
     <link rel="canonical" href="%VITE_SITE_URL%/" />
     <link rel="icon" href="../static/assets/xigua-favicon.png" type="image/png" sizes="64x64" />
-    <title>西瓜的个人主页 · XiGua</title>
+    <title>XiGua 西瓜｜项目与技术博客</title>
+    <link rel="alternate" type="application/rss+xml" title="XiGua 技术博客" href="./feed.xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:site_name" content="XiGua 西瓜" />
+    <meta property="og:title" content="XiGua 西瓜｜项目与技术博客" />
+    <meta property="og:description" content="西瓜的个人主页，汇集 B 站字幕提取器、自制项目和 Python、Flutter、Arduino 技术笔记。" />
+    <meta property="og:url" content="%VITE_SITE_URL%/" />
+    <meta property="og:image" content="%VITE_SITE_URL%/assets/xigua-portrait.webp" />
+    <meta property="og:image:type" content="image/webp" />
+    <meta property="og:image:width" content="384" />
+    <meta property="og:image:height" content="384" />
+    <meta property="og:image:alt" content="XiGua 西瓜的绿色角色立绘头像" />
+    <meta name="twitter:card" content="summary" />
   </head>
   <body>
-    <div id="app"></div>
-    <noscript>
-      <main>
-        <h1>西瓜的个人主页</h1>
-        <p><a href="https://bili.dyxiguajun.dpdns.org/">B 站字幕提取器</a></p>
-        <p><a href="./blog/">博客</a></p>
-      </main>
-    </noscript>
+    <div id="app"><!-- home-summary --></div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

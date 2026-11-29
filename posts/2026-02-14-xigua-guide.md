@@ -5,13 +5,25 @@ tags:
   - Python
   - 工具
   - 教程
-description: "从零开始，用一份 TOML 配置和 Markdown 文件生成可以部署的个人站点。"
+description: "用 XiGua 从 TOML 和 Markdown 构建博客，并通过 Docker Compose 部署带 Vue 主页的个人站点。"
 draft: false
 ---
 
-这个站点本身由 **XiGua** 生成。它的目标很简单：不引入数据库、不依赖前端框架，只要会写 Markdown，就能维护一个干净的个人主页和博客。
+这个站点的首页使用 Vue，文章、标签和 RSS 由 **XiGua** 生成。你可以用 Docker Compose 启动完整示例，也可以只使用 Python 生成器维护一个简单的 Markdown 博客。
 
-## 安装
+## 启动完整示例
+
+装好 Docker Compose 后，克隆 [XiGua 仓库](https://github.com/dyxiguajun/XiGua)并运行：
+
+```sh
+git clone https://github.com/dyxiguajun/XiGua.git
+cd XiGua
+docker compose up -d --build --wait
+```
+
+打开 [本机预览](http://127.0.0.1:18880/)。主页简介和导航在 `homepage/src/assets/`，文章在 `posts/`。改完后重新运行构建命令即可看到更新。[公开示例](https://home.dyxiguajun.dpdns.org/)展示了当前部署效果。
+
+## 安装 Python 生成器
 
 需要 Python 3.11 或更高版本。
 

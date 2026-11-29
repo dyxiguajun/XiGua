@@ -1,10 +1,33 @@
 import { fileURLToPath, URL } from "node:url";
 import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vite";
+import profile from "./src/assets/profile.json" with { type: "json" };
+import siteLinks from "./src/assets/siteLinks.json" with { type: "json" };
+
+const entities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+const escapeHtml = (value) => value.replace(/[&<>"']/g, (character) => entities[character]);
+
+const homepageSummary = {
+  name: "xigua-homepage-summary",
+  transformIndexHtml(html) {
+    const links = siteLinks.map(({ link, name }) =>
+      '<li><a href="' + escapeHtml(link) + '">' + escapeHtml(name) + "</a></li>",
+    );
+    const summary = [
+      '<main class="home-summary">',
+      "<h1>" + escapeHtml(profile.name + " " + profile.author) + "</h1>",
+      "<p>" + escapeHtml(profile.description) + "</p>",
+      '<nav aria-label="网站列表"><ul>' + links.join("") + "</ul></nav>",
+      "</main>",
+    ].join("");
+    return html.replace("<!-- home-summary -->", () => summary);
+  },
+};
+
 
 export default defineConfig({
   base: "./",
-  plugins: [vue()],
+  plugins: [vue(), homepageSummary],
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),

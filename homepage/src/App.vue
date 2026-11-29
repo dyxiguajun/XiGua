@@ -6,14 +6,12 @@
       <MainRight />
     </section>
   </main>
-  <Footer />
 </template>
 
 <script setup>
 import MainLeft from "@/views/Main/Left.vue";
 import MainRight from "@/views/Main/Right.vue";
 import Background from "@/components/Background.vue";
-import Footer from "@/components/Footer.vue";
 </script>
 
 <style lang="scss" scoped>
