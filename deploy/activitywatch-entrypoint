@@ -10,10 +10,12 @@ case "${1:-server}" in
     while true; do
       for folder in /activity/sync/folders/*; do
         [ -d "$folder" ] || continue
-        # Ignore a newly paired folder before the first committed database arrives.
-        set -- "$folder"/*/*/sync.db
-        [ -f "$1" ] || continue
-        aw-sync --port 5600 --profile xigua-home --sync-dir "$folder" sync || true
+        # Android 0.14.3 can still write test.db in the three-level layout.
+        for database in "$folder"/*/*/sync.db "$folder"/*/*/test.db; do
+          [ -f "$database" ] || continue
+          aw-sync --port 5600 --profile xigua-home --sync-dir "$folder" sync || true
+          break
+        done
       done
       sleep 60
     done
