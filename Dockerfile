@@ -20,7 +20,7 @@ COPY homepage/package.json homepage/package-lock.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
 
 COPY homepage/ ./
-COPY static/assets/home-oregon-coast.webp /site/static/assets/
+COPY static/assets/ /site/static/assets/
 ARG SITE_URL
 RUN VITE_SITE_URL="$SITE_URL" npm run build
 

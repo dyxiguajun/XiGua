@@ -1,7 +1,7 @@
 <template>
   <div class="message">
     <div class="logo">
-      <div class="logo-img" aria-hidden="true">{{ profile.mark }}</div>
+      <img class="logo-img" :src="avatar" alt="" width="384" height="384" />
       <h1 class="name">
         <span class="bg">{{ profile.name }}</span>
         <span class="sm">{{ profile.author }}</span>
@@ -24,6 +24,7 @@
 import { Icon } from "@vicons/utils";
 import { QuoteLeft, QuoteRight } from "@vicons/fa";
 import profile from "@/assets/profile.json";
+import avatar from "../../../static/assets/xigua-portrait.webp";
 </script>
 
 <style lang="scss" scoped>
@@ -34,18 +35,16 @@ import profile from "@/assets/profile.json";
     gap: clamp(0.85rem, 2vw, 1.5rem);
 
     .logo-img {
-      display: grid;
+      display: block;
       flex: 0 0 auto;
-      place-items: center;
       width: clamp(4.25rem, 8.5vw, 7.25rem);
+      height: auto;
       aspect-ratio: 1;
+      object-fit: cover;
       border: 4px solid #f5fff4;
       border-radius: 50%;
-      color: #f5fff4;
-      background: radial-gradient(circle at 32% 25%, #526d52, #203d32 62%, #122b24);
-      box-shadow: 0 6px 26px #041c2190, inset 0 0 0 3px #e8fff74d;
-      font-size: clamp(1.9rem, 4vw, 3.15rem);
-      font-weight: 750;
+      background: #203d32;
+      box-shadow: 0 6px 26px #041c2190;
     }
 
     .name {

@@ -5,6 +5,7 @@ url = "https://dyxiguajun.github.io/XiGua"
 lang = "zh-CN"
 author = "西瓜"
 accent = "#16745f"
+favicon = "assets/xigua-favicon.png"
 footer = "项目、工具与技术笔记"
 
 [profile]

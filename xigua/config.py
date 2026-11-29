@@ -66,6 +66,7 @@ class SiteConfig:
     static_dir: Path = Path("static")
     out_dir: Path = Path("dist")
     cname: str = ""
+    favicon: str = ""
 
 
 def _as_str(value: Any, field_name: str, default: str = "") -> str:
@@ -225,4 +226,5 @@ def load_config(target: Path | str = ".") -> SiteConfig:
         static_dir=static_dir,
         out_dir=out_dir,
         cname=_as_str(site.get("cname"), "site.cname"),
+        favicon=_as_str(site.get("favicon"), "site.favicon"),
     )

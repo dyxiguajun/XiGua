@@ -49,6 +49,7 @@ xigua init blog --title "我的站点" --force
 | `lang` | 字符串 | `zh-CN` | `<html lang>` 和日期格式 |
 | `author` | 字符串 | `""` | 作者名，用于版权和 JSON-LD |
 | `accent` | 字符串 | `#ea580c` | 主题色，十六进制 |
+| `favicon` | 字符串 | `""` | 标签页图标的站点相对路径。留空时使用生成的 SVG |
 | `footer` | 字符串 | `""` | 页脚说明文字 |
 | `cname` | 字符串 | `""` | 设置后会在输出目录生成 `CNAME` 文件 |
 

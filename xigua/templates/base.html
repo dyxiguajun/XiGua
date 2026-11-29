@@ -8,7 +8,7 @@
   {% if site.author %}<meta name="author" content="{{ site.author }}">{% endif %}
   <meta name="theme-color" content="{{ site.accent }}">
   <link rel="canonical" href="{{ canonical }}">
-  <link rel="icon" href="{{ url_for('assets/favicon.svg') }}" type="image/svg+xml">
+  <link rel="icon" href="{{ url_for(site.favicon or 'assets/favicon.svg') }}">
   <link rel="stylesheet" href="{{ url_for('assets/style.css') }}">
   <link rel="stylesheet" href="{{ url_for('assets/pygments.css') }}">
   <style>:root { --accent: {{ site.accent }}; }</style>
