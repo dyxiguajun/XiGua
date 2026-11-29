@@ -8,6 +8,7 @@ import platform
 import plistlib
 import re
 import signal
+import ssl
 import subprocess
 import sys
 import time
@@ -28,7 +29,10 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-HTTP = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect)
+SYSTEM_CA = Path("/etc/ssl/cert.pem")
+TLS = ssl.create_default_context(cafile=str(SYSTEM_CA) if SYSTEM_CA.is_file() else None)
+HTTP = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect,
+                                   urllib.request.HTTPSHandler(context=TLS))
 
 
 def url_json(url, *, body=None, headers=None):
