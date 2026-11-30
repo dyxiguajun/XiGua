@@ -75,6 +75,10 @@ NAS 版使用 Gatus 定时探测公开服务，目标写在 [gatus.yaml](deploy/
 
 运行 `xigua new "我的第一篇文章" --tags Python,笔记` 创建文章。可以在文章中填写摘要、标签和自定义 URL。`draft: true` 的文章会跳过默认构建。
 
+## 同步 B 站文章
+
+可在 NAS 定时把公开专栏和明确标记的图文同步到博客。[配置与运行说明](docs/bilibili-sync.md)
+
 ## 构建与部署
 
 Vue 首页需要 Node.js 24。合并后的 `dist/` 可直接用于静态托管。

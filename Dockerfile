@@ -13,6 +13,13 @@ COPY static/ static/
 ARG SITE_URL
 RUN xigua build --base-url "$SITE_URL"
 
+FROM blog AS bilibili-sync
+
+RUN pip install --no-cache-dir tzdata
+ENV PYTHONDONTWRITEBYTECODE=1
+USER 65532:65532
+ENTRYPOINT ["python", "-m", "xigua.bilibili_sync"]
+
 FROM node:24-bookworm-slim AS homepage
 
 WORKDIR /site/homepage
