@@ -61,5 +61,6 @@ a:focus-visible {
 
 :deep(.xicon) {
   flex: none;
+  color: var(--link-icon-ink);
 }
 </style>

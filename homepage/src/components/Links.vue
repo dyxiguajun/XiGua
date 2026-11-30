@@ -7,7 +7,7 @@
     <ul class="link-all">
       <li v-for="item in siteLinks" :key="item.link">
         <a class="item cards" :href="item.link">
-          <span class="tile-icon" :data-brand="item.icon" aria-hidden="true">
+          <span class="tile-icon" aria-hidden="true">
             <Icon size="22"><component :is="siteIcon[item.icon] ?? Link" /></Icon>
           </span>
           <span class="name">{{ item.name }}</span>
@@ -84,11 +84,8 @@ const siteIcon = { Bilibili: BilibiliLogo, BookOpen, ChartLine, ClosedCaptioning
     width: 2.1rem;
     height: 2.1rem;
     border-radius: 0.5rem;
+    color: var(--link-icon-ink);
     background: color-mix(in srgb, currentColor 8%, transparent);
-
-    &[data-brand="Bilibili"] {
-      color: var(--bilibili-ink);
-    }
   }
 
   .name {

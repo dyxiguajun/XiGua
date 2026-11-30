@@ -1,6 +1,6 @@
 <template>
   <nav class="social" aria-label="社交链接">
-    <a v-for="item in socialLinks" :key="item.name" :href="item.url" :data-brand="item.icon" :aria-label="item.name" :title="item.name">
+    <a v-for="item in socialLinks" :key="item.name" :href="item.url" :aria-label="item.name" :title="item.name">
       <Icon size="24" aria-hidden="true"><component :is="socialIcon[item.icon] ?? Link" /></Icon>
     </a>
   </nav>
@@ -27,10 +27,7 @@ const socialIcon = { Github, Bilibili: BilibiliLogo };
     width: 2.8rem;
     height: 2.8rem;
     border-radius: 6px;
-
-    &[data-brand="Bilibili"] {
-      color: var(--bilibili-ink);
-    }
+    color: var(--link-icon-ink);
 
     &:hover,
     &:focus-visible {
