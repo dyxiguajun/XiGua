@@ -27,21 +27,20 @@
         </p>
         {% endif %}
       </div>
-      {% set link_icons = {'subtitles': 'CC', 'github': 'GH', 'video': 'B'} %}
       <nav class="home-links" aria-labelledby="home-links-title">
         <h2 id="home-links-title">网站导航</h2>
         <ul>
         {% for link in site.links %}
           <li>
             <a href="{{ link.url }}"{% if link.url.startswith('http') %} target="_blank" rel="noopener noreferrer"{% endif %}>
-              <span class="home-link-icon" aria-hidden="true">{{ link_icons.get(link.icon, link.label[:1]) }}</span>
+              <span class="home-link-icon" aria-hidden="true">{{ icon(link_icons.get(link.icon, "link"), sprite) }}</span>
               <span><strong>{{ link.label }}</strong>{% if link.description %}<small>{{ link.description }}</small>{% endif %}</span>
             </a>
           </li>
         {% endfor %}
           <li>
             <a href="{{ url_for('blog/') }}">
-              <span class="home-link-icon" aria-hidden="true">文</span>
+              <span class="home-link-icon" aria-hidden="true">{{ icon("book", sprite) }}</span>
               <span><strong>博客</strong><small>技术笔记与项目记录</small></span>
             </a>
           </li>

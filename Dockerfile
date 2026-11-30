@@ -20,6 +20,7 @@ COPY homepage/package.json homepage/package-lock.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
 
 COPY homepage/ ./
+COPY xigua/static/ui.css xigua/static/icons.svg /site/xigua/static/
 COPY static/assets/ /site/static/assets/
 ARG SITE_URL
 RUN VITE_SITE_URL="$SITE_URL" VITE_HOME_AUTH=true VITE_HOME_STATUS=true npm run build

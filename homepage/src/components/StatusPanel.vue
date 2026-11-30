@@ -1,6 +1,5 @@
 <template>
-  <section class="status-panel cards" aria-labelledby="status-title">
-    <h2 id="status-title">西瓜在干嘛</h2>
+  <ModuleCard class="status-panel" heading-id="status-title" title="西瓜在干嘛" :icon="Heartbeat">
     <p v-if="failed" class="secondary" role="status">暂时无法读取活动状态</p>
     <p v-else-if="!snapshot" class="secondary" role="status">正在读取活动状态</p>
     <ul v-else-if="snapshot.devices.length" class="device-list">
@@ -51,13 +50,15 @@
         </li>
       </ul>
     </details>
-  </section>
+  </ModuleCard>
 </template>
 
 <script setup>
 import { computed, onMounted, ref, watch } from "vue";
 import { useEventListener, useIntervalFn } from "@vueuse/core";
 
+import { Heartbeat } from "@vicons/fa";
+import ModuleCard from "@/components/modules/ModuleCard.vue";
 import ConsoleLinks from "@/components/ConsoleLinks.vue";
 
 const props = defineProps({ user: Object });
@@ -133,8 +134,6 @@ useIntervalFn(refresh, 30_000);
 </script>
 
 <style scoped>
-.status-panel { margin-top: 0.9rem; padding: 0.9rem 1rem; }
-h2 { margin: 0 0 0.6rem; font-size: 1rem; }
 h3 { margin: 0.75rem 0 0.35rem; font-size: 0.93rem; }
 .secondary { margin: 0; color: var(--ink); opacity: 0.82; }
 ul { margin: 0; padding: 0; list-style: none; }

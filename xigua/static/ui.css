@@ -1,0 +1,32 @@
+:root {
+  --xigua-icon-ink: #171717;
+  --xigua-control-radius: 0.65rem;
+  --xigua-focus-ring: #2c3b35;
+}
+:root.dark,
+:root[data-theme="dark"] {
+  --xigua-icon-ink: #f5f5f5;
+  --xigua-focus-ring: #d8fdf0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light, [data-theme="light"]) {
+    --xigua-icon-ink: #f5f5f5;
+    --xigua-focus-ring: #d8fdf0;
+  }
+}
+.xigua-icon {
+  width: 1em;
+  height: 1em;
+  flex: none;
+  color: var(--xigua-icon-ink);
+  fill: currentColor;
+  vertical-align: -0.125em;
+}
+.xigua-control {
+  min-height: 2.5rem;
+  border-radius: var(--xigua-control-radius);
+}
+.xigua-control:focus-visible {
+  outline: 2px solid var(--xigua-focus-ring);
+  outline-offset: 3px;
+}

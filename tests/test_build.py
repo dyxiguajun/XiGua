@@ -159,6 +159,7 @@ def test_search_index(built_site, config) -> None:
     data = json.loads((config.root / "dist" / "search-index.json").read_text(encoding="utf-8"))
     assert {item["title"] for item in data} == {"Hello", "第二篇"}
     assert data[0]["url"].startswith("https://example.com/base/blog/")
+    assert {item["path"] for item in data} == {"blog/hello/", "blog/第二篇/"}
 
 
 def test_base_url_override(config) -> None:

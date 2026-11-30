@@ -24,6 +24,7 @@ description = "在线提取 Bilibili 字幕并导出为 SRT"
 [[links]]
 label = "进度 Progress"
 url = "https://progress.dyxiguajun.dpdns.org/"
+icon = "progress"
 description = "把你关心的事，放在同一个面板"
 
 [[links]]
@@ -33,9 +34,9 @@ icon = "github"
 description = "开源项目与代码"
 
 [[links]]
-label = "Bilibili"
+label = "B 站空间"
 url = "https://space.bilibili.com/402631059"
-icon = "video"
+icon = "bilibili"
 description = "西瓜的 B 站空间"
 
 [[projects]]

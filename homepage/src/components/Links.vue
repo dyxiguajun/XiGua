@@ -32,7 +32,7 @@ const siteIcon = { Bilibili: BilibiliLogo, BookOpen, ChartLine, ClosedCaptioning
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    margin: 1.45rem 0.2rem 0.7rem;
+    margin: 0.65rem 0.2rem 0.7rem;
     font-size: 1.08rem;
     font-weight: 700;
     text-shadow: var(--line-shadow);
@@ -54,7 +54,7 @@ const siteIcon = { Bilibili: BilibiliLogo, BookOpen, ChartLine, ClosedCaptioning
     min-height: 5.25rem;
     height: 100%;
     padding: 0.65rem;
-    border-radius: 0.65rem;
+    border-radius: var(--xigua-control-radius);
     font-weight: 600;
 
     &:hover,

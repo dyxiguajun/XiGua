@@ -353,6 +353,7 @@ def build(
         {
             "title": post.title,
             "url": renderer.abs(post.path),
+            "path": post.path,
             "description": post.description or post.excerpt,
             "tags": list(post.tags),
             "date": post.date.isoformat(),
