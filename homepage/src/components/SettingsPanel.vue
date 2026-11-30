@@ -88,8 +88,8 @@
 </template>
 
 <script setup>
-import { nextTick, onMounted, ref, watch } from "vue";
-import { useAnimate, useColorMode, usePreferredReducedMotion } from "@vueuse/core";
+import { nextTick, onMounted, ref } from "vue";
+import { useAnimate, usePreferredReducedMotion } from "@vueuse/core";
 import { Icon } from "@vicons/utils";
 import { ChevronRight, Cog, Desktop, Moon, Sun, Times } from "@vicons/fa";
 
@@ -102,11 +102,7 @@ const themeChoices = [
   { value: "dark", label: "深色", icon: Moon },
   { value: "auto", label: "跟随系统", icon: Desktop },
 ];
-const theme = useColorMode({ storageKey: "xigua-theme", initialValue: "auto", emitAuto: true });
-watch(theme.state, (mode) => {
-  document.querySelector('meta[name="theme-color"]')
-    ?.setAttribute("content", mode === "dark" ? "#142322" : "#dfe7ea");
-}, { immediate: true });
+const theme = defineModel("theme", { type: String, required: true });
 
 const trigger = ref(null);
 const panel = ref(null);

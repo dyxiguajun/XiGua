@@ -1,6 +1,6 @@
 <template>
-  <Background />
-  <SettingsPanel @session-change="homeUser = $event" />
+  <Background :mode="activeMode" />
+  <SettingsPanel v-model:theme="theme" @session-change="homeUser = $event" />
   <main id="main" class="container">
     <section class="all" aria-label="西瓜的个人主页">
       <MainLeft />
@@ -10,13 +10,21 @@
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { ref, watch } from "vue";
+import { useColorMode } from "@vueuse/core";
 import MainLeft from "@/views/Main/Left.vue";
 import MainRight from "@/views/Main/Right.vue";
 import Background from "@/components/Background.vue";
 import SettingsPanel from "@/components/SettingsPanel.vue";
 
 const homeUser = ref(null);
+const theme = useColorMode({ storageKey: "xigua-theme", initialValue: "auto", emitAuto: true });
+const activeMode = theme.state;
+
+watch(activeMode, (mode) => {
+  document.querySelector('meta[name="theme-color"]')
+    ?.setAttribute("content", mode === "dark" ? "#142322" : "#dfe7ea");
+}, { immediate: true });
 </script>
 
 <style lang="scss" scoped>

@@ -68,7 +68,7 @@ NAS 版使用 Gatus 定时探测公开服务，目标写在 [gatus.yaml](deploy/
 | 首页简介 | [profile.json](homepage/src/assets/profile.json) |
 | 首页随机格言 | [maxims.json](homepage/src/assets/maxims.json) |
 | 首页项目卡片和社交链接 | [siteLinks.json](homepage/src/assets/siteLinks.json) 和 [socialLinks.json](homepage/src/assets/socialLinks.json) |
-| 首页随机背景 | [Background.vue](homepage/src/components/Background.vue) 使用 [LoliAPI](https://www.loliapi.com/docs/)，加载失败时显示本地海岸图 |
+| 首页随机背景 | [Background.vue](homepage/src/components/Background.vue) 使用 [LoliAPI](https://www.loliapi.com/docs/) 并按整图明度筛选。找不到匹配时显示与主题相配的本地海岸图 |
 | 博客配置、个人资料和项目列表 | [xigua.toml](xigua.toml) |
 | 文章 | [posts/](posts/) |
 
