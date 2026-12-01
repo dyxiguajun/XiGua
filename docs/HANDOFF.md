@@ -20,7 +20,7 @@ npm --prefix homepage run build
 ## 当前状态和续开发顺序
 
 1. **首页状态图表。** 已上线。公开卡片展示 Gatus 每个公开服务最近最多 10 次探测，设备复用 Font Awesome 图标。管理员详情通过 vue-charts 显示响应时间趋势。公开 Chrome 桌面与窄视口验证了真实探测、键盘导航和访客权限。管理员数据已在隔离服务验证，正式管理员会话的完整界面可在有权限的设备上复核。入口见 [StatusPanel.vue](../homepage/src/components/StatusPanel.vue) 和 [home_status.py](../deploy/home_status.py)。
-2. **首页壁纸。** 已上线。LoliAPI 与维基共享资源实时取图，鲸鱼娘使用作者发布的「望海」日夜清单，俄勒冈海岸是本地回退。扩充时优先找提供真实横竖屏场景壁纸、可核对逐图授权、可在浏览器实际获取的来源。先抽查构图并测试跨域和失败回退。入口见 [wallpapers.js](../homepage/src/wallpapers.js) 和 [壁纸署名](../homepage/public/licenses/wallpapers.txt)。
+2. **首页壁纸。** 已上线。LoliAPI 与维基共享资源实时取图，鲸鱼娘使用作者发布的「望海」日夜清单，俄勒冈海岸是本地回退。扩充时优先找提供真实横竖屏场景壁纸、可核对逐图授权、可在浏览器实际获取的来源。先抽查构图并测试跨域和失败回退。入口见 [wallpapers.js](../homepage/src/wallpapers.js) 和 [壁纸署名](../homepage/public/licenses/wallpapers.txt)。新来源从 [九类壁纸源 Reference](wallpaper-sources.md) 开始复查。
 3. **博客和 RSS。** B 站公开图文单向同步到博客，RSS 入口和订阅页已上线。修改同步前先读 [B 站同步说明](bilibili-sync.md)。验证现有文章、订阅页、RSS XML 和图片可用。
 4. **私有活动与监控。** 继续复用 ActivityWatch、Syncthing、Homepage 和 Beszel。 [数字生活文档](digital-life.md) 给出本地配置方式。Android 可读取官方客户端导出的历史文件，生产自动上传须先验证暂停和撤销权限后的行为。
 
