@@ -15,7 +15,7 @@ const homepageSummary = {
     );
     const summary = [
       '<main class="home-summary">',
-      "<h1>" + escapeHtml(profile.name + " " + profile.author) + "</h1>",
+      "<h1>" + escapeHtml(profile.name) + "</h1>",
       "<p>" + escapeHtml(profile.description) + "</p>",
       '<nav aria-label="常用链接"><ul>' + links.join("") + "</ul></nav>",
       "</main>",

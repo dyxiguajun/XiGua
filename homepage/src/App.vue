@@ -9,7 +9,7 @@
   />
   <main id="main" class="container">
     <section class="all" aria-label="西瓜的个人主页">
-      <div class="column-scroll" tabindex="0" role="region" aria-label="个人介绍与文章">
+      <div class="column-scroll profile-scroll" tabindex="0" role="region" aria-label="个人介绍与文章">
         <MainLeft />
       </div>
       <div class="column-scroll" tabindex="0" role="region" aria-label="搜索、状态与常用链接">
@@ -80,6 +80,16 @@ watch(activeMode, (mode) => {
   outline: 2px solid var(--focus-ring);
   outline-offset: 4px;
   border-radius: 0.75rem;
+}
+
+@media (min-width: 801px) {
+  .profile-scroll {
+    // Keep the avatar shadow inside the scrollport without shifting the profile.
+    --shadow-clearance: 1.5rem;
+    padding: var(--shadow-clearance);
+    margin: calc(-1 * var(--shadow-clearance));
+    max-height: calc(100% + var(--shadow-clearance) + var(--shadow-clearance));
+  }
 }
 
 @media (max-width: 800px) {

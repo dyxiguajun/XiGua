@@ -2,10 +2,7 @@
   <div class="message">
     <div class="logo">
       <img class="logo-img" :src="avatar" alt="" width="384" height="384" />
-      <h1 class="name">
-        <span class="bg">{{ profile.name }}</span>
-        <span class="sm">{{ profile.author }}</span>
-      </h1>
+      <h1 class="name">{{ profile.name }}</h1>
     </div>
     <div class="description cards">
       <div class="content">
@@ -44,28 +41,17 @@ import avatar from "../../../static/assets/xigua-portrait.webp";
       border: 4px solid var(--logo-border);
       border-radius: 50%;
       background: var(--logo-bg);
-      box-shadow: 0 6px 26px #041c2190;
+      box-shadow: 0 5px 18px #041c215a;
     }
 
     .name {
-      display: flex;
-      align-items: baseline;
-      gap: 0.55rem;
       min-width: 0;
       color: var(--name-ink);
+      font-family: Pacifico, cursive;
+      font-size: clamp(2.7rem, 6vw, 5rem);
+      font-weight: 400;
       line-height: 1.35;
       text-shadow: var(--name-shadow);
-
-      .bg {
-        font-family: Pacifico, cursive;
-        font-size: clamp(2.7rem, 6vw, 5rem);
-        font-weight: 400;
-      }
-
-      .sm {
-        font-size: clamp(0.9rem, 1.75vw, 1.35rem);
-        white-space: nowrap;
-      }
     }
   }
 
@@ -98,13 +84,6 @@ import avatar from "../../../static/assets/xigua-portrait.webp";
         }
       }
     }
-  }
-}
-
-@media (max-width: 400px) {
-  .message .logo .name {
-    flex-wrap: wrap;
-    row-gap: 0;
   }
 }
 </style>
