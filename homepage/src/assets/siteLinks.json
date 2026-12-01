@@ -32,6 +32,6 @@
   {
     "icon": "Rss",
     "name": "RSS 订阅",
-    "link": "./feed.xml"
+    "link": "./subscribe/"
   }
 ]

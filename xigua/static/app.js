@@ -26,6 +26,26 @@
     });
   }
 
+  var feedAddress = document.getElementById("feed-url");
+  var copyFeed = document.getElementById("copy-feed");
+  if (feedAddress && copyFeed) {
+    var feedStatus = document.getElementById("feed-status");
+    feedAddress.value = document.getElementById("raw-feed").href;
+    copyFeed.hidden = false;
+    copyFeed.addEventListener("click", async function () {
+      try {
+        await navigator.clipboard.writeText(feedAddress.value);
+        feedStatus.hidden = false;
+        feedStatus.textContent = "已复制订阅地址。";
+      } catch (error) {
+        feedAddress.focus();
+        feedAddress.select();
+        feedStatus.hidden = false;
+        feedStatus.textContent = "已选中订阅地址，请手动复制。";
+      }
+    });
+  }
+
   /* Reading progress --------------------------------------------------- */
   var progress = document.querySelector(".progress-bar");
   if (progress && document.body.classList.contains("page-post")) {

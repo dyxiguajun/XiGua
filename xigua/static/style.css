@@ -708,6 +708,37 @@ body:not(.page-post) .progress-bar {
   font-size: 0.92rem;
 }
 
+.feed-actions {
+  max-width: 36rem;
+  padding-bottom: 2.5rem;
+}
+
+.feed-address {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.feed-address input {
+  flex: 1 1 16rem;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  color: var(--fg);
+  background: var(--bg);
+  font: inherit;
+}
+
+.feed-address button {
+  cursor: pointer;
+}
+
+.feed-address button[hidden] {
+  display: none;
+}
+
 .tag-cloud {
   display: flex;
   flex-wrap: wrap;

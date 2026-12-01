@@ -10,7 +10,7 @@
       <h1>文章</h1>
       <p class="muted">{{ posts | length }} 篇 · {{ site.description or '按时间倒序排列。' }}</p>
     </div>
-    <a class="button button-ghost xigua-control" href="{{ url_for('feed.xml') }}">{{ icon("rss", sprite) }} RSS 订阅</a>
+    <a class="button button-ghost xigua-control" href="{{ url_for('subscribe/') }}">{{ icon("rss", sprite) }} RSS 订阅</a>
   </header>
 
   {% include "_article_tools.html" %}

@@ -65,6 +65,7 @@ def test_build_writes_expected_files(built_site, config) -> None:
     for name in (
         "index.html",
         "blog/index.html",
+        "subscribe/index.html",
         "blog/hello/index.html",
         "blog/第二篇/index.html",
         "tags/index.html",
@@ -145,6 +146,45 @@ def test_feed_is_valid_and_contains_posts(built_site, config) -> None:
     assert items[0].findtext("{http://purl.org/rss/1.0/modules/content/}encoded") is not None
     categories = [item.text for item in items[0].findall("category")]
     assert categories == ["Python"]
+
+
+def test_subscription_page_distinguishes_human_entry_and_feed(built_site) -> None:
+    out = built_site.out_dir
+    blog = (out / "blog" / "index.html").read_text(encoding="utf-8")
+    page = (out / "subscribe" / "index.html").read_text(encoding="utf-8")
+    assert 'href="../subscribe/"' in blog
+    assert 'type="application/rss+xml" title="测试站点" href="../feed.xml"' in blog
+    assert 'value="https://example.com/base/feed.xml"' in page
+    assert 'id="raw-feed" href="../feed.xml"' in page
+    assert 'id="copy-feed"' in page
+
+
+def test_feed_resolves_article_images_and_links_under_site_prefix(config) -> None:
+    write_post(
+        config.root,
+        "2026-11-30-urls.md",
+        """
+        ---
+        title: URLs
+        ---
+
+        ![pic](../../assets/photo.jpg)
+
+        [Related](../other/#note) [外链](https://example.net/path) [小标题](#heading)
+
+        `<img src="../../unchanged.jpg">`
+        """,
+    )
+    result = build(config)
+    root = ET.parse(result.out_dir / "feed.xml")
+    body = root.findtext(".//{http://purl.org/rss/1.0/modules/content/}encoded")
+    assert 'src="https://example.com/base/assets/photo.jpg"' in body
+    assert 'href="https://example.com/base/blog/other/#note"' in body
+    assert 'href="https://example.net/path"' in body
+    assert 'href="https://example.com/base/blog/urls/#heading"' in body
+    assert '&lt;img src="../../unchanged.jpg"&gt;' in body
+    html = (result.out_dir / "blog" / "urls" / "index.html").read_text(encoding="utf-8")
+    assert 'src="../../assets/photo.jpg"' in html
 
 
 def test_sitemap_is_valid(built_site, config) -> None:

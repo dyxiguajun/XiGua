@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}RSS 订阅 · {{ site.title }}{% endblock %}
+{% block body_class %}page-subscribe{% endblock %}
+
+{% block body %}
+<main id="main" class="wrap">
+  <header class="page-head">
+    <div>
+      <h1>RSS 订阅</h1>
+      <p class="muted" id="feed-help">将订阅地址粘贴到 RSS 阅读器，即可接收博客更新。</p>
+    </div>
+  </header>
+  <div class="feed-actions">
+    <label for="feed-url">订阅地址</label>
+    <div class="feed-address">
+      <input class="xigua-control" id="feed-url" type="url" readonly spellcheck="false"
+        value="{{ abs('feed.xml') }}" aria-describedby="feed-help">
+      <button class="button button-ghost xigua-control" id="copy-feed" type="button" hidden>复制地址</button>
+    </div>
+    <p class="muted" id="feed-status" role="status" hidden></p>
+    <p><a id="raw-feed" href="{{ url_for('feed.xml') }}">查看原始 RSS</a></p>
+  </div>
+</main>
+{% endblock %}
