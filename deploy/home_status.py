@@ -7,6 +7,11 @@ import time
 import urllib.request
 from datetime import datetime, timezone
 
+if __package__:
+    from .home_network import NetworkTimeline
+else:
+    from home_network import NetworkTimeline
+
 
 PUBLIC_SERVICES = {"home": "西瓜主页", "progress": "Progress", "bili-cc": "字幕提取器"}
 HISTORY_LIMIT = 10
@@ -45,6 +50,8 @@ def service_rows(value, admin):
     services = []
     for group, key, name in targets:
         item = {"name": name, "status": "unknown"}
+        if admin:
+            item["id"] = key
         results = rows.get((group, key), {}).get("results")
         checks = {stamp: result for result in (results if isinstance(results, list) else []) if isinstance(result, dict)
                   if (stamp := as_time(result.get("timestamp"))) is not None}
@@ -123,16 +130,25 @@ class HomeStatus:
         self.labels = labels
         self.share_battery = os.environ.get("XIGUA_HOME_SHARE_BATTERY") == "1"
         self.feeds = (None, None)
+        self.network = NetworkTimeline(
+            os.environ.get("XIGUA_HOME_NET_DEV"),
+            os.environ.get("XIGUA_HOME_NET_ROUTE"),
+            os.environ.get("XIGUA_HOME_NET_INTERFACE"),
+        )
 
     def start(self):
-        if self.monitor or self.presence:
+        if self.monitor or self.presence or self.network.device_table:
             threading.Thread(target=self.refresh, name="home-status", daemon=True).start()
 
     def refresh(self):
         while True:
             self.feeds = (read_json(self.monitor), read_json(self.presence))
+            self.network.sample()
             time.sleep(20)
 
     def read(self, admin):
         monitor, presence = self.feeds
-        return {"services": service_rows(monitor, admin), "devices": device_rows(presence, admin, self.labels, self.share_battery)}
+        result = {"services": service_rows(monitor, admin), "devices": device_rows(presence, admin, self.labels, self.share_battery)}
+        if admin:
+            result["monitoring"] = {"network": self.network.snapshot}
+        return result

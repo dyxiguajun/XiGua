@@ -77,7 +77,29 @@ ActivityWatch 原生界面可按设备查看应用、时间线和自定义分类
 - Android 安装官方 APK 后，手动授予「使用情况访问」。读取媒体另需「通知使用权」。用应用的目录选择器选择专用目录，再与 Syncthing-Fork 配对。OPPO 上须验证锁屏、后台、断网和拔线。官方客户端约每 15 分钟同步，适合历史。实时应用、媒体进度和电池仍需采集适配。 [Android 同步调度](https://github.com/ActivityWatch/aw-android/blob/v0.14.3/mobile/src/main/java/net/activitywatch/android/SyncScheduler.kt) · [Syncthing-Fork](https://github.com/researchxxl/syncthing-android)
 - 官方标准版 Android 0.14.3 的同步设置位于原生左侧抽屉「Misc → Sync Settings」。OPPO 手势导航会抢占从左边缘向右滑。暂时改用系统的三键导航即可打开抽屉。进入后按「Choose Directory」，选择并授权专用文件夹，再开启「Enable Sync」，首次自动同步约一分钟。若页面文字与背景同色，可先切换到系统浅色。ADB 可以操作界面，Manifest 将 SyncSettingsActivity 标为 android:exported=false，直接通过 am start 调用会被系统拒绝。上游已将同步入口加入新版 Web 面板菜单，0.14.3 及 0.14.4b1 发行在该入口交付之前。 [v0.14.3 Manifest](https://github.com/ActivityWatch/aw-android/blob/v0.14.3/mobile/src/main/AndroidManifest.xml#L61-L66) · [同步菜单与上游修复](https://github.com/ActivityWatch/aw-android/issues/378) · [原生设置页主题问题](https://github.com/ActivityWatch/aw-android/issues/384)
 - 已在隔离环境验证官方 Android 0.14.3 导出的应用、媒体、解锁和网页记录。专用目录可能使用三级布局的 test.db 名称，NAS 导入入口也支持 sync.db。Android 当前版本缺少可靠的暂停采集入口，启用生产自动上传前须确认隐私处理。 [上游暂停采集议题](https://github.com/ActivityWatch/aw-android/issues/385)
-- Windows 未来安装 SpyYourDesktop，注册独立设备 ID 和密钥，填写 Tailnet v2 上报 URL。服务端支持 gzip、窗口、媒体、设备状态和按事件回执。历史可使用 ActivityWatch Windows 客户端。 [SpyYourDesktop v2](https://github.com/Pimeng/SpyYourDesktop/blob/master/PROTOCOL.md)
+- Windows 使用 [本机采集器](../clients/windows_presence.cs)向同一个 Tailnet v2 接收端报告电池、充电、空闲和游戏。它从 Steam 读取运行中的游戏。其他启动器或独立游戏可在应用目录的 games.json 中添加进程名到显示名称的映射，进程名省略 .exe。客户端另向管理员报告前台程序的进程名和 CPU、内存使用率。它不读取窗口标题、浏览器标签页、URL 或文件内容。公开卡片继续只使用已允许公开的游戏和设备状态。
+- 手机接入前，需要真机授予「使用情况访问」并验证前台、锁屏和暂停。每台手机使用自己的设备 ID 和上传密钥，NAS 接收并按注册表决定公开哪些字段。
+
+### Windows 安装与内存限制
+
+在 PowerShell 中运行，使用自己的 Tailnet 域名和设备 ID。
+
+    $endpoint = 'https://<nas>.ts.net:9446/api/v2/ingest'
+    .\clients\install_windows_presence.ps1 -Endpoint $endpoint -DeviceId windows -Prepare
+
+在 NAS 的 presence-config/devices.json 注册该设备，填写通过 Get-FileHash 计算的 upload.key 的 SHA-256 小写摘要。按需要设置 shareApp、shareBattery。upload.key 位于 %LOCALAPPDATA%\XiGuaPresence，始终保存在本机。再次执行安装命令并省略 -Prepare，即可启动并设为当前 Windows 用户登录后运行。
+
+客户端每 20 秒尝试上报。Windows 发出低内存通知，或可用物理内存低于 1.5 GiB 时，守护进程结束采集进程并释放其内存。可用内存升至 2.5 GiB 且低内存通知解除时，守护进程自动恢复采集。守护进程和采集进程均使用 Windows 后台优先级。低内存期间，主页上的设备状态会在最后一次上报过期后变为离线。
+
+在应用目录创建 pause.flag 可手动暂停采集，移除该文件后恢复。runtime-state.json 记录运行或暂停状态，report.json 记录最近一次服务器回执。
+
+## 首页管理员监控
+
+管理员可在「实时监控」中分别显示或隐藏电脑占用、服务器网络和服务器延迟三张卡片。卡片选择保存在本机浏览器，退出管理员会话会隐藏所有监控数据。
+
+- 电脑占用显示 Windows 设备的 CPU 和物理内存用量。设备约每 20 秒上报一次，NAS 保留最近 30 分钟、最多 90 个采样。前台程序名仅出现在管理员详情。
+- 服务器网络显示 NAS 默认 IPv4 路由所在网卡的收发速率。监控 Compose 以只读方式提供主机网络计数器。多网卡可在私有部署环境的 XIGUA_HOME_NET_INTERFACE 指定网卡。网卡切换和计数器复位时重新采样。
+- 服务器延迟使用 Gatus 的公网主页和内网源站 HTTP 响应时间，失败探测不填入虚构延迟。图表沿用 [vue-charts LineChart](https://vue-charts.com/charts/line-chart)，卡片上方读数和下方趋势的组合参考 [Motrix 活动面板](https://github.com/agalwood/Motrix/blob/5a07c6c592bb1e287bd0158fd7160bdeee0d3af7/src/renderer/routes/downloads/inspector/activity-chart-model.ts)。
 
 ## 故障排查
 

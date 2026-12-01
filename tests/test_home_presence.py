@@ -83,3 +83,31 @@ def test_registry_revocation_stale_and_body_limits(tmp_path):
     assert not presence.rows(False, {})
     assert presence.ingest({"Authorization": f"Bearer {TOKEN}", "Content-Encoding": "gzip"},
                            gzip.compress(b"x" * (MAX_BODY + 1)))[0] == 400
+
+
+
+def test_windows_program_and_usage_history_are_admin_only(tmp_path):
+    presence = make_presence(tmp_path)
+    stamp = datetime.now(timezone.utc) - timedelta(seconds=15)
+    events = [
+        ("window.activity", {"app": "A Game", "program": "browser", "title": "Private tab title", "tabs": ["Private"], "url": "https://example.test"}),
+        ("device.status", {"usage": {"memoryPct": 41, "cpuPct": 12, "secret": 40}}),
+    ]
+    assert ingest(presence, stamp, events)[0] == 200
+    assert ingest(presence, stamp, events)[0] == 200
+    assert ingest(presence, stamp + timedelta(seconds=2), [
+        ("device.status", {"usage": {"memoryPct": 43, "cpuPct": 110}}),
+    ])[0] == 200
+
+    visitor, = presence.rows(False, {})
+    admin, = presence.rows(True, {})
+    assert visitor["activity"] == "A Game"
+    assert "application" not in visitor and "usageHistory" not in visitor
+    assert admin["application"] == "browser"
+    assert "windowTitle" not in admin
+    assert admin["usageHistory"] == [
+        {"at": stamp.isoformat(), "memoryPct": 41, "cpuPct": 12},
+        {"at": (stamp + timedelta(seconds=2)).isoformat(), "memoryPct": 43},
+    ]
+    stored = (tmp_path / "mac.json").read_text()
+    assert "Private" not in stored and "https://" not in stored and "secret" not in stored

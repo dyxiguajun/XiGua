@@ -118,6 +118,7 @@ def test_status_projections_keep_details_behind_the_admin_session(service):
     }})
     status, visitor, _ = request(service, "/api/status")
     assert status == 200
+    assert "monitoring" not in visitor
     home = visitor["services"][0]
     assert (home["name"], home["status"]) == ("西瓜主页", "up")
     assert len(home["history"]) == 10
@@ -133,6 +134,7 @@ def test_status_projections_keep_details_behind_the_admin_session(service):
     assert status == 200
     assert details_headers["Cache-Control"] == "private, no-store"
     assert admin["devices"][0]["windowTitle"] == "private file"
+    assert admin["monitoring"]["network"]["history"] == []
     assert admin["services"][0]["history"][-2:] == [
         {"at": previous, "status": "down"}, {"at": now, "status": "up", "durationMs": 120},
     ]

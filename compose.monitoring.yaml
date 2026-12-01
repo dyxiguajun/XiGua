@@ -8,6 +8,22 @@ services:
   auth:
     environment:
       XIGUA_MONITORING_CONSOLE: "1"
+      XIGUA_HOME_NET_DEV: /run/xigua-net-dev
+      XIGUA_HOME_NET_ROUTE: /run/xigua-net-route
+      XIGUA_HOME_NET_INTERFACE: ${XIGUA_HOME_NET_INTERFACE:-}
+    volumes:
+      - type: bind
+        source: /proc/1/net/dev
+        target: /run/xigua-net-dev
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /proc/1/net/route
+        target: /run/xigua-net-route
+        read_only: true
+        bind:
+          create_host_path: false
   beszel:
     image: henrygd/beszel:0.21.2@sha256:b0be90bd4aee2993fde763032a5098ce4386fba43cfe5031ec017b8d9e8c97a2
     user: "65532:65532"

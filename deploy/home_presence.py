@@ -20,6 +20,8 @@ else:
 INGEST = "/api/v2/ingest"
 MAX_BODY = 64 * 1024
 ONLINE_SECONDS = 90
+USAGE_SAMPLES = 90
+USAGE_WINDOW = timedelta(minutes=30)
 PAUSE_REASONS = ("memory_pressure", "manual")
 TYPES = {"window.activity", "media.playback", "device.status"}
 DEVICE_ID = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}")
@@ -46,7 +48,12 @@ def decode_body(body, encoding):
 
 def clean_event(kind, data):
     if kind == "window.activity":
-        return {"app": bounded_text(data.get("app"), 120), "title": bounded_text(data.get("title"))}
+        program = bounded_text(data.get("program"), 120)
+        return {
+            "app": bounded_text(data.get("app"), 120),
+            "title": "" if "program" in data else bounded_text(data.get("title")),
+            "program": program,
+        }
     if kind == "device.status":
         battery = data.get("battery")
         clean = {}
@@ -56,6 +63,14 @@ def clean_event(kind, data):
                 clean["charging"] = battery["charging"]
         if type(data.get("idle")) is bool:
             clean["idle"] = data["idle"]
+        usage = data.get("usage")
+        if isinstance(usage, dict):
+            percent = {
+                key: usage[key] for key in ("cpuPct", "memoryPct")
+                if bounded_int(usage.get(key), 100) is not None
+            }
+            if percent:
+                clean["usage"] = percent
         return clean
     status = bounded_text(data.get("status"), 24)
     if status == "closed":
@@ -99,14 +114,15 @@ class Presence:
         return row if isinstance(row, dict) else {}
 
     def write(self, key, row):
-        with tempfile.NamedTemporaryFile(mode="w", dir=self.directory, delete=False) as target:
-            try:
-                json.dump(row, target, separators=(",", ":"), ensure_ascii=True)
-                target.flush()
+        target_path = None
+        try:
+            with tempfile.NamedTemporaryFile(mode="w", dir=self.directory, delete=False) as target:
                 target_path = Path(target.name)
-                target_path.replace(self.directory / f"{key}.json")
-            finally:
-                Path(target.name).unlink(missing_ok=True)
+                json.dump(row, target, separators=(",", ":"), ensure_ascii=True)
+            target_path.replace(self.directory / f"{key}.json")
+        finally:
+            if target_path is not None:
+                target_path.unlink(missing_ok=True)
 
     def ingest(self, headers, body):
         auth = headers.get("Authorization", "").split()
@@ -176,6 +192,8 @@ class Presence:
             except (KeyError, OverflowError, TypeError, ValueError):
                 rejected.append({"id": ref, "code": "INVALID_FIELD", "retryable": False})
         if current:
+            if not paused:
+                self.record_usage(row, now)
             try:
                 self.write(key, row)
             except OSError:
@@ -189,6 +207,21 @@ class Presence:
         stamp = occurred.isoformat()
         if (stamp, sequence) > (old.get("occurredAt", ""), old.get("sequence", 0)):
             row["events"][kind] = {"occurredAt": stamp, "sequence": sequence, "data": clean_event(kind, data)}
+
+    @staticmethod
+    def record_usage(row, now):
+        event = row.get("events", {}).get("device.status", {})
+        stamp = as_time(event.get("occurredAt"))
+        usage = event.get("data", {}).get("usage")
+        if not stamp or not usage:
+            return
+        samples = [
+            sample for sample in row.get("usage", [])
+            if (when := as_time(sample.get("at"))) and now - when <= USAGE_WINDOW
+        ]
+        if not samples or stamp > as_time(samples[-1]["at"]):
+            samples.append({"at": stamp.isoformat(), **usage})
+        row["usage"] = samples[-USAGE_SAMPLES:]
 
     def rows(self, admin, labels):
         now = datetime.now(timezone.utc)
@@ -207,6 +240,11 @@ class Presence:
                 item["updatedMinutes"] = int(age // 60)
             if admin:
                 item["updatedAt"] = updated.isoformat()
+                if samples := [
+                    point for point in row.get("usage", [])
+                    if (stamp := as_time(point.get("at"))) and now - stamp <= USAGE_WINDOW
+                ]:
+                    item["usageHistory"] = samples
                 if not online:
                     item["heartbeat"] = {
                         "ageSeconds": int(age),
@@ -228,8 +266,8 @@ class Presence:
                 elif app and settings.get("shareApp") is True:
                     item["activity"] = labels.get(app, app)
                 if admin:
-                    if app:
-                        item["application"] = app
+                    if program := window.get("program") or app:
+                        item["application"] = program
                     if window.get("title"):
                         item["windowTitle"] = window["title"]
                 if admin or settings.get("shareBattery") is True:

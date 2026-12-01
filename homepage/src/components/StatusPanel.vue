@@ -96,13 +96,14 @@
             {{ device.lastPauseReason ? "设备最后报告：" + pauseReasons[device.lastPauseReason] + "。" : "NAS 无法从心跳判断设备停止上报的原因。" }}
           </p>
           <span v-else-if="device.lastPauseReason">{{ pauseReasons[device.lastPauseReason] }}</span>
-          <span v-if="device.application">{{ device.application }}</span>
+          <span v-if="device.application">前台程序 · {{ device.application }}</span>
           <span v-if="device.windowTitle">{{ device.windowTitle }}</span>
           <span v-if="device.media">{{ musicSummary(device.media) }}</span>
         </li>
       </ul>
     </details>
   </ModuleCard>
+  <MonitoringPanel v-if="isAdmin && adminSnapshot" :snapshot="adminSnapshot" />
 </template>
 
 <script setup>
@@ -116,6 +117,7 @@ import {
 } from "@vicons/fa";
 import { Sparkline, Tooltip, Tracker } from "vccs";
 import ModuleCard from "@/components/modules/ModuleCard.vue";
+import MonitoringPanel from "@/components/modules/MonitoringPanel.vue";
 import ConsoleLinks from "@/components/ConsoleLinks.vue";
 
 const props = defineProps({ user: Object });
