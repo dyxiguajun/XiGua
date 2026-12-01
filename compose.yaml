@@ -42,6 +42,8 @@ services:
         required: false
     environment:
       XIGUA_HOME_MONITOR_API: http://monitor:8080/api/v1/endpoints/statuses?page=1&pageSize=10
+      # Keep the city in sync with homepage/src/assets/homeModules.json.
+      XIGUA_HOME_WEATHER: '{"label":"科瓦利斯","latitude":44.56457,"longitude":-123.26204}'
     read_only: true
     mem_limit: 64m
     cpus: 0.5
