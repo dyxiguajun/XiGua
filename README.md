@@ -69,7 +69,7 @@ NAS 版使用 Gatus 定时探测公开服务，目标写在 [gatus.yaml](deploy/
 | 首页随机格言 | [maxims.json](homepage/src/assets/maxims.json) |
 | 首页文章与天气模块 | [homeModules.json](homepage/src/assets/homeModules.json)。文章读取现成的搜索索引。天气可设为 false，或配置城市坐标 |
 | 首页项目卡片和社交链接 | [siteLinks.json](homepage/src/assets/siteLinks.json) 和 [socialLinks.json](homepage/src/assets/socialLinks.json) |
-| 首页随机背景 | [Background.vue](homepage/src/components/Background.vue) 使用 [LoliAPI](https://www.loliapi.com/docs/) 并按整图明度筛选。找不到匹配时显示与主题相配的本地海岸图 |
+| 首页随机背景 | [轮换逻辑](homepage/src/wallpapers.js) 混用 [LoliAPI](https://www.loliapi.com/docs/) 和[主题图库](homepage/src/assets/wallpapers.json)。按横竖屏选图，检查随机图的明度，浅色主题图在深色模式下会降低亮度。加载失败时尝试其他图源，首次全部失败时使用俄勒冈海岸图。访客可在设置中换图或查看[壁纸署名](homepage/public/licenses/wallpapers.txt) |
 | 博客配置、个人资料和项目列表 | [xigua.toml](xigua.toml) |
 | 文章 | [posts/](posts/) |
 

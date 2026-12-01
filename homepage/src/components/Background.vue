@@ -1,24 +1,46 @@
 <template>
   <div class="cover" :data-mode="mode" aria-hidden="true">
     <img :src="fallback" class="bg fallback" alt="" fetchpriority="high" />
-    <img v-if="randomPhoto" :key="randomPhoto" :src="randomPhoto" class="bg random" alt="" />
+    <img
+      v-if="photo"
+      :key="photo.objectUrl"
+      :src="photo.objectUrl"
+      :data-source="photo.pool"
+      class="bg random"
+      :class="{ 'light-art': photo.tone === 'light' }"
+      :style="photo.position ? { objectPosition: photo.position } : undefined"
+      alt=""
+    />
     <div class="gray" />
   </div>
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, shallowReactive, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, shallowReactive, watch } from "vue";
 import { useMediaQuery } from "@vueuse/core";
 import fallback from "../../../static/assets/home-oregon-coast.webp";
+import catalog from "@/assets/wallpapers.json";
+import { wallpaperPlan } from "@/wallpapers.js";
 
-const props = defineProps({ mode: { type: String, required: true } });
+const props = defineProps({
+  mode: { type: String, required: true },
+  refresh: { type: Number, required: true },
+});
+const emit = defineEmits(["wallpaper-change"]);
+const files = import.meta.glob("../assets/wallpapers/*", { eager: true, query: "?url", import: "default" });
+const curated = catalog.map((image) => ({ ...image, url: files[`../assets/wallpapers/${image.file}`] }));
 const portrait = useMediaQuery("(orientation: portrait)");
 const layout = computed(() => portrait.value ? "pe" : "pc");
 const selection = computed(() => props.mode + ":" + layout.value);
 const photos = shallowReactive(new Map());
-const randomPhoto = computed(() => photos.get(selection.value));
+const photo = computed(() => photos.get(selection.value));
+const loading = ref(false);
 const sampleSize = 32;
 const maxBytes = 6 * 1024 * 1024;
+
+watch([photo, loading], ([image, pending]) => {
+  emit("wallpaper-change", { image, pending });
+}, { immediate: true });
 
 async function matchesMode(blob, mode, context) {
   const bitmap = await createImageBitmap(blob, {
@@ -43,44 +65,64 @@ async function matchesMode(blob, mode, context) {
   }
 }
 
-watch(selection, async (key, _previous, onCleanup) => {
-  if (photos.has(key)) return;
+async function fetchWallpaper(candidate, mode, context, signal, attempt) {
+  const remote = candidate.pool === "loli";
+  const url = remote ? `${candidate.url}?random=${Date.now()}-${attempt}` : candidate.url;
+  const response = await fetch(url, {
+    credentials: "omit",
+    referrerPolicy: "no-referrer",
+    signal,
+  });
+  if (!response.ok || !/^image\/(?:webp|jpeg|png|avif)(?:;|$)/i.test(response.headers.get("content-type") ?? "")
+    || Number(response.headers.get("content-length")) > maxBytes) {
+    await response.body?.cancel();
+    return;
+  }
+  const blob = await response.blob();
+  if (blob.size > maxBytes || signal.aborted) return;
+  if (remote) return await matchesMode(blob, mode, context) ? blob : undefined;
 
+  const bitmap = await createImageBitmap(blob, { resizeWidth: 1, resizeHeight: 1 });
+  bitmap.close();
+  return blob;
+}
+
+watch([selection, () => props.refresh], async ([key, refresh], previous, onCleanup) => {
+  const current = photos.get(key);
+  if (current && previous[1] === refresh) {
+    loading.value = false;
+    return;
+  }
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = sampleSize;
   const context = canvas.getContext("2d", { willReadFrequently: true });
-  if (!context) return;
 
   const controller = new AbortController();
   onCleanup(() => controller.abort());
   const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(8_000)]);
   const [mode, orientation] = key.split(":");
+  const plan = wallpaperPlan(curated, orientation, current?.id);
+  loading.value = true;
 
-  for (let attempt = 0; attempt < 3 && !signal.aborted; attempt += 1) {
+  for (const [attempt, candidate] of plan.entries()) {
+    if (signal.aborted) break;
+    if (!candidate.url || (candidate.pool === "loli" && !context)) continue;
+    const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(2_500)]);
     try {
-      const response = await fetch("https://www.loliapi.com/acg/" + orientation + "/?random=" + Date.now() + "-" + attempt, {
-        credentials: "omit",
-        referrerPolicy: "no-referrer",
-        signal,
-      });
-      if (!response.ok || !/^image\/(?:webp|jpeg|png|avif)(?:;|$)/i.test(response.headers.get("content-type") ?? "")
-        || Number(response.headers.get("content-length")) > maxBytes) {
-        await response.body?.cancel();
-        continue;
-      }
-      const blob = await response.blob();
-      if (blob.size <= maxBytes && await matchesMode(blob, mode, context) && !signal.aborted) {
-        photos.set(key, URL.createObjectURL(blob));
-        return;
-      }
+      const blob = await fetchWallpaper(candidate, mode, context, requestSignal, attempt);
+      if (!blob || requestSignal.aborted) continue;
+      photos.set(key, { ...candidate, objectUrl: URL.createObjectURL(blob) });
+      if (current) void nextTick(() => URL.revokeObjectURL(current.objectUrl));
+      break;
     } catch {
-      // Keep the local background while requests or image decoding fail.
+      // Keep the visible wallpaper while another source is tried.
     }
   }
+  if (!controller.signal.aborted) loading.value = false;
 }, { immediate: true });
 
 onBeforeUnmount(() => {
-  for (const url of photos.values()) URL.revokeObjectURL(url);
+  for (const image of photos.values()) URL.revokeObjectURL(image.objectUrl);
 });
 </script>
 
@@ -119,6 +161,10 @@ onBeforeUnmount(() => {
     position: absolute;
     inset: 0;
     background: var(--cover-shade);
+  }
+
+  &[data-mode="dark"] .light-art {
+    filter: brightness(0.72);
   }
 }
 

@@ -1,0 +1,63 @@
+[
+  {
+    "id": "deepseek-long-dress",
+    "file": "deepseek-long-dress.webp",
+    "pool": "deepseek",
+    "layouts": ["pc"],
+    "tone": "light",
+    "title": "DeepSeek 鲸鱼娘 · 长裙",
+    "author": "世界猫 / ZipZipPipe / 上善无形",
+    "source": "https://github.com/TreapGoGo/deepseek-whale-girl/issues/66",
+    "license": "CC BY-NC-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+  },
+  {
+    "id": "deepseek-maid",
+    "file": "deepseek-maid.webp",
+    "pool": "deepseek",
+    "layouts": ["pc"],
+    "tone": "light",
+    "title": "DeepSeek 鲸鱼娘 · 女仆",
+    "author": "世界猫 / ZipZipPipe / 上善无形",
+    "source": "https://github.com/TreapGoGo/deepseek-whale-girl/issues/66",
+    "license": "CC BY-NC-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+  },
+  {
+    "id": "deepseek-mingyue",
+    "file": "deepseek-mingyue.png",
+    "pool": "deepseek",
+    "layouts": ["pe"],
+    "tone": "light",
+    "title": "DeepSeek 鲸鱼娘 · 溟月",
+    "author": "上善无形",
+    "source": "https://www.bilibili.com/opus/1231977657712771073",
+    "license": "CC BY-NC-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+  },
+  {
+    "id": "qwen",
+    "file": "qwen.png",
+    "pool": "personified",
+    "layouts": ["pe"],
+    "tone": "light",
+    "title": "通义千问 · 学园立绘",
+    "author": "MX1951",
+    "source": "https://github.com/lmy414/ai-girl-stickers/issues/16",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "claude",
+    "file": "claude.png",
+    "pool": "personified",
+    "layouts": ["pc", "pe"],
+    "tone": "light",
+    "position": "center 30%",
+    "title": "Claude · 黄礼裙立绘",
+    "author": "MX1951",
+    "source": "https://github.com/lmy414/ai-girl-stickers/issues/8",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  }
+]

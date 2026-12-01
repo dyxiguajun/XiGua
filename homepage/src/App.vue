@@ -1,6 +1,11 @@
 <template>
-  <Background :mode="activeMode" />
-  <SettingsPanel v-model:theme="theme" @session-change="homeUser = $event" />
+  <Background :mode="activeMode" :refresh="wallpaperRefresh" @wallpaper-change="wallpaper = $event" />
+  <SettingsPanel
+    v-model:theme="theme"
+    :wallpaper="wallpaper"
+    @wallpaper-refresh="wallpaperRefresh += 1"
+    @session-change="homeUser = $event"
+  />
   <main id="main" class="container">
     <section class="all" aria-label="西瓜的个人主页">
       <MainLeft />
@@ -18,6 +23,8 @@ import Background from "@/components/Background.vue";
 import SettingsPanel from "@/components/SettingsPanel.vue";
 
 const homeUser = ref(null);
+const wallpaper = ref(null);
+const wallpaperRefresh = ref(0);
 const theme = useColorMode({ storageKey: "xigua-theme", initialValue: "auto", emitAuto: true });
 const activeMode = theme.state;
 
