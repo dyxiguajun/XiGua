@@ -89,7 +89,13 @@
         <li v-for="device in adminSnapshot.devices" :key="device.id || device.name">
           <strong>{{ device.device || device.name }}</strong>
           <span>{{ deviceSummary(device) }}</span>
-          <time v-if="device.updatedAt" :datetime="device.updatedAt">{{ localTime(device.updatedAt) }}</time>
+          <span v-if="device.updatedAt">最后上报 <time :datetime="device.updatedAt">{{ localTime(device.updatedAt) }}</time></span>
+          <p v-if="device.heartbeat" class="device-diagnostic">
+            已有 {{ device.heartbeat.ageSeconds }} 秒未上报（离线阈值 {{ device.heartbeat.expiresAfterSeconds }} 秒），
+            <time :datetime="device.heartbeat.offlineSince">{{ localTime(device.heartbeat.offlineSince) }}</time> 起判为离线。
+            {{ device.lastPauseReason ? "设备最后报告：" + pauseReasons[device.lastPauseReason] + "。" : "NAS 无法从心跳判断设备停止上报的原因。" }}
+          </p>
+          <span v-else-if="device.lastPauseReason">{{ pauseReasons[device.lastPauseReason] }}</span>
           <span v-if="device.application">{{ device.application }}</span>
           <span v-if="device.windowTitle">{{ device.windowTitle }}</span>
           <span v-if="device.media">{{ musicSummary(device.media) }}</span>
@@ -119,6 +125,7 @@ const adminSnapshot = ref(null);
 const failed = ref(false);
 const serviceStates = { up: "正常", down: "异常", unknown: "状态未知" };
 const deviceStates = { recent: "在线", stale: "离线", paused: "已暂停", unknown: "暂无状态" };
+const pauseReasons = { memory_pressure: "可用内存不足，采集已暂停", manual: "手动暂停采集" };
 const mediaStates = { playing: "正在播放", paused: "已暂停", stopped: "已停止", changing: "切换中" };
 const statusIcons = { up: CheckCircle, down: TimesCircle, recent: CheckCircle, stale: MinusCircle, paused: PauseCircle };
 const historyColors = { up: "var(--status-up)", down: "var(--status-down)" };
@@ -229,6 +236,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .music progress { width: clamp(4.5rem, 28%, 7rem); height: 0.55rem; accent-color: var(--ink-soft); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .latency { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.65rem; width: 100%; }
+.device-diagnostic { flex-basis: 100%; margin: 0; color: var(--ink-soft); line-height: 1.5; }
 .admin-details { margin-top: 0.75rem; }
 summary { cursor: pointer; }
 .admin-results { margin-top: 0.55rem; font-size: 0.88rem; }

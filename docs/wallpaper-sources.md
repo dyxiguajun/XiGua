@@ -43,6 +43,15 @@ Unsplash 和 Pexels 有长期维护的官方接口，均需完成各自授权和
 
 截至本次核验，未找到同时支持 DeepSeek 或多模型 AI Agent 娘、可长期追踪维护、能检索专用壁纸且有逐图授权的独立随机 API。已验证的方案是以作者发布的 JSON 或社区目录做发现，再按构图与许可建立少量可展示的候选。
 
+## NAS 壁纸审核
+
+公开主页只轮换已审核的图片、固定版本的「望海」和本地俄勒冈海岸。实时 API 的候选先在「设置 → 壁纸审核」中预览。管理员确认内容、构图和逐图展出许可后，可批准公开或标为敏感，也可以从已审核列表撤下。
+
+- Wikimedia Commons 的候选保留作者、原图页和许可，审核记录保存当时预览内容的 SHA-256。首页加载候选后比对摘要，原图或缩略图改动时回退到其他壁纸。
+- LoliAPI 暂作预览来源，因为响应不能稳定关联到逐图授权。新来源先按上方的复测清单验证，审核库不保存或重新托管图片文件。
+- 敏感壁纸开关由管理员在当前页面主动开启，默认关闭。访客接口只返回公开记录。管理员退出后，页面会清除敏感背景。
+- NAS 的 Compose presence 配置将 SQLite 审核库写入已有的私有数据目录。静态 GitHub Pages 使用固定素材。
+
 ## Agent 复测命令
 
 ```bash
@@ -54,4 +63,4 @@ curl -fsSL -G 'https://api.openverse.org/v1/images/' --data-urlencode 'q=city sk
 curl -fsSL -G 'https://commons.wikimedia.org/w/api.php' --data-urlencode 'action=query' --data-urlencode 'generator=categorymembers' --data-urlencode 'gcmtitle=Category:Seascapes of Oregon' --data-urlencode 'gcmtype=file' --data-urlencode 'gcmlimit=5' --data-urlencode 'prop=imageinfo' --data-urlencode 'iiprop=url|size|extmetadata' --data-urlencode 'iiextmetadatafilter=Artist|LicenseShortName|LicenseUrl' --data-urlencode 'iiurlwidth=1280' --data-urlencode 'origin=*' --data-urlencode 'format=json' --data-urlencode 'formatversion=2' | jq '.query.pages | length'
 ```
 
-记录每张候选图的 `source_page`、`image_url`、`author`、`license_url`、`width`、`height`、`tags`、`artwork_kind`、`checked_at`。至少检查最终 GET 状态、类型、图片域名 CORS、浏览器加载、横竖屏裁切和失败回退。静态作者清单使用固定提交并记录核验日期。保持首页 [wallpapers.js](../homepage/src/wallpapers.js) 已实现的主题与超时处理。
+记录每张候选图的 `source_page`、`image_url`、`author`、`license_url`、`width`、`height`、`tags`、`artwork_kind`、`checked_at`。至少检查最终 GET 状态、类型、图片域名 CORS、浏览器加载、横竖屏裁切和失败回退。静态作者清单使用固定提交并记录核验日期。按 [首页壁纸审核](#nas-壁纸审核) 通过审核后再进入背景轮换。

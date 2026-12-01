@@ -139,3 +139,72 @@ def test_status_projections_keep_details_behind_the_admin_session(service):
     assert admin["services"][3]["error"] == "origin unavailable"
     assert request(service, "logout", cookie=cookie, body={})[0] == 200
     assert request(service, "/api/status/admin", cookie=cookie)[0] == 401
+
+
+
+def test_wallpaper_review_requires_admin_and_keeps_sensitive_entries_private(service, tmp_path):
+    from deploy.home_wallpapers import WallpaperReviews
+
+    service.wallpapers = WallpaperReviews(tmp_path / "wallpapers.sqlite3")
+    public = {
+        "id": "a" * 64, "audience": "public", "layout": "pc",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/a/ab/Fixture.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Fixture.jpg",
+        "title": "Review fixture", "author": "Fixture photographer",
+        "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    }
+    base = "/api/wallpapers"
+    review = base + "/review"
+    assert request(service, base)[1]["items"] == []
+    assert request(service, review)[0] == 401
+    assert request(service, review, body=public)[0] == 401
+
+    _, _, headers = request(service, "login", body={"username": "admin", "password": PASSWORD})
+    cookie = headers["Set-Cookie"].split("; ")[0]
+    assert request(service, review, body=public, cookie=cookie, origin="https://other.example.test")[0] == 403
+    assert request(service, review, body={**public, "url": "https://www.loliapi.com/acg/pc/"}, cookie=cookie)[0] == 400
+    assert request(service, review, body=public, cookie=cookie)[0] == 200
+    assert request(service, base)[1]["items"] == [public]
+
+    sensitive = {**public, "audience": "sensitive"}
+    assert request(service, review, body=sensitive, cookie=cookie)[0] == 200
+    assert request(service, base, cookie=cookie)[1]["items"] == []
+    assert request(service, base + "/admin")[0] == 401
+    status, state, headers = request(service, base + "/admin", cookie=cookie)
+    assert status == 200
+    assert headers["Cache-Control"] == "private, no-store"
+    assert state["items"] == [sensitive]
+
+    assert request(service, review, body={"id": public["id"], "audience": "remove"}, cookie=cookie)[0] == 200
+    assert request(service, review, cookie=cookie)[1]["items"] == []
+    assert request(service, "logout", cookie=cookie, body={})[0] == 200
+    assert request(service, base + "/admin", cookie=cookie)[0] == 401
+
+
+def test_offline_heartbeat_diagnostics_are_admin_only(service, tmp_path):
+    from deploy.home_presence import Presence
+
+    registry = tmp_path / "devices.json"
+    registry.write_text(json.dumps({"yoga": {"name": "Yoga", "keySha256": "a" * 64}}))
+    state = tmp_path / "yoga.json"
+    received = datetime.now(timezone.utc) - timedelta(seconds=125)
+    snapshot = {"receivedAt": received.isoformat(), "paused": False}
+    state.write_text(json.dumps(snapshot))
+    service.presence = Presence(registry, tmp_path)
+    assert request(service, "/api/status")[1]["devices"] == [
+        {"id": "yoga", "name": "Yoga", "status": "stale", "updatedMinutes": 2},
+    ]
+
+    _, _, headers = request(service, "login", body={"username": "admin", "password": PASSWORD})
+    cookie = headers["Set-Cookie"].split("; ")[0]
+    offline, = request(service, "/api/status/admin", cookie=cookie)[1]["devices"]
+    assert offline["updatedAt"] == received.isoformat()
+    assert offline["heartbeat"]["ageSeconds"] >= 125
+    assert offline["heartbeat"]["expiresAfterSeconds"] == 90
+    assert offline["heartbeat"]["offlineSince"] == (received + timedelta(seconds=90)).isoformat()
+    assert "lastPauseReason" not in offline
+
+    state.write_text(json.dumps({**snapshot, "paused": True, "pauseReason": "memory_pressure"}))
+    paused, = request(service, "/api/status/admin", cookie=cookie)[1]["devices"]
+    assert paused["lastPauseReason"] == "memory_pressure"
+    assert "lastPauseReason" not in request(service, "/api/status")[1]["devices"][0]

@@ -81,6 +81,8 @@ ActivityWatch 原生界面可按设备查看应用、时间线和自定义分类
 
 ## 故障排查
 
-- 主页显示离线时，检查 Mac 的 launch.log 和 Tailnet。401 表示设备 ID 或密钥无效。403 表示控制台缺少拥有者身份或主机名不匹配。
+- 设备显示离线时，展开「西瓜在干嘛 → 管理员详情」查看最后收到上报的时间、已多久未上报和判为离线的时间。v2 设备 90 秒没有上报就会显示离线。只有设备通过设备密钥认证的 v2 请求明确上报暂停原因时，详情才会显示该原因。
+- Windows 的 Yoga 客户端触发低内存保护时会停止采集，NAS 只能看到心跳超时。在 Yoga 本机检查 %LOCALAPPDATA%\XiGuaPresence\runtime-state.json 和 report.json。paused-memory 表示该客户端停止采集以释放内存。默认低于 1.5 GiB 或收到 Windows 低内存通知时暂停，回到 2.5 GiB 且通知解除后恢复。report.json 中的 accepted 代表 NAS 接受了最近一次上报。
+- Mac 客户端的连接错误可从 launch.log 和 Tailnet 排查。401 表示设备 ID 或密钥无效。403 表示控制台缺少拥有者身份或主机名不匹配。
 - 无活动历史时，先确认 Mac 的 ActivityWatch 有记录，再检查 Syncthing 配对、NAS 上的 sync.db 及 activity-import 日志。首次看到历史可能需要数分钟。
 - Beszel 无容器指标时，检查 docker-stats 的 Unix 套接字、Docker 组和日志。Agent 使用指标代理。

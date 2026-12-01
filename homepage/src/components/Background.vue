@@ -19,18 +19,22 @@
 import { computed, nextTick, onBeforeUnmount, ref, shallowReactive, watch } from "vue";
 import { useMediaQuery } from "@vueuse/core";
 import fallback from "../../../static/assets/home-oregon-coast.webp";
-import { wallpaperCandidates, wallpaperPlan, wallpaperRequest } from "@/wallpapers.js";
+import { publicWallpaperSources, wallpaperCandidates, wallpaperDigest, wallpaperRequest } from "@/wallpapers.js";
 
 const props = defineProps({
   mode: { type: String, required: true },
   refresh: { type: Number, required: true },
+  allowSensitive: Boolean,
 });
 const emit = defineEmits(["wallpaper-change"]);
 const portrait = useMediaQuery("(orientation: portrait)");
 const layout = computed(() => portrait.value ? "pe" : "pc");
 const selection = computed(() => props.mode + ":" + layout.value);
 const photos = shallowReactive(new Map());
-const photo = computed(() => photos.get(selection.value));
+const photo = computed(() => {
+  const image = photos.get(selection.value);
+  return image?.sensitive && !props.allowSensitive ? undefined : image;
+});
 const loading = ref(false);
 const sampleSize = 32;
 const maxBytes = 6 * 1024 * 1024;
@@ -39,7 +43,7 @@ watch([photo, loading], ([image, pending]) => {
   emit("wallpaper-change", { image, pending });
 }, { immediate: true });
 
-async function fetchWallpaper(candidate, mode, layout, context, signal) {
+async function fetchWallpaper(candidate, context, signal) {
   const response = await wallpaperRequest(candidate.url, signal);
   if (!response.ok || !/^image\/(?:webp|jpeg|png|avif)(?:;|$)/i.test(response.headers.get("content-type") ?? "")
     || Number(response.headers.get("content-length")) > maxBytes) {
@@ -49,10 +53,9 @@ async function fetchWallpaper(candidate, mode, layout, context, signal) {
   const id = candidate.id ?? response.url;
   const blob = await response.blob();
   if (!blob.size || blob.size > maxBytes || signal.aborted) return;
+  if (candidate.pool === "approved" && await wallpaperDigest(blob) !== id) return;
   const bitmap = await createImageBitmap(blob);
   try {
-    if (candidate.pool === "loli" && (Math.min(bitmap.width, bitmap.height) < 600
-      || (bitmap.width < bitmap.height) !== (layout === "pe"))) return;
     context.clearRect(0, 0, sampleSize, sampleSize);
     context.drawImage(bitmap, 0, 0, sampleSize, sampleSize);
     const { data } = context.getImageData(0, 0, sampleSize, sampleSize);
@@ -66,16 +69,23 @@ async function fetchWallpaper(candidate, mode, layout, context, signal) {
     const pixels = sampleSize * sampleSize;
     const luma = total / pixels;
     if (blank / pixels > 0.70) return;
-    if (candidate.pool === "loli" && (mode === "dark" ? luma > 115 : luma < 140)) return;
     return { ...candidate, id, blob, tone: luma > 140 ? "light" : "balanced" };
   } finally {
     bitmap.close();
   }
 }
 
-watch([selection, () => props.refresh], async ([key, refresh], previous, onCleanup) => {
+watch([selection, () => props.refresh, () => props.allowSensitive], async ([key, refresh, allowSensitive], previous, onCleanup) => {
+  const lastImage = photos.get(key);
+  const refreshing = previous[1] !== refresh;
+  for (const [cachedKey, image] of photos.entries()) {
+    if ((image.sensitive && !allowSensitive) || (refreshing && image.pool === "approved")) {
+      photos.delete(cachedKey);
+      void nextTick(() => URL.revokeObjectURL(image.objectUrl));
+    }
+  }
   const current = photos.get(key);
-  if (current && previous[1] === refresh) {
+  if (current && previous[1] === refresh && previous[2] === allowSensitive) {
     loading.value = false;
     return;
   }
@@ -93,16 +103,16 @@ watch([selection, () => props.refresh], async ([key, refresh], previous, onClean
   const [mode, orientation] = key.split(":");
   loading.value = true;
 
-  for (const source of wallpaperPlan()) {
+  for (const source of publicWallpaperSources) {
     if (signal.aborted) break;
     const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(2_600)]);
     try {
-      const candidates = await wallpaperCandidates(source, orientation, mode, current?.id, requestSignal);
+      const candidates = await wallpaperCandidates(source, orientation, mode, lastImage?.id, requestSignal, allowSensitive);
       let image;
       for (const candidate of candidates) {
         if (requestSignal.aborted) break;
-        image = await fetchWallpaper(candidate, mode, orientation, context, requestSignal).catch(() => undefined);
-        if (image && image.id !== current?.id) break;
+        image = await fetchWallpaper(candidate, context, requestSignal).catch(() => undefined);
+        if (image && image.id !== lastImage?.id) break;
         image = undefined;
       }
       if (!image || requestSignal.aborted) continue;

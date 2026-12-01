@@ -20,6 +20,7 @@ else:
 INGEST = "/api/v2/ingest"
 MAX_BODY = 64 * 1024
 ONLINE_SECONDS = 90
+PAUSE_REASONS = ("memory_pressure", "manual")
 TYPES = {"window.activity", "media.playback", "device.status"}
 DEVICE_ID = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}")
 
@@ -128,7 +129,9 @@ class Presence:
             if not expected or not hmac.compare_digest(token, expected):
                 return 401, {"error": "UNAUTHORIZED"}
             sent = as_time(envelope["sent_at"])
-            paused = envelope["policy"]["privacy_mode"]
+            policy = envelope["policy"]
+            paused = policy["privacy_mode"]
+            pause_reason = policy.get("pause_reason")
             events = envelope["events"]
             session = envelope["session"]["id"]
             if (sent is None or type(paused) is not bool or not isinstance(events, list) or len(events) > 64
@@ -148,6 +151,10 @@ class Presence:
             if paused or row.get("paused") or row.get("session") != session:
                 row["events"] = {}
             row.update(sentAt=sent.isoformat(), receivedAt=now.isoformat(), paused=paused, session=session)
+            if paused and pause_reason in PAUSE_REASONS:
+                row["pauseReason"] = pause_reason
+            else:
+                row.pop("pauseReason", None)
         accepted, ignored, rejected = [], [], []
         for event in events:
             ref = bounded_text(event.get("id"), 120) if isinstance(event, dict) else ""
@@ -200,6 +207,14 @@ class Presence:
                 item["updatedMinutes"] = int(age // 60)
             if admin:
                 item["updatedAt"] = updated.isoformat()
+                if not online:
+                    item["heartbeat"] = {
+                        "ageSeconds": int(age),
+                        "expiresAfterSeconds": ONLINE_SECONDS,
+                        "offlineSince": (updated + timedelta(seconds=ONLINE_SECONDS)).isoformat(),
+                    }
+                if paused and row.get("pauseReason") in PAUSE_REASONS:
+                    item["lastPauseReason"] = row["pauseReason"]
             if online and not paused:
                 events = {
                     kind: event for kind, event in row.get("events", {}).items()

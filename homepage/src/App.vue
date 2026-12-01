@@ -1,7 +1,8 @@
 <template>
-  <Background :mode="activeMode" :refresh="wallpaperRefresh" @wallpaper-change="wallpaper = $event" />
+  <Background :mode="activeMode" :refresh="wallpaperRefresh" :allow-sensitive="allowSensitive" @wallpaper-change="wallpaper = $event" />
   <SettingsPanel
     v-model:theme="theme"
+    v-model:allow-sensitive="sensitiveWallpaper"
     :wallpaper="wallpaper"
     @wallpaper-refresh="wallpaperRefresh += 1"
     @session-change="homeUser = $event"
@@ -15,7 +16,7 @@
 </template>
 
 <script setup>
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { useColorMode } from "@vueuse/core";
 import MainLeft from "@/views/Main/Left.vue";
 import MainRight from "@/views/Main/Right.vue";
@@ -23,6 +24,8 @@ import Background from "@/components/Background.vue";
 import SettingsPanel from "@/components/SettingsPanel.vue";
 
 const homeUser = ref(null);
+const sensitiveWallpaper = ref(false);
+const allowSensitive = computed(() => homeUser.value?.role === "admin" && sensitiveWallpaper.value);
 const wallpaper = ref(null);
 const wallpaperRefresh = ref(0);
 const theme = useColorMode({ storageKey: "xigua-theme", initialValue: "auto", emitAuto: true });

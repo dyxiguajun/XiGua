@@ -9,6 +9,7 @@ import json
 import os
 import re
 import secrets
+import sqlite3
 import sys
 import time
 from http.cookies import CookieError, SimpleCookie
@@ -17,9 +18,11 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 if __package__:
     from .home_presence import INGEST, MAX_BODY as MAX_INGEST, Presence
     from .home_status import HomeStatus
+    from .home_wallpapers import API as WALLPAPERS, MAX_REVIEW_BODY, WallpaperReviews
 else:
     from home_presence import INGEST, MAX_BODY as MAX_INGEST, Presence
     from home_status import HomeStatus
+    from home_wallpapers import API as WALLPAPERS, MAX_REVIEW_BODY, WallpaperReviews
 
 
 API = "/api/home-auth/"
@@ -65,6 +68,7 @@ class HomeAuth(HTTPServer):
                     self.console_hosts[service] = f"{host}:{CONSOLE_PORTS[service]}"
         self.status_feed = HomeStatus()
         self.presence = Presence(os.environ.get("XIGUA_PRESENCE_DEVICES"), os.environ.get("XIGUA_PRESENCE_STATE"))
+        self.wallpapers = WallpaperReviews(os.environ.get('XIGUA_WALLPAPER_REVIEW_DB'))
         super().__init__(address, AuthHandler)
 
     def get_request(self):
@@ -131,6 +135,8 @@ class AuthHandler(BaseHTTPRequestHandler):
         elif self.path == API + "session":
             expiry = self.server.sessions.get(self.session_cookie(), 0)
             self.respond(200, signed_in=expiry > time.monotonic())
+        elif self.path in (WALLPAPERS, WALLPAPERS + "/admin", WALLPAPERS + "/review"):
+            self.wallpaper_list()
         elif self.path == "/api/status":
             self.send_json(200, self.status(admin=False))
         elif self.path == "/api/status/admin":
@@ -142,12 +148,53 @@ class AuthHandler(BaseHTTPRequestHandler):
         else:
             self.respond(404)
 
+    def is_admin(self):
+        return self.server.sessions.get(self.session_cookie(), 0) > time.monotonic()
+
+    def wallpaper_list(self):
+        private = self.path != WALLPAPERS
+        if private and not self.is_admin():
+            self.send_json(401, {"error": "unauthorized"}, private=True)
+            return
+        audience = {WALLPAPERS: "public", WALLPAPERS + "/admin": "sensitive"}.get(self.path)
+        try:
+            items = self.server.wallpapers.items(audience)
+        except (OSError, sqlite3.Error):
+            self.send_json(503, {"error": "review_unavailable"}, private=private)
+        else:
+            self.send_json(200, {"items": items, "enabled": bool(self.server.wallpapers.filename)}, private=private)
+
+    def wallpaper_review(self):
+        if not self.is_admin():
+            self.send_json(401, {"error": "unauthorized"}, private=True)
+            return
+        if self.headers.get("Origin") != self.server.origin:
+            self.send_json(403, {"error": "forbidden"}, private=True)
+            return
+        if not self.server.wallpapers.filename:
+            self.send_json(503, {"error": "review_unavailable"}, private=True)
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 0 < length <= MAX_REVIEW_BODY or self.headers.get_content_type() != "application/json":
+                raise ValueError
+            self.server.wallpapers.change(json.loads(self.rfile.read(length)))
+        except (KeyError, TypeError, ValueError, TimeoutError):
+            self.send_json(400, {"error": "invalid_review"}, private=True)
+        except (OSError, sqlite3.Error):
+            self.send_json(503, {"error": "review_unavailable"}, private=True)
+        else:
+            self.send_json(200, {"saved": True}, private=True)
+
     def status(self, admin):
         snapshot = self.server.status_feed.read(admin)
         snapshot["devices"] += self.server.presence.rows(admin, self.server.status_feed.labels)
         return snapshot
 
     def do_POST(self):
+        if self.path == WALLPAPERS + "/review":
+            self.wallpaper_review()
+            return
         if self.path == INGEST and self.server.presence.config:
             self.ingest()
             return

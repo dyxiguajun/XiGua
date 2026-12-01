@@ -2,20 +2,40 @@ const whaleRoot = "https://raw.githubusercontent.com/ShiroEirin/dsh-web-ui/f8d8a
 const commonsHosts = new Set(["upload.wikimedia.org", "thumb.wikimedia.org"]);
 const commonsLicenses = /^(?:CC BY(?:-SA)? [1-4]\.0|CC0|Public domain)$/i;
 
-export function wallpaperPlan(random = Math.random) {
-  const sources = new Map([["loli", 55], ["deepseek", 25], ["coast", 20]]);
-  const plan = [];
-  while (sources.size) {
-    let ticket = random() * [...sources.values()].reduce((sum, weight) => sum + weight, 0);
-    for (const [source, weight] of sources) {
-      ticket -= weight;
-      if (ticket >= 0) continue;
-      plan.push(source);
-      sources.delete(source);
-      break;
+export const publicWallpaperSources = Object.freeze(["approved", "deepseek"]);
+
+export async function wallpaperDigest(blob) {
+  const buffer = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
+  return Array.from(new Uint8Array(buffer), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function reviewedWallpapers(layout, currentId, signal, allowSensitive) {
+  async function read(path, sensitive) {
+    try {
+      const response = await fetch(path, { cache: "no-store", signal });
+      if (!response.ok) return [];
+      const { items } = await response.json();
+      return (Array.isArray(items) ? items : []).filter(item =>
+        item?.id && /^[a-f0-9]{64}$/.test(item.id) && item.id !== currentId
+        && item.audience === (sensitive ? "sensitive" : "public")
+        && httpsUrl(item.url, commonsHosts),
+      ).map(item => ({ ...item, pool: "approved", sensitive }));
+    } catch {
+      return [];
     }
   }
-  return [...plan, "loli"];
+
+  const [safe, sensitive] = await Promise.all([
+    read("./api/wallpapers", false),
+    allowSensitive ? read("./api/wallpapers/admin", true) : [],
+  ]);
+  function candidates(items) {
+    const native = items.filter(item => item.layout === layout);
+    const other = items.filter(item => item.layout !== layout);
+    const pick = group => group.splice(Math.floor(Math.random() * group.length), 1)[0];
+    return [pick(native), pick(native), pick(other)].filter(Boolean);
+  }
+  return [...candidates(sensitive), ...candidates(safe)];
 }
 
 function httpsUrl(value, hosts) {
@@ -68,7 +88,8 @@ export function wallpaperRequest(url, signal) {
   return fetch(url, { credentials: "omit", referrerPolicy: "no-referrer", signal });
 }
 
-export async function wallpaperCandidates(pool, layout, mode, currentId, signal) {
+export async function wallpaperCandidates(pool, layout, mode, currentId, signal, allowSensitive = false) {
+  if (pool === "approved") return reviewedWallpapers(layout, currentId, signal, allowSensitive);
   if (pool === "loli") {
     return [{ pool, title: "LoliAPI 随机壁纸", source: "https://www.loliapi.com/docs/",
       url: `https://www.loliapi.com/acg/${layout}/?random=${Date.now()}-${Math.random()}` }];
@@ -78,6 +99,7 @@ export async function wallpaperCandidates(pool, layout, mode, currentId, signal)
     return response.ok ? whaleWallpapers(await response.json(), mode, currentId) : [];
   }
 
+  if (pool !== "coast") return [];
   const query = new URLSearchParams({
     action: "query", generator: "categorymembers", gcmtitle: "Category:Seascapes of Oregon", gcmtype: "file", gcmlimit: "50",
     prop: "imageinfo", iiprop: "url|mime|size|extmetadata", iiextmetadatafilter: "Artist|LicenseShortName|LicenseUrl",

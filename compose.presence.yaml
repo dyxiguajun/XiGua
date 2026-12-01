@@ -6,6 +6,7 @@ services:
     environment:
       XIGUA_PRESENCE_DEVICES: /presence-config/devices.json
       XIGUA_PRESENCE_STATE: /presence-state
+      XIGUA_WALLPAPER_REVIEW_DB: /presence-state/wallpapers.sqlite3
     volumes:
       - type: bind
         source: ${XIGUA_PRESENCE_CONFIG:?Set the device registry directory}

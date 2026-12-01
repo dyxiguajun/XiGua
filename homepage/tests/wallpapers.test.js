@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { coastalPhotos, wallpaperPlan, whaleWallpapers } from "../src/wallpapers.js";
+import { coastalPhotos, publicWallpaperSources, wallpaperCandidates, wallpaperDigest, whaleWallpapers } from "../src/wallpapers.js";
 
 const byTheme = {
   author: "stushansusu",
@@ -22,13 +22,32 @@ function commonsPhoto(pageid, width, height, license = "CC BY-SA 4.0") {
   }] };
 }
 
-test("normal rotation tries each live source before a second LoliAPI request", () => {
-  for (const [sample, first] of [[0, "loli"], [0.60, "deepseek"], [0.90, "coast"]]) {
-    const plan = wallpaperPlan(() => sample);
-    assert.equal(plan[0], first);
-    assert.equal(new Set(plan.slice(0, 3)).size, 3);
-    assert.equal(plan.at(-1), "loli");
-  }
+test("only reviewed or pinned wallpaper sources enter the public rotation", () => {
+  assert.deepEqual(publicWallpaperSources, ["approved", "deepseek"]);
+});
+
+test("reviewed wallpaper bytes have a stable digest and a changed response has a different digest", async () => {
+  const original = await wallpaperDigest(new Blob(["abc"]));
+  assert.equal(original, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+  assert.notEqual(await wallpaperDigest(new Blob(["abcd"])), original);
+});
+
+test("wallpaper rotation requests the private catalogue only when enabled", async t => {
+  const publicRecord = { id: "a".repeat(64), audience: "public", layout: "pc", url: "https://upload.wikimedia.org/wikipedia/commons/a/ab/Safe.jpg" };
+  const sensitive = { ...publicRecord, id: "b".repeat(64), audience: "sensitive" };
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async path => {
+    calls.push(path);
+    const items = path.endsWith("/admin") ? [sensitive] : [publicRecord, sensitive];
+    return Response.json({ items });
+  });
+  const get = (allowSensitive, currentId) => wallpaperCandidates("approved", "pc", "dark", currentId, undefined, allowSensitive);
+  const visitor = await get(false);
+  assert.deepEqual(calls, ["./api/wallpapers"]);
+  assert.deepEqual(visitor.map(({ id }) => id), [publicRecord.id]);
+  const admin = await get(true, publicRecord.id);
+  assert.deepEqual(calls, ["./api/wallpapers", "./api/wallpapers", "./api/wallpapers/admin"]);
+  assert.deepEqual(admin.map(({ id }) => id), [sensitive.id]);
 });
 
 test("author manifest supplies real scene variants and excludes the current image", () => {

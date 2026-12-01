@@ -72,6 +72,12 @@
             </p>
           </section>
 
+          <WallpaperReview
+            v-if="user?.role === 'admin' && modalOpen"
+            v-model="allowSensitive"
+            @review-change="emit('wallpaper-refresh')"
+          />
+
           <section class="account" aria-labelledby="account-title" :aria-busy="busy">
             <h3 id="account-title">账号</h3>
             <template v-if="user">
@@ -110,11 +116,12 @@
 
 <script setup>
 import { nextTick, onMounted, ref } from "vue";
-import { useAnimate, usePreferredReducedMotion } from "@vueuse/core";
+import { useAnimate, useIntervalFn, usePreferredReducedMotion } from "@vueuse/core";
 import { Icon } from "@vicons/utils";
 import { ChevronRight, Cog, Desktop, Moon, Sun, Times } from "@vicons/fa";
 
 import ConsoleLinks from "@/components/ConsoleLinks.vue";
+import WallpaperReview from "@/components/WallpaperReview.vue";
 
 defineProps({ wallpaper: Object });
 const emit = defineEmits(["session-change", "wallpaper-refresh"]);
@@ -126,6 +133,7 @@ const themeChoices = [
   { value: "auto", label: "跟随系统", icon: Desktop },
 ];
 const theme = defineModel("theme", { type: String, required: true });
+const allowSensitive = defineModel("allowSensitive", { type: Boolean, required: true });
 
 const trigger = ref(null);
 const panel = ref(null);
@@ -175,9 +183,11 @@ async function updateAccount(endpoint, body) {
     const session = await requestSession(endpoint, body);
     enabled.value = session.enabled;
     user.value = session.user;
+    if (session.user?.role !== "admin") allowSensitive.value = false;
     emit("session-change", session.user);
     if (endpoint === "login") showLogin.value = false;
   } catch (error) {
+    if (endpoint === "session" || endpoint === "logout") allowSensitive.value = false;
     message.value = error instanceof TypeError
       ? "登录服务连接失败，请稍后再试。"
       : error.message;
@@ -185,6 +195,10 @@ async function updateAccount(endpoint, body) {
     busy.value = false;
   }
 }
+
+useIntervalFn(() => {
+  if (allowSensitive.value && !busy.value) updateAccount("session");
+}, 30_000);
 
 onMounted(() => {
   if (import.meta.env.VITE_HOME_AUTH === "true") updateAccount("session");
