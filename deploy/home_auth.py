@@ -17,9 +17,11 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 if __package__:
     from .home_presence import INGEST, MAX_BODY as MAX_INGEST, Presence
     from .home_status import HomeStatus
+    from .home_weather import HomeWeather, read_config as weather_config
 else:
     from home_presence import INGEST, MAX_BODY as MAX_INGEST, Presence
     from home_status import HomeStatus
+    from home_weather import HomeWeather, read_config as weather_config
 
 
 API = "/api/home-auth/"
@@ -64,6 +66,7 @@ class HomeAuth(HTTPServer):
                 if os.environ.get(f"XIGUA_{service.upper()}_CONSOLE") == "1":
                     self.console_hosts[service] = f"{host}:{CONSOLE_PORTS[service]}"
         self.status_feed = HomeStatus()
+        self.weather = HomeWeather(weather_config(os.environ.get("XIGUA_HOME_WEATHER")))
         self.presence = Presence(os.environ.get("XIGUA_PRESENCE_DEVICES"), os.environ.get("XIGUA_PRESENCE_STATE"))
         super().__init__(address, AuthHandler)
 
@@ -133,6 +136,12 @@ class AuthHandler(BaseHTTPRequestHandler):
             self.respond(200, signed_in=expiry > time.monotonic())
         elif self.path == "/api/status":
             self.send_json(200, self.status(admin=False))
+        elif self.path == "/api/weather":
+            current = self.server.weather.read()
+            if current is None:
+                self.send_json(503, {"error": "unavailable"})
+            else:
+                self.send_json(200, current)
         elif self.path == "/api/status/admin":
             expiry = self.server.sessions.get(self.session_cookie(), 0)
             if expiry <= time.monotonic():
@@ -217,4 +226,5 @@ if __name__ == "__main__":
     else:
         server = HomeAuth()
         server.status_feed.start()
+        server.weather.start()
         server.serve_forever()
