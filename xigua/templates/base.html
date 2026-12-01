@@ -14,7 +14,7 @@
   <link rel="canonical" href="{{ canonical }}">
   <link rel="icon" href="{{ url_for(site.favicon or 'assets/favicon.svg') }}">
   <link rel="stylesheet" href="{{ url_for('assets/ui.css') }}">
-  <link rel="stylesheet" href="{{ url_for('assets/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('assets/style.css') }}?v={{ asset_versions['style.css'] }}">
   <link rel="stylesheet" href="{{ url_for('assets/pygments.css') }}">
   <style>:root { --accent: {{ site.accent }}; }</style>
   <link rel="alternate" type="application/rss+xml" title="{{ site.title }}" href="{{ url_for('feed.xml') }}">
@@ -82,7 +82,7 @@
     </div>
   </footer>
 
-  <script src="{{ url_for('assets/app.js') }}" defer></script>
+  <script src="{{ url_for('assets/app.js') }}?v={{ asset_versions['app.js'] }}" defer></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from hashlib import sha256
 import xml.etree.ElementTree as ET
 from urllib.parse import unquote
 
@@ -105,12 +106,14 @@ def test_post_page_has_relative_assets_and_content(built_site, config) -> None:
     assert '../../assets/style.css' in html
     assert 'href="../../blog/"' in html
     assert "inline code" in html
-    assert 'src="../../assets/app.js"' in html
+    for name in ("app.js", "style.css"):
+        digest = sha256((built_site.out_dir / "assets" / name).read_bytes()).hexdigest()[:12]
+        assert f'../../assets/{name}?v={digest}"' in html
 
 
 def test_404_uses_absolute_urls(built_site, config) -> None:
     html = (config.root / "dist" / "404.html").read_text(encoding="utf-8")
-    assert 'href="https://example.com/base/assets/style.css"' in html
+    assert 'href="https://example.com/base/assets/style.css?v=' in html
     assert 'href="https://example.com/base/"' in html
     assert 'href="https://example.com/base/blog/"' in html
 
