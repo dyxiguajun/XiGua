@@ -67,7 +67,7 @@ NAS 版使用 Gatus 定时探测公开服务，目标写在 [gatus.yaml](deploy/
 | --- | --- |
 | 首页简介 | [profile.json](homepage/src/assets/profile.json) |
 | 首页随机格言 | [maxims.json](homepage/src/assets/maxims.json) |
-| 首页文章与天气模块 | [homeModules.json](homepage/src/assets/homeModules.json)。文章读取现成的搜索索引。天气可设为 false，或配置城市坐标 |
+| 首页文章、搜索与天气模块 | [homeModules.json](homepage/src/assets/homeModules.json)。文章读取现成的搜索索引。搜索可设为 false，或在 search.searxng 指定自托管 HTTPS 搜索地址（例如 https://search.example.com/search）。天气可设为 false，或配置城市坐标 |
 | 首页项目卡片和社交链接 | [siteLinks.json](homepage/src/assets/siteLinks.json) 和 [socialLinks.json](homepage/src/assets/socialLinks.json) |
 | 首页随机背景 | [轮换逻辑](homepage/src/wallpapers.js) 在浏览器中实时请求 [LoliAPI](https://www.loliapi.com/docs/)、作者发布的鲸鱼娘「望海」日夜壁纸清单、[维基共享资源的俄勒冈海景](https://commons.wikimedia.org/wiki/Category:Seascapes_of_Oregon)。对随机动漫图筛选横竖屏、明度和大面积空白。首次全部失败时使用本地海岸图。访客可在设置中换图或查看[壁纸署名](homepage/public/licenses/wallpapers.txt) |
 | 博客配置、个人资料和项目列表 | [xigua.toml](xigua.toml) |

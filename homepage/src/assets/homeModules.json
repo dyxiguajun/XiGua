@@ -1,5 +1,6 @@
 {
   "articles": true,
+  "search": {},
   "weather": {
     "label": "科瓦利斯",
     "latitude": 44.56457,
