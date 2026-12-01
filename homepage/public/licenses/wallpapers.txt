@@ -1,24 +1,13 @@
 XiGua 首页壁纸 / Homepage wallpapers
 
-DeepSeek 鲸鱼娘 · 长裙 / 女仆
-作者：世界猫（二创），ZipZipPipe（女仆版设定），上善无形（角色原设）。
-授权：CC BY-NC-SA 4.0 https://creativecommons.org/licenses/by-nc-sa/4.0/
-投稿与授权：https://github.com/TreapGoGo/deepseek-whale-girl/issues/66
-女仆版设定：https://t.bilibili.com/1231980045693616162
-角色原设：https://www.bilibili.com/opus/1231977657712771073
-本站保留社区画廊发布的 WebP 文件，显示时随屏幕裁切并根据主题加遮罩。
-https://github.com/Iphsiibl/deepseek-whale-girl-gallery/blob/main/ATTRIBUTION.md
+鲸鱼娘 · 望海 · 日景与夜景
+背景插画：stushansusu。非商业网站展示，图片随屏幕裁切并根据主题加遮罩。
+作品与逐件授权：https://github.com/ShiroEirin/dsh-web-ui/tree/f8d8a6040435ece4be5ff103ea6c18e4467065c1/market/dist/assets/skins/whale-maid
+许可：CC BY-NC-SA 4.0 https://creativecommons.org/licenses/by-nc-sa/4.0/
 
-DeepSeek 鲸鱼娘 · 溟月
-作者：上善无形。
-授权：CC BY-NC-SA 4.0 https://creativecommons.org/licenses/by-nc-sa/4.0/
-原作和授权：https://www.bilibili.com/opus/1231977657712771073
-原文件存档：https://github.com/SelinLee/ai-moe-atlas/tree/main/public/collected/shangshan-whale
-本站保留原始 PNG，显示时随屏幕裁切并根据主题加遮罩。
+维基共享资源 · 俄勒冈海景
+首页设置会按当次选中的作品标注作者、许可和原文件页面。图片随屏幕裁切并根据主题加遮罩。
+图库：https://commons.wikimedia.org/wiki/Category:Seascapes_of_Oregon
 
-通义千问 · 学园立绘 / Claude · 黄礼裙立绘
-作者：MX1951。
-授权：CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
-千问原投稿：https://github.com/lmy414/ai-girl-stickers/issues/16
-Claude 原投稿：https://github.com/lmy414/ai-girl-stickers/issues/8
-本站保留作者投稿的 PNG 文件，显示时随屏幕裁切并根据主题加遮罩。
+LoliAPI · 随机动漫壁纸
+服务说明：https://www.loliapi.com/docs/

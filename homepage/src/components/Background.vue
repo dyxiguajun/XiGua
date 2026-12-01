@@ -19,16 +19,13 @@
 import { computed, nextTick, onBeforeUnmount, ref, shallowReactive, watch } from "vue";
 import { useMediaQuery } from "@vueuse/core";
 import fallback from "../../../static/assets/home-oregon-coast.webp";
-import catalog from "@/assets/wallpapers.json";
-import { wallpaperPlan } from "@/wallpapers.js";
+import { wallpaperCandidates, wallpaperPlan, wallpaperRequest } from "@/wallpapers.js";
 
 const props = defineProps({
   mode: { type: String, required: true },
   refresh: { type: Number, required: true },
 });
 const emit = defineEmits(["wallpaper-change"]);
-const files = import.meta.glob("../assets/wallpapers/*", { eager: true, query: "?url", import: "default" });
-const curated = catalog.map((image) => ({ ...image, url: files[`../assets/wallpapers/${image.file}`] }));
 const portrait = useMediaQuery("(orientation: portrait)");
 const layout = computed(() => portrait.value ? "pe" : "pc");
 const selection = computed(() => props.mode + ":" + layout.value);
@@ -42,49 +39,38 @@ watch([photo, loading], ([image, pending]) => {
   emit("wallpaper-change", { image, pending });
 }, { immediate: true });
 
-async function matchesMode(blob, mode, context) {
-  const bitmap = await createImageBitmap(blob, {
-    resizeWidth: sampleSize,
-    resizeHeight: sampleSize,
-    resizeQuality: "low",
-  });
-  try {
-    // Treat transparent pixels as neutral and sample the whole source image.
-    context.fillStyle = "#808080";
-    context.fillRect(0, 0, sampleSize, sampleSize);
-    context.drawImage(bitmap, 0, 0, sampleSize, sampleSize);
-    const { data } = context.getImageData(0, 0, sampleSize, sampleSize);
-    let total = 0;
-    for (let i = 0; i < data.length; i += 4) {
-      total += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
-    }
-    const luma = total / (sampleSize * sampleSize);
-    return mode === "dark" ? luma <= 115 : luma >= 140;
-  } finally {
-    bitmap.close();
-  }
-}
-
-async function fetchWallpaper(candidate, mode, context, signal, attempt) {
-  const remote = candidate.pool === "loli";
-  const url = remote ? `${candidate.url}?random=${Date.now()}-${attempt}` : candidate.url;
-  const response = await fetch(url, {
-    credentials: "omit",
-    referrerPolicy: "no-referrer",
-    signal,
-  });
+async function fetchWallpaper(candidate, mode, layout, context, signal) {
+  const response = await wallpaperRequest(candidate.url, signal);
   if (!response.ok || !/^image\/(?:webp|jpeg|png|avif)(?:;|$)/i.test(response.headers.get("content-type") ?? "")
     || Number(response.headers.get("content-length")) > maxBytes) {
     await response.body?.cancel();
     return;
   }
+  const id = candidate.id ?? response.url;
   const blob = await response.blob();
-  if (blob.size > maxBytes || signal.aborted) return;
-  if (remote) return await matchesMode(blob, mode, context) ? blob : undefined;
-
-  const bitmap = await createImageBitmap(blob, { resizeWidth: 1, resizeHeight: 1 });
-  bitmap.close();
-  return blob;
+  if (!blob.size || blob.size > maxBytes || signal.aborted) return;
+  const bitmap = await createImageBitmap(blob);
+  try {
+    if (candidate.pool === "loli" && (Math.min(bitmap.width, bitmap.height) < 600
+      || (bitmap.width < bitmap.height) !== (layout === "pe"))) return;
+    context.clearRect(0, 0, sampleSize, sampleSize);
+    context.drawImage(bitmap, 0, 0, sampleSize, sampleSize);
+    const { data } = context.getImageData(0, 0, sampleSize, sampleSize);
+    let total = 0;
+    let blank = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const [r, g, b, alpha] = data.subarray(i, i + 4);
+      total += alpha < 64 ? 128 : 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      if (alpha < 64 || Math.min(r, g, b) >= 235) blank += 1;
+    }
+    const pixels = sampleSize * sampleSize;
+    const luma = total / pixels;
+    if (blank / pixels > 0.70) return;
+    if (candidate.pool === "loli" && (mode === "dark" ? luma > 115 : luma < 140)) return;
+    return { ...candidate, id, blob, tone: luma > 140 ? "light" : "balanced" };
+  } finally {
+    bitmap.close();
+  }
 }
 
 watch([selection, () => props.refresh], async ([key, refresh], previous, onCleanup) => {
@@ -97,25 +83,35 @@ watch([selection, () => props.refresh], async ([key, refresh], previous, onClean
   canvas.width = canvas.height = sampleSize;
   const context = canvas.getContext("2d", { willReadFrequently: true });
 
+  if (!context) {
+    loading.value = false;
+    return;
+  }
   const controller = new AbortController();
   onCleanup(() => controller.abort());
   const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(8_000)]);
   const [mode, orientation] = key.split(":");
-  const plan = wallpaperPlan(curated, orientation, current?.id);
   loading.value = true;
 
-  for (const [attempt, candidate] of plan.entries()) {
+  for (const source of wallpaperPlan()) {
     if (signal.aborted) break;
-    if (!candidate.url || (candidate.pool === "loli" && !context)) continue;
-    const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(2_500)]);
+    const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(2_600)]);
     try {
-      const blob = await fetchWallpaper(candidate, mode, context, requestSignal, attempt);
-      if (!blob || requestSignal.aborted) continue;
-      photos.set(key, { ...candidate, objectUrl: URL.createObjectURL(blob) });
+      const candidates = await wallpaperCandidates(source, orientation, mode, current?.id, requestSignal);
+      let image;
+      for (const candidate of candidates) {
+        if (requestSignal.aborted) break;
+        image = await fetchWallpaper(candidate, mode, orientation, context, requestSignal).catch(() => undefined);
+        if (image && image.id !== current?.id) break;
+        image = undefined;
+      }
+      if (!image || requestSignal.aborted) continue;
+      const { blob, ...metadata } = image;
+      photos.set(key, { ...metadata, objectUrl: URL.createObjectURL(blob) });
       if (current) void nextTick(() => URL.revokeObjectURL(current.objectUrl));
       break;
     } catch {
-      // Keep the visible wallpaper while another source is tried.
+      // A failed source leaves the previous wallpaper in view while trying the next one.
     }
   }
   if (!controller.signal.aborted) loading.value = false;

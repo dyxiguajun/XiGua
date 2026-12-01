@@ -1,32 +1,53 @@
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
 import test from "node:test";
-import catalog from "../src/assets/wallpapers.json" with { type: "json" };
-import { wallpaperPlan } from "../src/wallpapers.js";
+import { coastalPhotos, wallpaperPlan, whaleWallpapers } from "../src/wallpapers.js";
 
-test("each first choice uses the configured pool weights on either orientation", () => {
-  for (const layout of ["pc", "pe"]) {
-    const choices = [[0, "loli"], [0.61, "deepseek"], [0.86, "personified"]];
-    for (const [sample, expected] of choices) {
-      const first = wallpaperPlan(catalog, layout, null, () => sample)[0];
-      assert.equal(first.pool, expected);
-      if (first.pool === "loli") assert.match(first.url, new RegExp(`/${layout}/$`));
-      else assert.ok(first.layouts.includes(layout));
-    }
+const byTheme = {
+  author: "stushansusu",
+  license: "CC BY-NC-SA 4.0",
+  contributes: { backgroundMedia: {
+    light: { type: "image", src: "assets/whale-day.webp" },
+    dark: { type: "image", src: "assets/whale-night.webp" },
+  } },
+};
+
+function commonsPhoto(pageid, width, height, license = "CC BY-SA 4.0") {
+  return { pageid, title: "File:Oregon Coast.jpg", imageinfo: [{
+    width, height, mime: "image/jpeg", thumburl: "https://thumb.wikimedia.org/oregon.jpg?utm_source=commons",
+    descriptionurl: "https://commons.wikimedia.org/wiki/File:Oregon_Coast.jpg",
+    extmetadata: {
+      Artist: { value: "<a>Photographer</a>" }, LicenseShortName: { value: license },
+      LicenseUrl: { value: "https://creativecommons.org/licenses/by-sa/4.0/" },
+    },
+  }] };
+}
+
+test("normal rotation tries each live source before a second LoliAPI request", () => {
+  for (const [sample, first] of [[0, "loli"], [0.60, "deepseek"], [0.90, "coast"]]) {
+    const plan = wallpaperPlan(() => sample);
+    assert.equal(plan[0], first);
+    assert.equal(new Set(plan.slice(0, 3)).size, 3);
+    assert.equal(plan.at(-1), "loli");
   }
 });
 
-test("failed first picks have alternative sources, and a reroll excludes the current curated image", () => {
-  const plan = wallpaperPlan(catalog, "pe", "deepseek-mingyue", () => 0);
-  assert.deepEqual(plan.map((image) => image.pool), ["loli", "personified", "loli", "loli"]);
-  assert.ok(plan.every((image) => image.id !== "deepseek-mingyue"));
-  assert.deepEqual(wallpaperPlan([], "pc", null, () => 0).map((image) => image.pool), ["loli", "loli", "loli"]);
+test("author manifest supplies real scene variants and excludes the current image", () => {
+  const [night, day] = whaleWallpapers(byTheme, "dark");
+  assert.match(night.url, /assets\/whale-night\.webp$/);
+  assert.equal(night.author, "stushansusu");
+  assert.match(day.url, /assets\/whale-day\.webp$/);
+  assert.deepEqual(whaleWallpapers(byTheme, "dark", night.id), [day]);
+  assert.deepEqual(whaleWallpapers({ ...byTheme, license: "unknown" }, "dark"), []);
 });
 
-test("each curated source has a bundled image and its own credit", () => {
-  assert.equal(new Set(catalog.map((image) => image.id)).size, catalog.length);
-  for (const image of catalog) {
-    assert.ok(existsSync(new URL(`../src/assets/wallpapers/${image.file}`, import.meta.url)));
-    assert.ok(image.author && image.license && image.licenseUrl && image.source);
-  }
+test("Commons filters for dimensions, orientation and attributable photography", () => {
+  const data = { query: { pages: [commonsPhoto(1, 1600, 900), commonsPhoto(2, 1080, 1920),
+    commonsPhoto(3, 400, 800), commonsPhoto(4, 2000, 1200, "Unknown")] } };
+  const [landscape] = coastalPhotos(data, "pc");
+  assert.equal(landscape.id, "commons-1");
+  assert.equal(landscape.nativeLayout, true);
+  assert.equal(landscape.author, "Photographer");
+  assert.equal(landscape.url, "https://thumb.wikimedia.org/oregon.jpg");
+  assert.deepEqual(coastalPhotos(data, "pc", landscape.id), []);
+  assert.deepEqual(coastalPhotos(data, "pe").map((photo) => photo.nativeLayout), [false, true]);
 });
