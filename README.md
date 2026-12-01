@@ -53,9 +53,13 @@ XIGUA_HOME_AUTH_ORIGIN=https://home.example.com
 
 ## 配置服务状态和设备活动
 
-NAS 版使用 Gatus 定时探测公开服务，目标写在 [gatus.yaml](deploy/gatus.yaml)。访客访问 `/api/status` 查看公开摘要。主页登录后可展开 `/api/status/admin` 的检查时间、耗时和内网源站状态。Gatus 的原始接口只在 Compose 网络内可访问。 [Gatus 文档](https://github.com/TwiN/gatus#api)
+NAS 版使用 Gatus 定时探测公开服务，目标写在 [gatus.yaml](deploy/gatus.yaml)。公开首页从 `/api/status` 读取当前状态和每项服务最近最多 10 次探测，用 vue-charts 的 Tracker 显示状态历史。主页登录后可展开 `/api/status/admin` 的检查时间、响应耗时趋势和内网源站状态。Gatus 的原始接口只在 Compose 网络内可访问。 [Gatus 文档](https://github.com/TwiN/gatus#api) · [vue-charts](https://github.com/unovue/vue-charts) · [图表组件许可](homepage/public/licenses/vue-charts.txt)
 
 「西瓜在干嘛」可接入自己部署的设备数据源。在管理员的私有环境文件中设置 `XIGUA_HOME_PRESENCE_API`。它读取与 Pimeng 看板兼容的 `success` 和 `data.pc`、`data.mobile` 字段，设备项需带 `access_time`。`XIGUA_HOME_PUBLIC_APPS` 接受应用名到公开文案的 JSON 映射。源为设备提供 `battery.level`、`battery.charging` 时，可以用 `XIGUA_HOME_SHARE_BATTERY=1` 公开电量和充电状态。设备名和窗口标题只有有效管理员会话能读取。 [Pimeng 看板接口字段](https://github.com/Pimeng/shijian-monitor/blob/8313da05387a26d82234394c5fa9ffaacab2f6ef/src/types/health.ts#L67-L84)
+
+## NAS 控制台
+
+管理员登录后，可在首页「西瓜在干嘛」卡片或「设置 → 账号」打开 [gethomepage](https://github.com/gethomepage/homepage) 控制台。控制台用 Custom API 小组件读取同一份 Gatus 摘要，并提供公开服务及私有 Progress 和任务预览的入口。使用 [compose.dashboard.yaml](compose.dashboard.yaml) 启用。在私有 Compose 环境文件里设置 `XIGUA_DASHBOARD_TAILNET_HOST` 为 NAS 的 MagicDNS 名称，`XIGUA_DASHBOARD_OWNER` 为允许访问的 Tailscale 登录名。再用 Tailscale Serve 将 HTTPS `9445` 代理到回环地址 `http://127.0.0.1:18881`。控制台校验 Serve 注入的拥有者身份，镜像使用上游发行版本，面板内容由 [deploy/dashboard/](deploy/dashboard/) 配置。 [Homepage Docker 安装](https://gethomepage.dev/installation/docker/) · [Tailscale Serve 身份验证](https://tailscale.com/docs/features/tailscale-serve#identity-headers)
 
 ## 修改内容
 
@@ -63,12 +67,17 @@ NAS 版使用 Gatus 定时探测公开服务，目标写在 [gatus.yaml](deploy/
 | --- | --- |
 | 首页简介 | [profile.json](homepage/src/assets/profile.json) |
 | 首页随机格言 | [maxims.json](homepage/src/assets/maxims.json) |
+| 首页文章与天气模块 | [homeModules.json](homepage/src/assets/homeModules.json)。文章读取现成的搜索索引。天气可设为 false，或配置城市坐标 |
 | 首页项目卡片和社交链接 | [siteLinks.json](homepage/src/assets/siteLinks.json) 和 [socialLinks.json](homepage/src/assets/socialLinks.json) |
-| 首页随机背景 | [Background.vue](homepage/src/components/Background.vue) 使用 [LoliAPI](https://www.loliapi.com/docs/)，加载失败时显示本地海岸图 |
+| 首页随机背景 | [轮换逻辑](homepage/src/wallpapers.js) 在浏览器中实时请求 [LoliAPI](https://www.loliapi.com/docs/)、作者发布的鲸鱼娘「望海」日夜壁纸清单、[维基共享资源的俄勒冈海景](https://commons.wikimedia.org/wiki/Category:Seascapes_of_Oregon)。对随机动漫图筛选横竖屏、明度和大面积空白。首次全部失败时使用本地海岸图。访客可在设置中换图或查看[壁纸署名](homepage/public/licenses/wallpapers.txt) |
 | 博客配置、个人资料和项目列表 | [xigua.toml](xigua.toml) |
 | 文章 | [posts/](posts/) |
 
 运行 `xigua new "我的第一篇文章" --tags Python,笔记` 创建文章。可以在文章中填写摘要、标签和自定义 URL。`draft: true` 的文章会跳过默认构建。
+
+## 同步 B 站文章
+
+可在 NAS 定时把公开专栏和明确标记的图文同步到博客。[配置与运行说明](docs/bilibili-sync.md)
 
 ## 构建与部署
 
@@ -87,4 +96,12 @@ cp -R homepage/dist/. dist/
 
 首页基于 [imsyy/home](https://github.com/imsyy/home)。[模板 MIT 许可](homepage/public/licenses/imsyy-home.txt) · [Pacifico 字体许可](homepage/public/licenses/pacifico.txt)
 
+博客与首页共享单色设计变量。博客的图标集和首页的 B 站图标使用 Font Awesome Free 6.7.2。[图标署名与许可](homepage/public/licenses/font-awesome-bilibili.txt)
+
+首页已复用 imsyy/home 的 Vue 布局与格言结构。私有控制台继续运行上游 gethomepage 镜像，复用其书签、分组和 Custom API 小组件。天气小卡参考并适配 remio-home 的城市、状态和温度布局，数据来自固定城市的 Open-Meteo。 [gethomepage](https://github.com/gethomepage/homepage) · [remio-home 天气组件](https://github.com/kasuie/remio-home/blob/50efedacdbee510fbc1f7181debbc347d11fd8ec/src/components/weather/Weather.tsx) · [MIT 许可](homepage/public/licenses/remio-home.txt)
+
 首页格言选自 Chinese-Poetry 收录的《论语》《增广贤文》《朱子家训》和《中庸》，语料转换为简体显示。[语料来源](https://github.com/chinese-poetry/chinese-poetry/tree/b8594f81a89752241442f2ce267d6f66f96704ee) · [MIT 许可](homepage/public/licenses/chinese-poetry.txt)
+
+## 数字生活
+
+查看 [数字生活状态与 NAS 监控手册](docs/digital-life.md)，了解 Mac 采集、历史、私有监控与部署。

@@ -1,0 +1,16 @@
+title: XiGua NAS 控制台
+language: zh-Hans
+theme: dark
+color: slate
+target: _blank
+disableUpdateCheck: true
+layout:
+  服务监测:
+    style: row
+    columns: 1
+  公开服务:
+    style: row
+    columns: 3
+  私有入口:
+    style: row
+    columns: 2

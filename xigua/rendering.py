@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from hashlib import sha256
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
@@ -88,6 +89,10 @@ class Renderer:
         self.config = config
         self.base_url = (base_url if base_url is not None else config.url).rstrip("/")
         self.env = create_environment(config)
+        self.env.globals["asset_versions"] = {
+            name: sha256((STATIC_DIR / name).read_bytes()).hexdigest()[:12]
+            for name in ("app.js", "style.css")
+        }
 
     def url_for(self, href: str, depth: int) -> str:
         return relative_url(href, depth)

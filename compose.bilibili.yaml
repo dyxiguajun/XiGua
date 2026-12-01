@@ -1,0 +1,43 @@
+services:
+  web:
+    volumes:
+      - type: bind
+        source: ${XIGUA_BILIBILI_STATE:?Set the dedicated sync state directory}
+        target: /srv/xigua-sync
+        read_only: true
+        bind:
+          create_host_path: false
+  bilibili-sync:
+    image: xigua-bilibili-sync:${SITE_VERSION:-local}
+    build:
+      context: .
+      target: bilibili-sync
+    command:
+      - --uid
+      - "${XIGUA_BILIBILI_UID:?Set the allowed Bilibili author UID}"
+      - --state
+      - /srv/xigua-sync
+      - --base-url
+      - https://home.dyxiguajun.dpdns.org
+      - --interval
+      - "${XIGUA_BILIBILI_INTERVAL:-21600}"
+    restart: unless-stopped
+    read_only: true
+    mem_limit: 128m
+    cpus: 0.25
+    pids_limit: 32
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - type: bind
+        source: ${XIGUA_BILIBILI_STATE:?Set the dedicated sync state directory}
+        target: /srv/xigua-sync
+        bind:
+          create_host_path: false
+    logging:
+      driver: json-file
+      options:
+        max-size: 2m
+        max-file: "2"

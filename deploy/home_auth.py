@@ -7,6 +7,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
 import sys
 import time
@@ -14,8 +15,10 @@ from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 if __package__:
+    from .home_presence import INGEST, MAX_BODY as MAX_INGEST, Presence
     from .home_status import HomeStatus
 else:
+    from home_presence import INGEST, MAX_BODY as MAX_INGEST, Presence
     from home_status import HomeStatus
 
 
@@ -25,6 +28,8 @@ SESSION_SECONDS = 8 * 60 * 60
 MAX_SESSIONS = 128
 MAX_BODY = 2048
 HASH_ROUNDS = 600_000
+CONSOLE_PORTS = {"dashboard": 9445, "activity": 9447, "monitoring": 9448}
+TAILNET_HOST = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+ts\.net")
 
 
 def password_digest(password, salt):
@@ -48,7 +53,18 @@ class HomeAuth(HTTPServer):
             if len(self.salt) != 16 or len(self.digest) != 32:
                 raise ValueError("Invalid administrator password hash.")
         self.sessions = {}
+        host = os.environ.get("XIGUA_DASHBOARD_TAILNET_HOST", "").strip().lower()
+        self.dashboard_owner = os.environ.get("XIGUA_DASHBOARD_OWNER", "").strip().casefold()
+        if bool(host) != bool(self.dashboard_owner) or (host and not TAILNET_HOST.fullmatch(host)):
+            raise ValueError("Configure the dashboard MagicDNS hostname and Tailscale login together.")
+        self.console_hosts = {}
+        if host:
+            self.console_hosts["dashboard"] = f"{host}:{CONSOLE_PORTS['dashboard']}"
+            for service in ("activity", "monitoring"):
+                if os.environ.get(f"XIGUA_{service.upper()}_CONSOLE") == "1":
+                    self.console_hosts[service] = f"{host}:{CONSOLE_PORTS[service]}"
         self.status_feed = HomeStatus()
+        self.presence = Presence(os.environ.get("XIGUA_PRESENCE_DEVICES"), os.environ.get("XIGUA_PRESENCE_STATE"))
         super().__init__(address, AuthHandler)
 
     def get_request(self):
@@ -73,6 +89,8 @@ class AuthHandler(BaseHTTPRequestHandler):
 
     def respond(self, status, *, signed_in=False, cookie=None):
         user = {"username": self.server.username, "role": "admin"} if signed_in else None
+        if user:
+            user.update({f"{service}Url": f"https://{host}/" for service, host in self.server.console_hosts.items()})
         self.send_json(status, {"enabled": bool(self.server.username), "user": user}, cookie=cookie)
 
     def send_json(self, status, payload, *, cookie=None, private=False):
@@ -100,21 +118,39 @@ class AuthHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/healthz":
             self.respond(200)
+        elif self.path == "/internal/dashboard-access":
+            service = self.headers.get("X-Xigua-Console", "dashboard")
+            permitted = (
+                self.server.dashboard_owner
+                and self.headers.get("Host", "").lower() == self.server.console_hosts.get(service)
+                and self.headers.get("X-Forwarded-Proto") == "https"
+                and self.headers.get("Tailscale-User-Login", "").casefold() == self.server.dashboard_owner
+            )
+            self.send_response(204 if permitted else 403)
+            self.end_headers()
         elif self.path == API + "session":
             expiry = self.server.sessions.get(self.session_cookie(), 0)
             self.respond(200, signed_in=expiry > time.monotonic())
         elif self.path == "/api/status":
-            self.send_json(200, self.server.status_feed.read(admin=False))
+            self.send_json(200, self.status(admin=False))
         elif self.path == "/api/status/admin":
             expiry = self.server.sessions.get(self.session_cookie(), 0)
             if expiry <= time.monotonic():
                 self.send_json(401, {"error": "unauthorized"}, private=True)
             else:
-                self.send_json(200, self.server.status_feed.read(admin=True), private=True)
+                self.send_json(200, self.status(admin=True), private=True)
         else:
             self.respond(404)
 
+    def status(self, admin):
+        snapshot = self.server.status_feed.read(admin)
+        snapshot["devices"] += self.server.presence.rows(admin, self.server.status_feed.labels)
+        return snapshot
+
     def do_POST(self):
+        if self.path == INGEST and self.server.presence.config:
+            self.ingest()
+            return
         if self.path not in (API + "login", API + "logout"):
             self.respond(404)
             return
@@ -126,6 +162,22 @@ class AuthHandler(BaseHTTPRequestHandler):
             self.respond(200, cookie=("", 0))
             return
         self.login()
+
+    def ingest(self):
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 0 < size <= MAX_INGEST or self.headers.get_content_type() != "application/json":
+                raise ValueError
+            body = self.rfile.read(size)
+            if len(body) != size:
+                raise ValueError
+        except (ValueError, TimeoutError):
+            self.send_json(400, {"error": "INVALID_REQUEST"})
+            return
+        code, response = self.server.presence.ingest(self.headers, body)
+        if code == 503:
+            print("Unable to write device presence state", file=sys.stderr, flush=True)
+        self.send_json(code, response, private=True)
 
     def login(self):
         try:

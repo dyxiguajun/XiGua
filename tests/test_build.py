@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from hashlib import sha256
 import xml.etree.ElementTree as ET
 from urllib.parse import unquote
 
@@ -65,6 +66,7 @@ def test_build_writes_expected_files(built_site, config) -> None:
     for name in (
         "index.html",
         "blog/index.html",
+        "subscribe/index.html",
         "blog/hello/index.html",
         "blog/第二篇/index.html",
         "tags/index.html",
@@ -104,12 +106,14 @@ def test_post_page_has_relative_assets_and_content(built_site, config) -> None:
     assert '../../assets/style.css' in html
     assert 'href="../../blog/"' in html
     assert "inline code" in html
-    assert 'src="../../assets/app.js"' in html
+    for name in ("app.js", "style.css"):
+        digest = sha256((built_site.out_dir / "assets" / name).read_bytes()).hexdigest()[:12]
+        assert f'../../assets/{name}?v={digest}"' in html
 
 
 def test_404_uses_absolute_urls(built_site, config) -> None:
     html = (config.root / "dist" / "404.html").read_text(encoding="utf-8")
-    assert 'href="https://example.com/base/assets/style.css"' in html
+    assert 'href="https://example.com/base/assets/style.css?v=' in html
     assert 'href="https://example.com/base/"' in html
     assert 'href="https://example.com/base/blog/"' in html
 
@@ -147,6 +151,45 @@ def test_feed_is_valid_and_contains_posts(built_site, config) -> None:
     assert categories == ["Python"]
 
 
+def test_subscription_page_distinguishes_human_entry_and_feed(built_site) -> None:
+    out = built_site.out_dir
+    blog = (out / "blog" / "index.html").read_text(encoding="utf-8")
+    page = (out / "subscribe" / "index.html").read_text(encoding="utf-8")
+    assert 'href="../subscribe/"' in blog
+    assert 'type="application/rss+xml" title="测试站点" href="../feed.xml"' in blog
+    assert 'value="https://example.com/base/feed.xml"' in page
+    assert 'id="raw-feed" href="../feed.xml"' in page
+    assert 'id="copy-feed"' in page
+
+
+def test_feed_resolves_article_images_and_links_under_site_prefix(config) -> None:
+    write_post(
+        config.root,
+        "2026-11-30-urls.md",
+        """
+        ---
+        title: URLs
+        ---
+
+        ![pic](../../assets/photo.jpg)
+
+        [Related](../other/#note) [外链](https://example.net/path) [小标题](#heading)
+
+        `<img src="../../unchanged.jpg">`
+        """,
+    )
+    result = build(config)
+    root = ET.parse(result.out_dir / "feed.xml")
+    body = root.findtext(".//{http://purl.org/rss/1.0/modules/content/}encoded")
+    assert 'src="https://example.com/base/assets/photo.jpg"' in body
+    assert 'href="https://example.com/base/blog/other/#note"' in body
+    assert 'href="https://example.net/path"' in body
+    assert 'href="https://example.com/base/blog/urls/#heading"' in body
+    assert '&lt;img src="../../unchanged.jpg"&gt;' in body
+    html = (result.out_dir / "blog" / "urls" / "index.html").read_text(encoding="utf-8")
+    assert 'src="../../assets/photo.jpg"' in html
+
+
 def test_sitemap_is_valid(built_site, config) -> None:
     root = ET.parse(config.root / "dist" / "sitemap.xml").getroot()
     assert root.tag == "{http://www.sitemaps.org/schemas/sitemap/0.9}urlset"
@@ -159,6 +202,7 @@ def test_search_index(built_site, config) -> None:
     data = json.loads((config.root / "dist" / "search-index.json").read_text(encoding="utf-8"))
     assert {item["title"] for item in data} == {"Hello", "第二篇"}
     assert data[0]["url"].startswith("https://example.com/base/blog/")
+    assert {item["path"] for item in data} == {"blog/hello/", "blog/第二篇/"}
 
 
 def test_base_url_override(config) -> None:

@@ -10,8 +10,10 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time
 from email.utils import format_datetime
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
+from urllib.parse import urljoin
 
 from .config import SiteConfig
 from .content import Post, load_posts
@@ -154,6 +156,54 @@ def _jsonld_home(config: SiteConfig, url: str, posts: list[Post]) -> dict[str, A
     }
 
 
+class _FeedContent(HTMLParser):
+    """Resolve displayed links and images against the source article URL."""
+
+    url_attributes = {"a": "href", "img": "src"}
+
+    def __init__(self, article_url: str) -> None:
+        super().__init__(convert_charrefs=False)
+        self.article_url = article_url
+        self.parts: list[str] = []
+
+    def _write_tag(self, tag, attrs, ending):
+        target = self.url_attributes.get(tag)
+        for name, value in attrs:
+            if name == target and value:
+                try:
+                    resolved = urljoin(self.article_url, value)
+                except ValueError:
+                    break
+                if resolved != value:
+                    fields = "".join(f" {key}" if content is None else
+                                     f' {key}="{html.escape(resolved if key == target else content, quote=True)}"'
+                                     for key, content in attrs)
+                    self.parts.append(f"<{tag}{fields}{ending}")
+                    return
+        self.parts.append(self.get_starttag_text())
+
+    def handle_starttag(self, tag, attrs):
+        self._write_tag(tag, attrs, ">")
+
+    def handle_startendtag(self, tag, attrs):
+        self._write_tag(tag, attrs, " />")
+
+    def handle_endtag(self, tag):
+        self.parts.append(f"</{tag}>")
+
+    def handle_data(self, data):
+        self.parts.append(data)
+
+    def handle_entityref(self, name):
+        self.parts.append(f"&{name};")
+
+    def handle_charref(self, name):
+        self.parts.append(f"&#{name};")
+
+    def handle_comment(self, data):
+        self.parts.append(f"<!--{data}-->")
+
+
 def _write_feed(out: Path, config: SiteConfig, posts: list[Post], renderer: Renderer) -> None:
     ET.register_namespace("atom", ATOM_NS)
     ET.register_namespace("content", CONTENT_NS)
@@ -181,7 +231,10 @@ def _write_feed(out: Path, config: SiteConfig, posts: list[Post], renderer: Rend
             datetime.combine(post.date, time(8, 0), tzinfo=UTC)
         )
         ET.SubElement(item, "description").text = post.description or post.excerpt
-        ET.SubElement(item, f"{{{CONTENT_NS}}}encoded").text = post.html
+        content = _FeedContent(url)
+        content.feed(post.html)
+        content.close()
+        ET.SubElement(item, f"{{{CONTENT_NS}}}encoded").text = "".join(content.parts)
         for tag in post.tags:
             ET.SubElement(item, "category").text = tag
 
@@ -278,6 +331,16 @@ def build(
     )
     pages += 1
 
+    renderer.render(
+        "subscribe.html",
+        out / "subscribe" / "index.html",
+        depth=1,
+        title="RSS 订阅",
+        description=f"订阅 {config.title} 的文章更新。",
+        canonical=renderer.abs("subscribe/"),
+    )
+    pages += 1
+
     # Posts
     for index, post in enumerate(posts):
         prev_post = posts[index + 1] if index + 1 < len(posts) else None
@@ -353,6 +416,7 @@ def build(
         {
             "title": post.title,
             "url": renderer.abs(post.path),
+            "path": post.path,
             "description": post.description or post.excerpt,
             "tags": list(post.tags),
             "date": post.date.isoformat(),

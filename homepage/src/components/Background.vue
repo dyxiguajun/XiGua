@@ -1,29 +1,125 @@
 <template>
-  <div class="cover" aria-hidden="true">
+  <div class="cover" :data-mode="mode" aria-hidden="true">
     <img :src="fallback" class="bg fallback" alt="" fetchpriority="high" />
     <img
-      v-if="!unavailable"
-      :src="randomPhoto"
+      v-if="photo"
+      :key="photo.objectUrl"
+      :src="photo.objectUrl"
+      :data-source="photo.pool"
       class="bg random"
-      :class="{ loaded }"
+      :class="{ 'light-art': photo.tone === 'light' }"
+      :style="photo.position ? { objectPosition: photo.position } : undefined"
       alt=""
-      referrerpolicy="no-referrer"
-      @load="loaded = true"
-      @error="unavailable = true"
     />
     <div class="gray" />
   </div>
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, shallowReactive, watch } from "vue";
+import { useMediaQuery } from "@vueuse/core";
 import fallback from "../../../static/assets/home-oregon-coast.webp";
+import { wallpaperCandidates, wallpaperPlan, wallpaperRequest } from "@/wallpapers.js";
 
-const portrait = window.matchMedia("(orientation: portrait)").matches;
-const wallpaper = portrait ? "pe" : "pc";
-const randomPhoto = `https://www.loliapi.com/acg/${wallpaper}/?random=${Date.now()}`;
-const loaded = ref(false);
-const unavailable = ref(false);
+const props = defineProps({
+  mode: { type: String, required: true },
+  refresh: { type: Number, required: true },
+});
+const emit = defineEmits(["wallpaper-change"]);
+const portrait = useMediaQuery("(orientation: portrait)");
+const layout = computed(() => portrait.value ? "pe" : "pc");
+const selection = computed(() => props.mode + ":" + layout.value);
+const photos = shallowReactive(new Map());
+const photo = computed(() => photos.get(selection.value));
+const loading = ref(false);
+const sampleSize = 32;
+const maxBytes = 6 * 1024 * 1024;
+
+watch([photo, loading], ([image, pending]) => {
+  emit("wallpaper-change", { image, pending });
+}, { immediate: true });
+
+async function fetchWallpaper(candidate, mode, layout, context, signal) {
+  const response = await wallpaperRequest(candidate.url, signal);
+  if (!response.ok || !/^image\/(?:webp|jpeg|png|avif)(?:;|$)/i.test(response.headers.get("content-type") ?? "")
+    || Number(response.headers.get("content-length")) > maxBytes) {
+    await response.body?.cancel();
+    return;
+  }
+  const id = candidate.id ?? response.url;
+  const blob = await response.blob();
+  if (!blob.size || blob.size > maxBytes || signal.aborted) return;
+  const bitmap = await createImageBitmap(blob);
+  try {
+    if (candidate.pool === "loli" && (Math.min(bitmap.width, bitmap.height) < 600
+      || (bitmap.width < bitmap.height) !== (layout === "pe"))) return;
+    context.clearRect(0, 0, sampleSize, sampleSize);
+    context.drawImage(bitmap, 0, 0, sampleSize, sampleSize);
+    const { data } = context.getImageData(0, 0, sampleSize, sampleSize);
+    let total = 0;
+    let blank = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const [r, g, b, alpha] = data.subarray(i, i + 4);
+      total += alpha < 64 ? 128 : 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      if (alpha < 64 || Math.min(r, g, b) >= 235) blank += 1;
+    }
+    const pixels = sampleSize * sampleSize;
+    const luma = total / pixels;
+    if (blank / pixels > 0.70) return;
+    if (candidate.pool === "loli" && (mode === "dark" ? luma > 115 : luma < 140)) return;
+    return { ...candidate, id, blob, tone: luma > 140 ? "light" : "balanced" };
+  } finally {
+    bitmap.close();
+  }
+}
+
+watch([selection, () => props.refresh], async ([key, refresh], previous, onCleanup) => {
+  const current = photos.get(key);
+  if (current && previous[1] === refresh) {
+    loading.value = false;
+    return;
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = sampleSize;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+
+  if (!context) {
+    loading.value = false;
+    return;
+  }
+  const controller = new AbortController();
+  onCleanup(() => controller.abort());
+  const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(8_000)]);
+  const [mode, orientation] = key.split(":");
+  loading.value = true;
+
+  for (const source of wallpaperPlan()) {
+    if (signal.aborted) break;
+    const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(2_600)]);
+    try {
+      const candidates = await wallpaperCandidates(source, orientation, mode, current?.id, requestSignal);
+      let image;
+      for (const candidate of candidates) {
+        if (requestSignal.aborted) break;
+        image = await fetchWallpaper(candidate, mode, orientation, context, requestSignal).catch(() => undefined);
+        if (image && image.id !== current?.id) break;
+        image = undefined;
+      }
+      if (!image || requestSignal.aborted) continue;
+      const { blob, ...metadata } = image;
+      photos.set(key, { ...metadata, objectUrl: URL.createObjectURL(blob) });
+      if (current) void nextTick(() => URL.revokeObjectURL(current.objectUrl));
+      break;
+    } catch {
+      // A failed source leaves the previous wallpaper in view while trying the next one.
+    }
+  }
+  if (!controller.signal.aborted) loading.value = false;
+}, { immediate: true });
+
+onBeforeUnmount(() => {
+  for (const image of photos.values()) URL.revokeObjectURL(image.objectUrl);
+});
 </script>
 
 <style lang="scss" scoped>
@@ -42,16 +138,19 @@ const unavailable = ref(false);
     object-position: center 64%;
   }
 
+  .fallback {
+    filter: brightness(1.7);
+  }
+
+  &[data-mode="dark"] .fallback {
+    filter: brightness(0.84);
+  }
+
   .random {
     position: absolute;
     inset: 0;
     object-position: center;
-    opacity: 0;
-    transition: opacity 0.45s ease-out;
-
-    &.loaded {
-      opacity: 1;
-    }
+    animation: fade 0.45s ease-out;
   }
 
   .gray {
@@ -59,13 +158,17 @@ const unavailable = ref(false);
     inset: 0;
     background: var(--cover-shade);
   }
+
+  &[data-mode="dark"] .light-art {
+    filter: brightness(0.72);
+  }
 }
 
-.random.loaded + .gray {
+.random + .gray {
   background: var(--cover-shade), #ffffff60;
 }
 
-:global(.dark) .random.loaded + .gray {
+.cover[data-mode="dark"] .random + .gray {
   background: var(--cover-shade), #0008;
 }
 </style>

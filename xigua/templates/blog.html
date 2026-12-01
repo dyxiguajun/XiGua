@@ -7,26 +7,13 @@
 <main id="main" class="wrap">
   <header class="page-head">
     <div>
-      <p class="eyebrow">Writing</p>
       <h1>文章</h1>
       <p class="muted">{{ posts | length }} 篇 · {{ site.description or '按时间倒序排列。' }}</p>
     </div>
-    <a class="button button-ghost" href="{{ url_for('feed.xml') }}">RSS</a>
+    <a class="button button-ghost xigua-control" href="{{ url_for('subscribe/') }}">{{ icon("rss", sprite) }} RSS 订阅</a>
   </header>
 
-  {% if tags %}
-  <nav class="tag-cloud" aria-label="全部标签">
-    {% for tag in tags %}
-    <a href="{{ url_for('tags/' ~ tag.slug ~ '/') }}">#{{ tag.name }}<span>{{ tag.count }}</span></a>
-    {% endfor %}
-  </nav>
-  {% endif %}
-
-  <div class="search-wrap">
-    <label class="sr-only" for="search">搜索文章</label>
-    <input id="search" type="search" placeholder="搜索标题、摘要或标签…" autocomplete="off" spellcheck="false">
-    <kbd class="search-hint" aria-hidden="true">/</kbd>
-  </div>
+  {% include "_article_tools.html" %}
 
   {% if posts %}
   <ul class="post-list post-list-full" id="post-list">
@@ -37,7 +24,7 @@
           <time datetime="{{ post.date.isoformat() }}">{{ post.date | datefmt }}</time>
           <span class="post-reading">{{ post.reading_minutes }} 分钟</span>
         </div>
-        <h3>{{ post.title }}</h3>
+        <h2>{{ post.title }}</h2>
         <p>{{ post.excerpt }}</p>
         {% if post.tags %}
         <ul class="tags" aria-label="文章标签">

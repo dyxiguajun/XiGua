@@ -1,0 +1,120 @@
+services:
+  web:
+    ports:
+      - "127.0.0.1:${XIGUA_MONITORING_PORT:-18884}:8085"
+    networks:
+      - default
+      - monitoring-web
+  auth:
+    environment:
+      XIGUA_MONITORING_CONSOLE: "1"
+  beszel:
+    image: henrygd/beszel:0.21.2@sha256:b0be90bd4aee2993fde763032a5098ce4386fba43cfe5031ec017b8d9e8c97a2
+    user: "65532:65532"
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${XIGUA_BESZEL_AGENT_HUB_PORT:-18886}:8090"
+    environment:
+      APP_URL: https://${XIGUA_DASHBOARD_TAILNET_HOST:?Set the NAS MagicDNS name}:9448
+      USER_CREATION: "false"
+    networks:
+      - monitoring-web
+    read_only: true
+    mem_limit: 192m
+    cpus: 0.50
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=16m,mode=1777
+    volumes:
+      - type: bind
+        source: ${XIGUA_BESZEL_DATA:?Set the Beszel data directory}/hub
+        target: /beszel_data
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${XIGUA_BESZEL_DATA:?Set the Beszel data directory}/socket
+        target: /beszel_socket
+        bind:
+          create_host_path: false
+    logging:
+      driver: json-file
+      options:
+        max-size: 5m
+        max-file: "2"
+  beszel-agent:
+    image: henrygd/beszel-agent:0.21.2@sha256:343254226ae57a5cc6f8c23c755b1464730aba2abc7043116a2e222711ec6e1a
+    network_mode: host
+    user: "65532:65532"
+    restart: unless-stopped
+    environment:
+      LISTEN: /beszel_socket/beszel.sock
+      HUB_URL: http://127.0.0.1:${XIGUA_BESZEL_AGENT_HUB_PORT:-18886}
+      DOCKER_HOST: unix:///docker-proxy/metrics.sock
+      DOCKER_IMAGE_CHECK: "false"
+      SMART_DEVICES: ""
+      FILESYSTEM: ${XIGUA_BESZEL_ROOT_DEVICE:-}
+    env_file:
+      - ${XIGUA_BESZEL_AGENT_ENV:?Set the Beszel agent configuration path}
+    read_only: true
+    mem_limit: 128m
+    cpus: 0.50
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=16m,mode=1777
+    volumes:
+      - type: bind
+        source: ${XIGUA_BESZEL_DATA:?Set the Beszel data directory}/agent
+        target: /var/lib/beszel-agent
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${XIGUA_BESZEL_DATA:?Set the Beszel data directory}/socket
+        target: /beszel_socket
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${XIGUA_BESZEL_DATA:?Set the Beszel data directory}/docker-proxy
+        target: /docker-proxy
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${XIGUA_BESZEL_DATA:?Set the Beszel data directory}/hub
+        target: /extra-filesystems/storage
+        read_only: true
+        bind:
+          create_host_path: false
+    logging:
+      driver: json-file
+      options:
+        max-size: 5m
+        max-file: "2"
+  docker-stats:
+    image: haproxy:3.2-alpine@sha256:7816a9801a6846b912bc37e48529808e2fa87c3c47992441940f68e393ebcfeb
+    user: "65532:65532"
+    group_add:
+      - ${XIGUA_DOCKER_GID:?Set the NAS Docker socket group ID}
+    restart: unless-stopped
+    network_mode: none
+    read_only: true
+    mem_limit: 64m
+    cpus: 0.25
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./deploy/docker-metrics.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+      - type: bind
+        source: ${XIGUA_BESZEL_DATA:?Set the Beszel data directory}/docker-proxy
+        target: /docker-proxy
+        bind:
+          create_host_path: false
+    logging:
+      driver: json-file
+      options:
+        max-size: 5m
+        max-file: "2"
+networks:
+  monitoring-web:

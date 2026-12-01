@@ -1,0 +1,28 @@
+#!/bin/sh
+set -eu
+umask 077
+case "${1:-server}" in
+  sync)
+    shift
+    exec aw-sync --port 5600 --profile xigua-home "$@" sync
+    ;;
+  import)
+    while true; do
+      for folder in /activity/sync/folders/*; do
+        [ -d "$folder" ] || continue
+        # Android 0.14.3 can still write test.db in the three-level layout.
+        for database in "$folder"/*/*/sync.db "$folder"/*/*/test.db; do
+          [ -f "$database" ] || continue
+          aw-sync --port 5600 --profile xigua-home --sync-dir "$folder" sync || true
+          break
+        done
+      done
+      sleep 60
+    done
+    ;;
+esac
+
+config=/activity/server.toml
+printf 'cors = ["%s"]\n' "${XIGUA_ACTIVITY_ORIGIN:?Set ActivityWatch HTTPS origin}" > "$config"
+exec aw-server-rust --profile xigua-home --host 0.0.0.0 --port 5600 --dbpath /activity/activity.sqlite \
+  --config "$config" --no-legacy-import --webpath /srv/activitywatch

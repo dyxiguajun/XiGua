@@ -8,10 +8,11 @@
 
 <script setup>
 import { Icon } from "@vicons/utils";
-import { Github, Link, Video } from "@vicons/fa";
+import { Github, Link } from "@vicons/fa";
+import BilibiliLogo from "@/components/BilibiliLogo.vue";
 import socialLinks from "@/assets/socialLinks.json";
 
-const socialIcon = { Github, Video };
+const socialIcon = { Github, Bilibili: BilibiliLogo };
 </script>
 
 <style lang="scss" scoped>
@@ -26,6 +27,7 @@ const socialIcon = { Github, Video };
     width: 2.8rem;
     height: 2.8rem;
     border-radius: 6px;
+    color: var(--link-icon-ink);
 
     &:hover,
     &:focus-visible {

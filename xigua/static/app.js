@@ -5,20 +5,44 @@
   var root = document.documentElement;
   var THEME_KEY = "xigua-theme";
 
-  /* Theme toggle -------------------------------------------------------- */
-  var toggle = document.querySelector(".theme-toggle");
-  if (toggle) {
-    toggle.addEventListener("click", function () {
-      var current = root.dataset.theme;
-      if (!current) {
-        current = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-      }
-      var next = current === "dark" ? "light" : "dark";
-      root.dataset.theme = next;
+  /* The static blog and Vue homepage share the stored appearance preference. */
+  var theme = document.getElementById("theme-select");
+  if (theme) {
+    var applyTheme = function (mode) {
+      if (mode !== "light" && mode !== "dark") mode = "auto";
+      theme.value = mode;
+      if (mode === "auto") delete root.dataset.theme;
+      else root.dataset.theme = mode;
+    };
+    applyTheme(root.dataset.theme);
+    theme.addEventListener("change", function () {
+      applyTheme(theme.value);
       try {
-        localStorage.setItem(THEME_KEY, next);
+        localStorage.setItem(THEME_KEY, theme.value);
       } catch (error) {}
-      toggle.setAttribute("aria-label", next === "dark" ? "切换到浅色主题" : "切换到深色主题");
+    });
+    window.addEventListener("storage", function (event) {
+      if (event.key === THEME_KEY || event.key === null) applyTheme(event.newValue);
+    });
+  }
+
+  var feedAddress = document.getElementById("feed-url");
+  var copyFeed = document.getElementById("copy-feed");
+  if (feedAddress && copyFeed) {
+    var feedStatus = document.getElementById("feed-status");
+    feedAddress.value = document.getElementById("raw-feed").href;
+    copyFeed.hidden = false;
+    copyFeed.addEventListener("click", async function () {
+      try {
+        await navigator.clipboard.writeText(feedAddress.value);
+        feedStatus.hidden = false;
+        feedStatus.textContent = "已复制订阅地址。";
+      } catch (error) {
+        feedAddress.focus();
+        feedAddress.select();
+        feedStatus.hidden = false;
+        feedStatus.textContent = "已选中订阅地址，请手动复制。";
+      }
     });
   }
 
@@ -76,8 +100,12 @@
   /* Client-side search on the blog index ------------------------------- */
   var search = document.getElementById("search");
   var list = document.getElementById("post-list");
-  if (search && list) {
-    var items = Array.prototype.slice.call(list.querySelectorAll(".post-item"));
+  if (search) {
+    var form = search.form;
+    var clear = form.querySelector(".clear-search");
+    var count = document.getElementById("search-count");
+    search.value = new URLSearchParams(window.location.search).get("q") || "";
+    var items = list ? list.querySelectorAll(".post-item") : [];
     var empty = document.getElementById("no-results");
 
     var filter = function () {
@@ -90,19 +118,35 @@
         if (match) visible += 1;
       });
       if (empty) empty.hidden = visible !== 0;
+      clear.hidden = query === "";
+      count.hidden = query === "";
+      count.textContent = "找到 " + visible + " 篇文章";
     };
 
+    var reset = function () {
+      search.value = "";
+      var url = new URL(window.location.href);
+      url.searchParams.delete("q");
+      window.history.replaceState(null, "", url);
+      filter();
+    };
+    form.addEventListener("reset", function (event) {
+      event.preventDefault();
+      reset();
+      search.focus();
+    });
     search.addEventListener("input", filter);
+    filter();
 
     document.addEventListener("keydown", function (event) {
       var target = event.target;
-      var typing = target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
+      var typing = target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable);
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
       if (event.key === "/" && !typing) {
         event.preventDefault();
         search.focus();
       } else if (event.key === "Escape" && document.activeElement === search) {
-        search.value = "";
-        filter();
+        reset();
         search.blur();
       }
     });

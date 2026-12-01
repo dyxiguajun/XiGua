@@ -51,12 +51,36 @@
             </div>
           </fieldset>
 
+          <section class="wallpaper" aria-labelledby="wallpaper-title">
+            <div class="wallpaper-row">
+              <h3 id="wallpaper-title">背景</h3>
+              <button type="button" class="action" :disabled="wallpaper?.pending" @click="emit('wallpaper-refresh')">
+                换一张
+              </button>
+            </div>
+            <p class="wallpaper-credit" role="status">
+              <template v-if="wallpaper?.pending">正在加载壁纸…</template>
+              <template v-else-if="wallpaper?.image">
+                <a :href="wallpaper.image.source" target="_blank" rel="noopener noreferrer">{{ wallpaper.image.title }}</a>
+                <template v-if="wallpaper.image.author"> · {{ wallpaper.image.author }}</template>
+                <template v-if="wallpaper.image.license">
+                  · <a :href="wallpaper.image.licenseUrl" target="_blank" rel="noopener noreferrer">{{ wallpaper.image.license }}</a>
+                  · <a :href="creditsUrl" target="_blank" rel="noopener">完整署名</a>
+                </template>
+              </template>
+              <template v-else>俄勒冈海岸</template>
+            </p>
+          </section>
+
           <section class="account" aria-labelledby="account-title" :aria-busy="busy">
             <h3 id="account-title">账号</h3>
-            <div v-if="user" class="account-row">
-              <span>管理员 · {{ user.username }}</span>
-              <button type="button" class="action" :disabled="busy" @click="signOut">退出登录</button>
-            </div>
+            <template v-if="user">
+              <div class="account-row">
+                <span>管理员 · {{ user.username }}</span>
+                <button type="button" class="action" :disabled="busy" @click="signOut">退出登录</button>
+              </div>
+              <ConsoleLinks :user="user" />
+            </template>
             <form v-else-if="showLogin" @submit.prevent="signIn">
               <label>
                 管理员账号
@@ -85,23 +109,23 @@
 </template>
 
 <script setup>
-import { nextTick, onMounted, ref, watch } from "vue";
-import { useAnimate, useColorMode, usePreferredReducedMotion } from "@vueuse/core";
+import { nextTick, onMounted, ref } from "vue";
+import { useAnimate, usePreferredReducedMotion } from "@vueuse/core";
 import { Icon } from "@vicons/utils";
 import { ChevronRight, Cog, Desktop, Moon, Sun, Times } from "@vicons/fa";
 
-const emit = defineEmits(["session-change"]);
+import ConsoleLinks from "@/components/ConsoleLinks.vue";
+
+defineProps({ wallpaper: Object });
+const emit = defineEmits(["session-change", "wallpaper-refresh"]);
+const creditsUrl = `${import.meta.env.BASE_URL}licenses/wallpapers.txt`;
 
 const themeChoices = [
   { value: "light", label: "浅色", icon: Sun },
   { value: "dark", label: "深色", icon: Moon },
   { value: "auto", label: "跟随系统", icon: Desktop },
 ];
-const theme = useColorMode({ storageKey: "xigua-theme", initialValue: "auto", emitAuto: true });
-watch(theme.state, (mode) => {
-  document.querySelector('meta[name="theme-color"]')
-    ?.setAttribute("content", mode === "dark" ? "#142322" : "#dfe7ea");
-}, { immediate: true });
+const theme = defineModel("theme", { type: String, required: true });
 
 const trigger = ref(null);
 const panel = ref(null);
@@ -436,10 +460,39 @@ function signOut() {
   font-weight: 650;
 }
 
-.account {
+.account,
+.wallpaper {
   padding-top: 0.85rem;
   border-top: 1px solid var(--settings-divider);
   font-size: 0.875rem;
+}
+
+.wallpaper {
+  padding-bottom: 0.85rem;
+}
+
+.wallpaper-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.wallpaper-row h3 {
+  margin: 0;
+}
+
+.wallpaper-credit {
+  margin-top: 0.4rem;
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.wallpaper-credit a {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
 }
 
 .account-row,

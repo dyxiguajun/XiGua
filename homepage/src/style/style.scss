@@ -14,6 +14,7 @@ The MIT license is available in public/licenses/imsyy-home.txt.
   font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
   --ink: #23302b;
   --ink-soft: #4d5c56;
+  --link-icon-ink: var(--xigua-icon-ink);
   --card-bg: #ffffffb3;
   --card-border: #ffffff80;
   --card-hover-bg: #ffffffe0;
@@ -24,7 +25,7 @@ The MIT license is available in public/licenses/imsyy-home.txt.
   --line-shadow: 0 1px 8px #ffffffd9;
   --cover-bg: #dfe7ea;
   --cover-shade: radial-gradient(ellipse at 62% 48%, #ffffff2e, #ffffffa8);
-  --focus-ring: #2c3b35;
+  --focus-ring: var(--xigua-focus-ring);
   --logo-border: #ffffff;
   --logo-bg: #dfe9e4;
   --social-hover: #ffffff80;
@@ -46,7 +47,6 @@ The MIT license is available in public/licenses/imsyy-home.txt.
   --line-shadow: 0 1px 8px #0009;
   --cover-bg: #142322;
   --cover-shade: radial-gradient(ellipse at 62% 48%, #0001, #0008);
-  --focus-ring: #d8fdf0;
   --logo-border: #f5fff4;
   --logo-bg: #203d32;
   --social-hover: #0005;

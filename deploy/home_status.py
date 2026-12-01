@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 
 
 PUBLIC_SERVICES = {"home": "西瓜主页", "progress": "Progress", "bili-cc": "字幕提取器"}
+HISTORY_LIMIT = 10
 
 
 def as_time(value):
@@ -45,13 +46,11 @@ def service_rows(value, admin):
     for group, key, name in targets:
         item = {"name": name, "status": "unknown"}
         results = rows.get((group, key), {}).get("results")
-        latest = max(
-            ((stamp, result) for result in (results if isinstance(results, list) else []) if isinstance(result, dict)
-             if (stamp := as_time(result.get("timestamp"))) is not None),
-            key=lambda pair: pair[0], default=None,
-        )
-        if latest:
-            stamp, result = latest
+        checks = {stamp: result for result in (results if isinstance(results, list) else []) if isinstance(result, dict)
+                  if (stamp := as_time(result.get("timestamp"))) is not None}
+        if checks:
+            stamp = max(checks)
+            result = checks[stamp]
             if fresh(stamp, 180) and isinstance(result.get("success"), bool):
                 item["status"] = "up" if result["success"] else "down"
             if admin:
@@ -63,6 +62,19 @@ def service_rows(value, admin):
                 errors = result.get("errors") or []
                 if isinstance(errors, list) and errors and isinstance(errors[0], str):
                     item["error"] = errors[0][:240]
+        history = []
+        for stamp in sorted(checks)[-HISTORY_LIMIT:]:
+            result = checks[stamp]
+            success = result.get("success")
+            if not isinstance(success, bool):
+                continue
+            check = {"at": stamp.isoformat(), "status": "up" if success else "down"}
+            duration = result.get("duration")
+            if admin and success and type(duration) is int and duration >= 0:
+                check["durationMs"] = round(duration / 1_000_000)
+            history.append(check)
+        if history:
+            item["history"] = history
         services.append(item)
     return services
 

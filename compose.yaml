@@ -8,9 +8,6 @@ services:
       target: web
       args:
         SITE_URL: https://home.dyxiguajun.dpdns.org
-    depends_on:
-      auth:
-        condition: service_healthy
     restart: unless-stopped
     ports:
       - "127.0.0.1:18880:8080"

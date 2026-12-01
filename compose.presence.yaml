@@ -1,0 +1,20 @@
+services:
+  web:
+    ports:
+      - "127.0.0.1:${XIGUA_PRESENCE_PORT:-18882}:8083"
+  auth:
+    environment:
+      XIGUA_PRESENCE_DEVICES: /presence-config/devices.json
+      XIGUA_PRESENCE_STATE: /presence-state
+    volumes:
+      - type: bind
+        source: ${XIGUA_PRESENCE_CONFIG:?Set the device registry directory}
+        target: /presence-config
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${XIGUA_PRESENCE_DATA:?Set the writable presence state directory}
+        target: /presence-state
+        bind:
+          create_host_path: false
