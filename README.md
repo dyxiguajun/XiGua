@@ -53,7 +53,7 @@ XIGUA_HOME_AUTH_ORIGIN=https://home.example.com
 
 ## 配置服务状态和设备活动
 
-NAS 版使用 Gatus 定时探测公开服务，目标写在 [gatus.yaml](deploy/gatus.yaml)。访客访问 `/api/status` 查看公开摘要。主页登录后可展开 `/api/status/admin` 的检查时间、耗时和内网源站状态。Gatus 的原始接口只在 Compose 网络内可访问。 [Gatus 文档](https://github.com/TwiN/gatus#api)
+NAS 版使用 Gatus 定时探测公开服务，目标写在 [gatus.yaml](deploy/gatus.yaml)。公开首页从 `/api/status` 读取当前状态和每项服务最近最多 10 次探测，用 vue-charts 的 Tracker 显示状态历史。主页登录后可展开 `/api/status/admin` 的检查时间、响应耗时趋势和内网源站状态。Gatus 的原始接口只在 Compose 网络内可访问。 [Gatus 文档](https://github.com/TwiN/gatus#api) · [vue-charts](https://github.com/unovue/vue-charts) · [图表组件许可](homepage/public/licenses/vue-charts.txt)
 
 「西瓜在干嘛」可接入自己部署的设备数据源。在管理员的私有环境文件中设置 `XIGUA_HOME_PRESENCE_API`。它读取与 Pimeng 看板兼容的 `success` 和 `data.pc`、`data.mobile` 字段，设备项需带 `access_time`。`XIGUA_HOME_PUBLIC_APPS` 接受应用名到公开文案的 JSON 映射。源为设备提供 `battery.level`、`battery.charging` 时，可以用 `XIGUA_HOME_SHARE_BATTERY=1` 公开电量和充电状态。设备名和窗口标题只有有效管理员会话能读取。 [Pimeng 看板接口字段](https://github.com/Pimeng/shijian-monitor/blob/8313da05387a26d82234394c5fa9ffaacab2f6ef/src/types/health.ts#L67-L84)
 

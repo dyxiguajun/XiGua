@@ -1,7 +1,7 @@
 import base64
 import json
 import threading
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from http.client import HTTPConnection
 
 import pytest
@@ -99,11 +99,17 @@ def test_dashboard_link_and_tailnet_owner_gate(service):
 
 
 def test_status_projections_keep_details_behind_the_admin_session(service):
-    now = datetime.now(timezone.utc).isoformat()
+    current = datetime.now(timezone.utc)
+    now = current.isoformat()
+    previous = (current - timedelta(minutes=1)).isoformat()
     service.status_feed.labels = {"editor": "在写代码"}
     service.status_feed.share_battery = True
     service.status_feed.feeds = ([
-        {"group": "public", "name": "home", "results": [{"status": 200, "success": True, "timestamp": now}]},
+        {"group": "public", "name": "home", "results": [
+            {"status": 200, "success": True, "timestamp": now, "duration": 120_000_000},
+            {"status": 503, "success": False, "timestamp": previous, "duration": 350_000_000, "errors": ["private probe error"]},
+        ] + [{"success": True, "timestamp": (current - timedelta(minutes=minute)).isoformat()}
+             for minute in range(12, 1, -1)]},
         {"group": "internal", "name": "home-origin", "results": [
             {"status": 503, "success": False, "timestamp": now, "errors": ["origin unavailable"]}]},
     ], {"success": True, "data": {
@@ -112,7 +118,11 @@ def test_status_projections_keep_details_behind_the_admin_session(service):
     }})
     status, visitor, _ = request(service, "/api/status")
     assert status == 200
-    assert visitor["services"][0] == {"name": "西瓜主页", "status": "up"}
+    home = visitor["services"][0]
+    assert (home["name"], home["status"]) == ("西瓜主页", "up")
+    assert len(home["history"]) == 10
+    assert all(set(sample) == {"at", "status"} for sample in home["history"])
+    assert home["history"][-2:] == [{"at": previous, "status": "down"}, {"at": now, "status": "up"}]
     assert len(visitor["services"]) == 3
     assert visitor["devices"][0] == {"name": "电脑", "status": "recent", "activity": "在写代码", "updatedMinutes": 0}
     assert visitor["devices"][1]["battery"] == 68
@@ -123,6 +133,9 @@ def test_status_projections_keep_details_behind_the_admin_session(service):
     assert status == 200
     assert details_headers["Cache-Control"] == "private, no-store"
     assert admin["devices"][0]["windowTitle"] == "private file"
+    assert admin["services"][0]["history"][-2:] == [
+        {"at": previous, "status": "down"}, {"at": now, "status": "up", "durationMs": 120},
+    ]
     assert admin["services"][3]["error"] == "origin unavailable"
     assert request(service, "logout", cookie=cookie, body={})[0] == 200
     assert request(service, "/api/status/admin", cookie=cookie)[0] == 401
