@@ -22,7 +22,11 @@ for (const [width, height] of [[1440,900],[917,1383],[2560,1440],[390,844]]) {
       await page.waitForFunction(sel => document.querySelector(sel)?.naturalWidth >= 1920,active);
       expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
       const profile = await page.locator('.left').boundingBox();
-      expect(profile.y).toBeLessThan(140);
+      if (width < 1024) expect(profile.y).toBeLessThan(140);
+      else {
+        const column = await page.locator('.module-scroll').boundingBox();
+        expect(Math.abs(profile.y + profile.height / 2 - column.y - column.height / 2)).toBeLessThan(40);
+      }
       if(width < 1024) {
         await page.evaluate(()=>scrollBy(0,350));
         expect((await page.locator('.search-rail').boundingBox()).y).toBeLessThan(20);

@@ -6,7 +6,8 @@
     :allow-sensitive="allowSensitive"
     @wallpaper-change="wallpaper = $event"
   />
-  <main id="main" class="container">
+  <main id="main" class="container" :class="{ searching }">
+    <Transition name="veil"><div v-if="searching" class="search-veil" aria-hidden="true" @click="searchPanel.close()" @wheel.prevent @touchmove.prevent /></Transition>
     <section class="all" :class="{ 'has-search': homeModules.search }" aria-label="西瓜的个人主页">
       <span v-if="homeModules.search" ref="searchStart" class="search-start" aria-hidden="true" />
       <div
@@ -15,14 +16,15 @@
         class="search-rail"
         :data-pinned="desktop ? moduleScrolled : documentScrolled"
       >
-        <SearchPanel @project-search="findProjects" />
+        <SearchPanel ref="searchPanel" v-model:active="searching" @project-search="findProjects" />
       </div>
-      <div ref="profilePane" class="column-scroll profile-scroll" :tabindex="desktop ? 0 : undefined" role="region" aria-label="个人介绍与文章">
+      <div :inert="searching" ref="profilePane" class="column-scroll profile-scroll" :tabindex="desktop ? 0 : undefined" role="region" aria-label="个人介绍与文章">
         <MainLeft />
       </div>
       <div
-        ref="modulePane"
+        :inert="searching" ref="modulePane"
         class="column-scroll module-scroll"
+        :data-fade-top="!edges.top" :data-fade-bottom="!edges.bottom"
         :tabindex="desktop ? 0 : undefined"
         role="region"
         aria-label="状态与常用链接"
@@ -32,7 +34,7 @@
       </div>
     </section>
   </main>
-  <nav class="home-dock xigua-dock" aria-label="快捷导航">
+  <nav :inert="searching" class="home-dock xigua-dock" aria-label="快捷导航">
     <a v-if="statusEnabled" href="#status-title">
       <Icon size="15" aria-hidden="true"><Heartbeat /></Icon>
       状态
@@ -58,7 +60,7 @@
 
 <script setup>
 import { computed, nextTick, ref, watch } from "vue";
-import { useColorMode, useElementSize, useEventListener, useIntersectionObserver, useBreakpoints } from "@vueuse/core";
+import { useColorMode, useElementSize, useEventListener, useIntersectionObserver, useBreakpoints, useScroll, useResizeObserver } from "@vueuse/core";
 import { Icon } from "@vicons/utils";
 import { BookOpen, Heartbeat, Leaf } from "@vicons/fa";
 import MainLeft from "@/views/Main/Left.vue";
@@ -86,6 +88,12 @@ const modulePane = ref(null);
 const moduleScrolled = ref(false);
 const documentScrolled = ref(false);
 const projectQuery = ref("");
+const searching = ref(false);
+const searchPanel = ref(null);
+const { arrivedState: edges, measure } = useScroll(modulePane, { offset: { top: 2, bottom: 2 } });
+useResizeObserver(modulePane, measure);
+useResizeObserver(() => modulePane.value?.firstElementChild, measure);
+
 const { height: searchHeight } = useElementSize(searchRail, undefined, { box: "border-box" });
 
 async function findProjects(query) {
@@ -230,6 +238,9 @@ watch(activeMode, (mode) => {
 
 @media (min-width: 1024px) {
   .profile-scroll {
+    align-self: safe center;
+    justify-self: center;
+    width: min(100%, 34rem);
     // Keep the avatar shadow inside the scrollport without shifting the profile.
     --shadow-clearance: 1.5rem;
     padding: var(--shadow-clearance);
@@ -291,6 +302,25 @@ watch(activeMode, (mode) => {
   }
 }
 
+.search-rail { background: transparent; border-radius: 999px; }
+.searching { z-index: 20; }
+.searching .search-rail { z-index: 32; }
+.search-veil {
+  position: fixed; inset: 0; z-index: 30; touch-action: none;
+  background: rgb(43 42 48 / 25%);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+.veil-enter-active, .veil-leave-active { transition: opacity 240ms var(--ease-out-3); }
+.veil-leave-active { pointer-events:none; }
+.veil-enter-from, .veil-leave-to { opacity: 0; }
+@media (min-width: 1024px) {
+  .module-scroll { --edge-top: 0px; --edge-bottom: 0px;
+    mask-image: linear-gradient(to bottom, transparent, black var(--edge-top), black calc(100% - var(--edge-bottom)), transparent);
+    -webkit-mask-image: linear-gradient(to bottom, transparent, black var(--edge-top), black calc(100% - var(--edge-bottom)), transparent);
+  }
+  .module-scroll[data-fade-top="true"] { --edge-top: 24px; }
+  .module-scroll[data-fade-bottom="true"] { --edge-bottom: 32px; }
+}
 @media (max-height: 640px) and (min-width: 1024px) {
   .container {
     padding-top: 1rem;
