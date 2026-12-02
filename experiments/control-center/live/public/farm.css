@@ -102,3 +102,11 @@ form .checkbox { display:flex; align-items:center; gap:.5rem; }
   .energy-grid,.radar-layout { grid-template-columns:1fr; }
   .panel,.quota-card { padding:.8rem; }
 }
+
+#backlog-form { display:grid; gap:.75rem; }
+#backlog-form label { display:grid; gap:.3rem; min-width:0; }
+#backlog-form .toolbar label { display:flex; align-items:center; }
+#backlog-form textarea { width:100%; resize:vertical; background:var(--farm-surface); color:inherit; border:1px solid var(--farm-border); border-radius:.65rem; padding:.6rem; font:inherit; }
+#backlog-form button[type="submit"] { justify-self:start; }
+#backlog-items article { overflow-wrap:anywhere; }
+#backlog-items pre { white-space:pre-wrap; font:inherit; }

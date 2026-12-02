@@ -1,5 +1,6 @@
 import { radarUI } from "./radar-ui.js";
 import { quotaShadowUI } from "./quota-shadow-ui.js";
+import { backlogUI } from "./backlog-ui.js";
 
 const get = (id) => document.getElementById(id);
 const el = (tag, text, className) => {
@@ -63,12 +64,13 @@ function renderSources() {
 
 function renderView() {
   const key = location.hash.slice(1);
-  const selected = ["overview", "timeline", "energy"].includes(key) ? key : "overview";
+  const selected = ["overview", "timeline", "energy", "backlog"].includes(key) ? key : "overview";
   for (const view of document.querySelectorAll(".view")) view.hidden = view.id !== selected;
   if (selected === "energy") {
     void radar.load().catch((error) => note(error.message));
     void shadow.load();
   }
+  if (selected === "backlog") void backlog.load();
   for (const link of document.querySelectorAll("[data-view]")) {
     if (link.dataset.view === selected) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
@@ -288,6 +290,7 @@ function setRegistration(candidate) {
   form.elements.name.focus();
 }
 
+const backlog = backlogUI({ get, el, request, dateTime });
 const shadow = quotaShadowUI({ get, el, request, dateTime, percent, tag });
 
 const radar = radarUI({ get, el, line, request, actionButton, note,
@@ -371,6 +374,7 @@ async function refresh() {
   loading = (async () => {
     try {
       if (location.hash === "#energy") void shadow.load();
+      if (location.hash === "#backlog" && !get("backlog-items").contains(document.activeElement)) void backlog.load();
       snapshot = await request("/api/dashboard");
       clockOffset = Number.isFinite(snapshot.serverTime) ? snapshot.serverTime - Date.now() : 0;
       renderSources();

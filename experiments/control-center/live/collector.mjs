@@ -93,15 +93,33 @@ export async function createReceiver(keyDirectory, store, now = Date.now) {
       store.saveCollectorSnapshot(device, snapshot);
       snapshots.set(device, snapshot);
     },
+    acceptActivity(device, body) {
+      const observedAt = iso(body?.observedAt);
+      const lastActivityAt = iso(body?.lastActivityAt);
+      const measured = Date.parse(observedAt);
+      const current = now();
+      if (body?.schemaVersion !== 1 || !observedAt || measured < current - collectorExpiryMs ||
+          measured > current + 30_000 || !["activitywatch", "macos-hid", "windows-input"].includes(body.source) ||
+          !["active", "idle", "unknown"].includes(body.state) ||
+          (lastActivityAt && lastActivityAt > observedAt) || (body.state === "idle" && !lastActivityAt))
+        throw new RequestError(422, "活动采样不完整或已过期");
+      const key = "activity/" + device;
+      const previous = store.collectorSnapshot(key);
+      if (!previous || observedAt > previous.observedAt)
+        store.saveCollectorSnapshot(key, { observedAt, lastActivityAt, source: body.source, state: body.state });
+    },
     dashboard() {
       const current = now();
       const accounts = new Map();
       const statuses = {};
       const agentActivity = {};
+      const userActivity = {};
       const shadowWindows = [];
       const sessions = [];
       const cards = [];
       for (const device of tokens.keys()) {
+        const activity = store.collectorSnapshot("activity/" + device);
+        if (activity) userActivity[device] = activity;
         const snapshot = snapshots.get(device);
         const sampledAt = snapshot?.sampledAt ?? null;
         const stale = sampledAt && current - Date.parse(sampledAt) >= collectorExpiryMs;
@@ -115,7 +133,7 @@ export async function createReceiver(keyDirectory, store, now = Date.now) {
         // A reported running session is positive evidence. Recent-history coverage
         // does not establish that the device has no active agent.
         if (!sessionsStale && snapshot.sessions.some(({ status }) => status === "active" || status === "running"))
-          agentActivity[device] = { state: "active", observedAt: snapshot.sessionAt };
+          agentActivity[device] = { state: "active", observedAt: snapshot.sessionAt, scope: "reported-session" };
         for (const report of snapshot.data) {
           const quotaStale = current - Date.parse(report.measurement) >= collectorExpiryMs;
           for (const window of report.windows) {
@@ -132,7 +150,7 @@ export async function createReceiver(keyDirectory, store, now = Date.now) {
         ...window, id: key.slice(0, 14) + ":" + window.id, device: devices[device], measurement, stale: Boolean(stale),
         history: store.quotaHistory(key, window.id),
       }));
-      return { statuses, sessions, windows, devices: cards, agentActivity, shadowWindows };
+      return { statuses, sessions, windows, devices: cards, agentActivity, userActivity, shadowWindows };
     },
   };
 }

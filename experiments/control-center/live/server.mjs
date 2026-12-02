@@ -4,6 +4,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { createSources, gatewayModels, gatewayTextCheck, portValue, readJson } from "./sources.mjs";
 import { openStore, RequestError } from "./store.mjs";
+import { taskIdPattern } from "./backlog.mjs";
 import { createTimeline } from "./timeline.mjs";
 import { createRadar } from "./radar.mjs";
 import { createReceiver, previewPolicy, startPublisher } from "./collector.mjs";
@@ -27,6 +28,7 @@ const assets = {
   "/farm.js": ["farm.js", "text/javascript; charset=utf-8"],
   "/radar-ui.js": ["radar-ui.js", "text/javascript; charset=utf-8"],
   "/quota-shadow-ui.js": ["quota-shadow-ui.js", "text/javascript; charset=utf-8"],
+  "/backlog-ui.js": ["backlog-ui.js", "text/javascript; charset=utf-8"],
 };
 const health = (result) => ({ status: result.status, observedAt: result.observedAt ?? null });
 let probeStarted = 0;
@@ -154,10 +156,12 @@ const server = createServer(async (req, res) => {
       return respond(res, 200, { ok: true });
     if (req.headers.host !== (preview?.url.host ?? address) || req.headers["sec-fetch-site"] === "cross-site")
       throw new RequestError(403, "此预览仅接受同源请求");
-    if (path === "/api/collector" && req.method === "POST" && preview) {
+    if (["/api/collector", "/api/collector/activity"].includes(path) && req.method === "POST" && preview) {
       const device = receiver.identify(req.headers.authorization);
       if (!device) throw new RequestError(401, "采集器未授权");
-      receiver.accept(device, await readBody(req));
+      const body = await readBody(req);
+      if (path.endsWith("/activity")) receiver.acceptActivity(device, body);
+      else receiver.accept(device, body);
       return respond(res, 200, { ok: true });
     }
     if (preview && !preview.allows(req.headers["tailscale-user-login"]))
@@ -170,13 +174,29 @@ const server = createServer(async (req, res) => {
     if (req.headers["x-xigua-farm"] !== "v1" || (req.method !== "GET" && req.headers.origin !== origin))
       throw new RequestError(403, "请求来源无效");
 
+    const actor = preview ? req.headers["tailscale-user-login"] : "local-operator";
+    if (path === "/api/backlog") {
+      if (req.method === "GET") return respond(res, 200, {
+        schemaVersion: 1, executionEnabled: false,
+        tasks: store.backlog.list({ includeArchived: url.searchParams.get("archived") === "1" }),
+      });
+      if (req.method === "POST") return respond(res, 201, store.backlog.create(await readBody(req), actor));
+    }
+    const backlogRoute = /^\/api\/backlog\/([^/]+)(?:\/([a-z]+))?$/.exec(path);
+    if (backlogRoute && taskIdPattern.test(backlogRoute[1])) {
+      const [, id, action] = backlogRoute;
+      if (!action && req.method === "GET") return respond(res, 200, store.backlog.get(id));
+      if (action && req.method === "POST")
+        return respond(res, 200, store.backlog.action(id, action, await readBody(req), actor));
+    }
     if (req.method === "GET" && path === "/api/dashboard") return respond(res, 200, await dashboard());
     if (req.method === "GET" && path === "/api/quota-shadow") {
       if (!shadowUrl) throw new RequestError(503, "影子策略服务尚未配置");
-      const { shadowWindows, devices, agentActivity } = receiver.dashboard();
+      const { shadowWindows, devices, userActivity, agentActivity } = receiver.dashboard();
+      const tasks = store.backlog.policyTasks();
       const result = await readJson(shadowUrl, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ dashboard: { windows: shadowWindows, devices }, agentActivity }),
+        body: JSON.stringify({ dashboard: { windows: shadowWindows, devices }, userActivity, agentActivity, tasks }),
       });
       return respond(res, 200, result);
     }

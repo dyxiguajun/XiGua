@@ -58,3 +58,15 @@ Glance 和 Windows 数据服务使用回环地址。默认端口写在实验配�
 从「数字能源」查看 Codex 多窗口约束、重置确认、设备及活动状态。Tailnet 授权入口通过同源 GET /api/quota-shadow 读结果。现有采集器继续从真实设备上报，用户活动和可信执行任务源缺失时分别显示未知与未配置。
 
 NAS 私有预览按发布目录管理已签入的代码。将策略仓库指定 Git 提交的 `quota-policy/` 和 XiGua 提交的 `live/`、`bridge.mjs` 放到新发布目录，沿用当前 `engine/`。以 NAS 现有管理员身份执行 `live/publish-quota-preview.sh <新发布目录名> <预期当前版本>`。脚本复用 `publish.lock`、现有 Compose 和缓存镜像，校验健康状态并在失败时回到前一发布。Python 策略仅监听 NAS 回环地址，复用 AI Farm 的浏览器认证。
+
+### 任务池业务接口
+
+AI Farm 的任务、授权与历史写在既有私有 `center.sqlite`。ai-crew-sync 继续协调工程交接和发布。任务池独立于 Radar 的待获取事项。
+
+- `GET /api/backlog` 返回 `schemaVersion`、`executionEnabled` 与 `tasks[]`。`?archived=1` 可包含归档项。
+- `POST /api/backlog` 接受任务规格。必填 `title`、`project`、`instructions`、`authorizationScope`、`acceptance`。可选 `requestId` 支持安全重试，`deviceId`、`poolId`、`dependsOn`、`modelTier`、`priority`、`tools`、`estimatedUsagePercent`、`maxCostUsd`、`notBefore`、`interruptible`、`recovery` 与 `durationSeconds`。
+- `GET /api/backlog/{id}` 同时返回状态历史。`POST /api/backlog/{id}/{action}` 带当前 `revision`。授权 action 为 `authorize`，需要 `confirm: true`。暂停、恢复、移交和验收的 action 分别为 `pause`、`resume`、`handoff`（带 `worker` 和可选 `note`）、`accept` 与 `reject`。恢复进入草稿，等待再次授权。`archive` 隐藏已关闭的事项。
+- `GET /api/quota-shadow` 返回同一任务 ID 的建议及原因代码。池诊断、用户活动、Agent 活动、设备采集和任务状态按各自的观测口径显示。
+- `POST /api/collector/activity` 需要该设备的现有采集凭据。发送版本 1、来源、粗粒度状态及时间。Mac 采集在本机判断 HID 输入并支持 ActivityWatch AFK 回退，Windows 可使用本机 ActivityWatch。过期样本保持未知。
+
+浏览器请求沿用 `X-XiGua-Farm: v1`、Tailnet 许可及同源要求。任务授权绑定完整规格与版本。

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { createBacklog } from "./backlog.mjs";
 
 export class RequestError extends Error {
   constructor(status, message) {
@@ -47,6 +48,7 @@ export function openStore(directory) {
   const radarDecode = (row) => row ? { ...row, candidate: JSON.parse(row.candidate) } : null;
 
   return {
+    backlog: createBacklog(db, RequestError),
     radarQueue() { return radarQueue.all().map(radarDecode); },
     getRadar(id) { return radarDecode(radarGet.get(id)); },
     saveRadar(candidate, state) {

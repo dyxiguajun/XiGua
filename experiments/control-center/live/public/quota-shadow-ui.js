@@ -1,11 +1,13 @@
 const states = { available: "额度可用", allow: "建议派发", wait: "等待", reserve: "保留额度", reject: "拒绝派发" };
 const activity = { active: "活动中", idle: "空闲", unknown: "未知" };
 const connections = { online: "采集已连接", stale: "采样已过期", unknown: "等待采样" };
-const reasons = {
+export const reasons = {
   quota_available: "额度样本有效", quota_stale: "额度样本已过期", reset_unconfirmed: "等供应商确认重置",
   provider_limit: "已达到供应商限额", quota_incomplete: "额度或重置时间缺失", quota_floor: "剩余额度已达保留线",
   duplicate_task: "任务或指令重复", task_not_authorized: "任务缺少运行授权", task_already_claimed: "已有会话认领",
   task_not_pending: "任务不在待执行状态", task_snapshot_stale: "任务快照已过期", pool_identity_unknown: "额度池未确认",
+  dependencies_pending: "等待依赖任务验收", task_not_due: "尚未到最早执行时间",
+  pool_device_unverified: "目标设备尚未提供此额度池的全部窗口", worker_capability_unverified: "目标 Worker 的能力或池绑定尚未验证",
   budget_invalid: "预算配置无效", budget_limit: "超出预算或未设置预算", usage_estimate_missing: "缺少额度用量估计",
   quota_headroom: "预估消耗会触及保留额度", device_unavailable: "目标设备采集不可用", agent_busy: "Agent 活动中",
   user_active: "用户活动中", activity_unknown: "用户或 Agent 活动尚无法确认",

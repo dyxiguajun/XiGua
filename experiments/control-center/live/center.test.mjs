@@ -105,7 +105,7 @@ test("local sources, resource states, quota sampling and Progress import", { tim
     assert.equal((await fetch(base + "/api/quota-shadow")).status, 403);
     assert.equal((await api("/api/quota-shadow", { tasks: [{ authorized: true }] })).code, 404);
     assert.equal((await api("/api/quota-shadow")).body.mode, "shadow");
-    assert.deepEqual(shadowInput, { dashboard: { windows: [], devices: [] }, agentActivity: {} });
+    assert.deepEqual(shadowInput, { dashboard: { windows: [], devices: [] }, userActivity: {}, agentActivity: {}, tasks: [] });
     const first = (await api("/api/dashboard")).body;
     assert.equal(first.windows.length, 3);
     assert.equal(first.windows[0].history.length, 1);
