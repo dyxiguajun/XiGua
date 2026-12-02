@@ -40,6 +40,7 @@ test("local sources, resource states, quota sampling and Progress import", { tim
   listener.close();
   let gatewayRequests = 0;
   let capabilityRequests = 0;
+  let shadowInput;
   const candidate = { id: "llm-api/synthetic", name: "Fixture AI", provider: "Fixture", category: "llm-api",
     url: "https://example.test/plan", source: { id: "fixture", url: "https://example.test/terms" }, card_required: false,
     limits: "Synthetic limits", observedAt: "2026-12-02T10:00:00Z", freshness: "fresh", contentHash: "fixture" };
@@ -47,6 +48,13 @@ test("local sources, resource states, quota sampling and Progress import", { tim
     res.setHeader("Content-Type", "application/json");
     if (req.url === "/api/codex/usage" && req.headers["x-progress-client"] === "usage-v1") {
       res.end(JSON.stringify({ ...quota, observedAt: new Date().toISOString() }));
+    } else if (req.url === "/evaluate" && req.method === "POST") {
+      const parts = [];
+      req.on("data", (part) => parts.push(part));
+      req.on("end", () => {
+        shadowInput = JSON.parse(Buffer.concat(parts).toString("utf8"));
+        res.end(JSON.stringify({ schemaVersion: 1, mode: "shadow", taskSource: "unconfigured" }));
+      });
     } else if (req.url === "/resources.json") {
       res.end(JSON.stringify({ version: 1, resources: [candidate, candidate] }));
     } else if (req.url === "/v1/chat/completions" && req.headers.authorization === "Bearer synthetic") {
@@ -74,7 +82,7 @@ test("local sources, resource states, quota sampling and Progress import", { tim
   const child = spawn(process.execPath, [fileURLToPath(new URL("./server.mjs", import.meta.url))], {
     env: { ...process.env, FARM_CENTER_DATA: directory, FARM_CENTER_PORT: String(port), PROGRESS_PORT: fixturePort,
       FARM_CODEX_DISABLED: "1", FARM_PASEO_CLI: "", FARM_GATEWAY_PORT: fixturePort, FARM_GATEWAY_TOKEN: "synthetic",
-      FARM_VIKUNJA_PORT: fixturePort, FARM_VIKUNJA_TOKEN: "synthetic", FARM_RADAR_URL: "http://127.0.0.1:" + fixturePort + "/resources.json" },
+      FARM_VIKUNJA_PORT: fixturePort, FARM_VIKUNJA_TOKEN: "synthetic", FARM_QUOTA_SHADOW_PORT: fixturePort, FARM_RADAR_URL: "http://127.0.0.1:" + fixturePort + "/resources.json" },
     windowsHide: true, stdio: "ignore",
   });
   const base = "http://127.0.0.1:" + port;
@@ -94,6 +102,10 @@ test("local sources, resource states, quota sampling and Progress import", { tim
     }
     const rejected = await fetch(base + "/api/dashboard");
     assert.equal(rejected.status, 403);
+    assert.equal((await fetch(base + "/api/quota-shadow")).status, 403);
+    assert.equal((await api("/api/quota-shadow", { tasks: [{ authorized: true }] })).code, 404);
+    assert.equal((await api("/api/quota-shadow")).body.mode, "shadow");
+    assert.deepEqual(shadowInput, { dashboard: { windows: [], devices: [] }, agentActivity: {} });
     const first = (await api("/api/dashboard")).body;
     assert.equal(first.windows.length, 3);
     assert.equal(first.windows[0].history.length, 1);
@@ -189,6 +201,8 @@ test("collector authorization, deduplication and measurement freshness", async (
     assert.equal(writes, 2);
     const dashboard = receiver.dashboard();
     assert.equal(dashboard.windows.length, 1);
+    assert.equal(dashboard.shadowWindows.length, 2);
+    assert.equal(dashboard.agentActivity.mac.state, "active");
     assert.equal(dashboard.sessions.length, 2);
     assert.ok(!JSON.stringify(dashboard).includes("synthetic-account"));
     assert.ok(!JSON.stringify(dashboard).includes("synthetic-session"));

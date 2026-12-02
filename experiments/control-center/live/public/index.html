@@ -58,6 +58,13 @@
     </section>
     <section id="energy" class="view" aria-labelledby="energy-title" hidden>
       <div class="intro"><div><p class="eyebrow">资源管理</p><h1 id="energy-title">数字能源</h1><p>从 Resource Radar 找候选，登记已取得的资源，并核验可用性。</p></div></div>
+      <section class="panel section" aria-labelledby="quota-shadow-title">
+        <div class="section-title"><h2 id="quota-shadow-title">额度影子调度</h2><span class="state">仅建议</span></div>
+        <p id="quota-shadow-status" class="meta" role="status">正在读取配额与活动状态…</p>
+        <div id="quota-shadow-devices" class="toolbar"></div>
+        <div id="quota-shadow-pools" class="quota-grid"></div>
+        <div id="quota-shadow-tasks"></div>
+      </section>
       <section class="panel section" aria-labelledby="radar-title">
         <div class="section-title"><h2 id="radar-title">Resource Radar</h2><button type="button" id="radar-refresh">刷新目录</button></div>
         <p id="radar-status" class="meta" role="status">打开后读取候选目录。</p>

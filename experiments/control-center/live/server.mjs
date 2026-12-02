@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { createSources, gatewayModels, gatewayTextCheck, portValue } from "./sources.mjs";
+import { createSources, gatewayModels, gatewayTextCheck, portValue, readJson } from "./sources.mjs";
 import { openStore, RequestError } from "./store.mjs";
 import { createTimeline } from "./timeline.mjs";
 import { createRadar } from "./radar.mjs";
@@ -11,6 +11,8 @@ import { createReceiver, previewPolicy, startPublisher } from "./collector.mjs";
 const env = process.env;
 const port = portValue(env.FARM_CENTER_PORT, 18774);
 const address = "127.0.0.1:" + port;
+const shadowUrl = env.FARM_QUOTA_SHADOW_PORT
+  ? "http://127.0.0.1:" + portValue(env.FARM_QUOTA_SHADOW_PORT) + "/evaluate" : null;
 const preview = previewPolicy(env);
 const origin = preview?.url.origin ?? "http://" + address;
 const directory = env.FARM_CENTER_DATA ?? join(env.LOCALAPPDATA ?? join(homedir(), ".local", "share"), "XiGua", "ai-farm-center");
@@ -24,6 +26,7 @@ const assets = {
   "/": ["index.html", "text/html; charset=utf-8"], "/farm.css": ["farm.css", "text/css; charset=utf-8"],
   "/farm.js": ["farm.js", "text/javascript; charset=utf-8"],
   "/radar-ui.js": ["radar-ui.js", "text/javascript; charset=utf-8"],
+  "/quota-shadow-ui.js": ["quota-shadow-ui.js", "text/javascript; charset=utf-8"],
 };
 const health = (result) => ({ status: result.status, observedAt: result.observedAt ?? null });
 let probeStarted = 0;
@@ -168,6 +171,15 @@ const server = createServer(async (req, res) => {
       throw new RequestError(403, "请求来源无效");
 
     if (req.method === "GET" && path === "/api/dashboard") return respond(res, 200, await dashboard());
+    if (req.method === "GET" && path === "/api/quota-shadow") {
+      if (!shadowUrl) throw new RequestError(503, "影子策略服务尚未配置");
+      const { shadowWindows, devices, agentActivity } = receiver.dashboard();
+      const result = await readJson(shadowUrl, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dashboard: { windows: shadowWindows, devices }, agentActivity }),
+      });
+      return respond(res, 200, result);
+    }
     if (req.method === "GET" && path === "/api/radar") return respond(res, 200, await radar.view());
     if (req.method === "POST" && path === "/api/radar/queue") return respond(res, 200, await radar.save(await readBody(req)));
     if (req.method === "GET" && path === "/api/catalog") {

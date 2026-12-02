@@ -65,6 +65,8 @@ export async function createReceiver(keyDirectory, store, now = Date.now) {
           return [{
             id, group: text(entry.group) || "Codex", used: entry.used,
             minutes: Number.isFinite(entry.minutes) && entry.minutes > 0 ? entry.minutes : null, resetsAt: iso(entry.resetsAt),
+            ...(entry.limitReached === true ? { limitReached: true } : {}),
+            ...(entry.fractionReported === false ? { fractionReported: false } : {}),
           }];
         });
         if (!windows.length) continue;
@@ -95,6 +97,8 @@ export async function createReceiver(keyDirectory, store, now = Date.now) {
       const current = now();
       const accounts = new Map();
       const statuses = {};
+      const agentActivity = {};
+      const shadowWindows = [];
       const sessions = [];
       const cards = [];
       for (const device of tokens.keys()) {
@@ -108,9 +112,15 @@ export async function createReceiver(keyDirectory, store, now = Date.now) {
         if (!snapshot) continue;
         const sessionsStale = !snapshot.sessionAt || current - Date.parse(snapshot.sessionAt) >= collectorExpiryMs;
         sessions.push(...snapshot.sessions.map((item) => sessionsStale ? { ...item, status: "unknown" } : item));
+        // A reported running session is positive evidence. Recent-history coverage
+        // does not establish that the device has no active agent.
+        if (!sessionsStale && snapshot.sessions.some(({ status }) => status === "active" || status === "running"))
+          agentActivity[device] = { state: "active", observedAt: snapshot.sessionAt };
         for (const report of snapshot.data) {
           const quotaStale = current - Date.parse(report.measurement) >= collectorExpiryMs;
           for (const window of report.windows) {
+            shadowWindows.push({ ...window, id: report.key.slice(0, 14) + ":" + window.id, device,
+              measurement: report.measurement, stale: quotaStale });
             const slot = JSON.stringify([report.key, window.id]);
             const existing = accounts.get(slot);
             if (!existing || (existing.stale && !quotaStale) || (existing.stale === quotaStale && report.measurement > existing.measurement))
@@ -122,7 +132,7 @@ export async function createReceiver(keyDirectory, store, now = Date.now) {
         ...window, id: key.slice(0, 14) + ":" + window.id, device: devices[device], measurement, stale: Boolean(stale),
         history: store.quotaHistory(key, window.id),
       }));
-      return { statuses, sessions, windows, devices: cards };
+      return { statuses, sessions, windows, devices: cards, agentActivity, shadowWindows };
     },
   };
 }

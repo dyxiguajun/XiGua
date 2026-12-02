@@ -52,3 +52,9 @@ Glance 和 Windows 数据服务使用回环地址。默认端口写在实验配�
 数字能源的授权确认、启用和停用只管理本机登记状态。密钥留在已配置的网关和进程环境。查询供应商目录时，后端下载 Models.dev 的公开目录，只在本机按供应商匹配。手动检查本机网关只请求 `GET /v1/models`，每分钟最多一次。目录声明、网关报告、模型身份和实测能力分别解释。首版未连接自动路由或生成探针。
 
     node --test experiments/control-center/live/center.test.mjs
+
+### 额度影子调度
+
+从「数字能源」查看 Codex 多窗口约束、重置确认、设备及活动状态。Tailnet 授权入口通过同源 GET /api/quota-shadow 读结果。现有采集器继续从真实设备上报，用户活动和可信执行任务源缺失时分别显示未知与未配置。
+
+NAS 私有预览按发布目录管理已签入的代码。将策略仓库指定 Git 提交的 `quota-policy/` 和 XiGua 提交的 `live/`、`bridge.mjs` 放到新发布目录，沿用当前 `engine/`。以 NAS 现有管理员身份执行 `live/publish-quota-preview.sh <新发布目录名> <预期当前版本>`。脚本复用 `publish.lock`、现有 Compose 和缓存镜像，校验健康状态并在失败时回到前一发布。Python 策略仅监听 NAS 回环地址，复用 AI Farm 的浏览器认证。
