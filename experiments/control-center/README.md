@@ -70,3 +70,11 @@ AI Farm 的任务、授权与历史写在既有私有 `center.sqlite`。ai-crew-
 - `POST /api/collector/activity` 需要该设备的现有采集凭据。发送版本 1、来源、粗粒度状态及时间。Mac 采集在本机判断 HID 输入并支持 ActivityWatch AFK 回退，Windows 可使用本机 ActivityWatch。过期样本保持未知。
 
 浏览器请求沿用 `X-XiGua-Farm: v1`、Tailnet 许可及同源要求。任务授权绑定完整规格与版本。
+
+### 受控 macOS Worker
+
+自动派发默认为关闭。安装独立设备密钥后，操作者可在已授权任务上明确启动，`POST /api/backlog/{id}/start` 带当前 `revision`、`confirm: true`。对于新鲜且明确为活动中的用户状态，可在该次手动请求里显式勾选 `allowWhileActive`。未知或过期的活动、额度、Worker 和依赖仍阻止领取。启动请求十分钟后失效。
+
+`pilot-worker.mjs` 是显式指定任务的一次性适配器，执行由原生 Codex CLI 的结构化事件和会话恢复提供。它只接受本机配置中批准的任务 ID、指令摘要、独立仓库和固定绑定的订阅池。浏览器不能指定目录路径或写入设备配置。专用凭据只用于注册状态、领取、续约及提交。启动后在隔离 Worktree 中运行，进程退出现有会话 ID 与结果在设备本地保留。NAS 保存执行检查点、历史和确定性验收结果。断线停止进程，有效租约失效后任务进入中断。原会话恢复需要原 Worker、本机记录、重新授权和新的可用策略判断。
+
+这个私有试点的确定性验收只接受固定的 `RESULT.md` 内容和未变更的 Git 基线。其他项目和 Windows Worker 继续等待验证。

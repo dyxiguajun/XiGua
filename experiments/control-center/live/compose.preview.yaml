@@ -13,6 +13,7 @@ services:
       FARM_QUOTA_SHADOW_PORT: "19890"
       FARM_CODEX_DISABLED: "1"
       FARM_COLLECTOR_KEY_DIR: /keys
+      FARM_WORKER_KEY_DIR: /keys
       FARM_PROGRESS_ENGINE: /engine/progress-lifecycle.mjs
       NODE_OPTIONS: --max-old-space-size=96
     volumes:

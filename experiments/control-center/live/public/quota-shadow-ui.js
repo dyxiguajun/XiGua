@@ -12,6 +12,7 @@ export const reasons = {
   quota_headroom: "预估消耗会触及保留额度", device_unavailable: "目标设备采集不可用", agent_busy: "Agent 活动中",
   user_active: "用户活动中", activity_unknown: "用户或 Agent 活动尚无法确认",
   outside_dispatch_window: "未到派发时间窗", outside_burn_window: "未到临期 Backlog 时间窗",
+  manual_active_authorized: "当前有人使用设备，已手动授权在隔离 Worktree 运行",
   quota_and_activity_ready: "额度、活动与时间窗允许", task_instructions_missing: "缺少任务指令",
   shadow_capacity_reserved: "同一设备或额度池已有影子建议",
 };

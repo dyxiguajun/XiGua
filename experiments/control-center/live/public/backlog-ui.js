@@ -12,7 +12,7 @@ export function backlogUI({ get, el, request, dateTime }) {
   let pending;
   let requestId = crypto.randomUUID();
 
-  function card(task, suggestion) {
+  function card(task, suggestion, executionEnabled) {
     const item = el("article", null, "quota-card");
     const heading = el("div", null, "section-title");
     heading.append(el("h3", task.spec.title), el("span", states[task.state] ?? task.state, "state"));
@@ -59,6 +59,20 @@ export function backlogUI({ get, el, request, dateTime }) {
       actions.append(label);
       add("授权此任务", "authorize", () => ({ confirm: confirm.checked }));
     }
+    if (executionEnabled && task.state === "ready" && !task.startRequestedAt) {
+      const label = el("label", "确认启动具体任务");
+      const confirm = el("input");
+      confirm.type = "checkbox";
+      label.prepend(confirm);
+      const activeLabel = el("label", "有人使用设备时也允许此任务运行");
+      const allowWhileActive = el("input");
+      allowWhileActive.type = "checkbox";
+      activeLabel.prepend(allowWhileActive);
+      actions.append(label, activeLabel);
+      add("启动此任务", "start", () => ({ confirm: confirm.checked, allowWhileActive: allowWhileActive.checked }));
+    } else if (task.state === "ready" && task.startRequestedAt) {
+      item.append(el("p", "启动请求已登记，等待额度、活动与 Worker 校验。", "details"));
+    }
     if (["draft", "ready", "running", "interrupted"].includes(task.state)) add("暂停", "pause", () => ({}));
     if (["paused", "interrupted"].includes(task.state)) add("恢复为草稿", "resume", () => ({}));
     if (["paused", "interrupted", "ready"].includes(task.state)) {
@@ -88,7 +102,7 @@ export function backlogUI({ get, el, request, dateTime }) {
             pool.windows.map((window) => window.minutes ? window.minutes / 60 + "h" : "期限未知").join(" / "), pool.id)));
         select.value = [...select.options].some((item) => item.value === selected) ? selected : "";
         const suggestions = new Map((shadow?.recommendations ?? []).map((item) => [item.id, item]));
-        get("backlog-items").replaceChildren(...(data.tasks.length ? data.tasks.map((task) => card(task, suggestions.get(task.id))) :
+        get("backlog-items").replaceChildren(...(data.tasks.length ? data.tasks.map((task) => card(task, suggestions.get(task.id), data.executionEnabled)) :
           [el("p", "暂无任务。", "empty")]));
       }).catch((error) => message(error.message)).finally(() => { pending = undefined; });
     return pending;

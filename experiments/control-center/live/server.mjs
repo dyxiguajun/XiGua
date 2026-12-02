@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { createSources, gatewayModels, gatewayTextCheck, portValue, readJson } from "./sources.mjs";
 import { openStore, RequestError } from "./store.mjs";
 import { taskIdPattern } from "./backlog.mjs";
+import { createWorkerApi, matchesWorker } from "./worker-api.mjs";
 import { createTimeline } from "./timeline.mjs";
 import { createRadar } from "./radar.mjs";
 import { createReceiver, previewPolicy, startPublisher } from "./collector.mjs";
@@ -23,6 +24,23 @@ const radar = createRadar(env, store);
 if (env.FARM_COLLECTOR_KEY_DIR && !preview) throw new Error("Collector receiver requires a private HTTPS preview");
 const receiver = await createReceiver(env.FARM_COLLECTOR_KEY_DIR, store);
 const timeline = await createTimeline(env.FARM_PROGRESS_ENGINE, store);
+const workers = await createWorkerApi(env.FARM_WORKER_KEY_DIR, store, evaluateShadow);
+
+async function evaluateShadow() {
+  if (!shadowUrl) throw new RequestError(503, "影子策略服务尚未配置");
+  const { shadowWindows, devices, userActivity, agentActivity } = receiver.dashboard();
+  const binding = workers.status();
+  if (binding && (binding.state === "active" || !agentActivity[binding.deviceId]))
+    agentActivity[binding.deviceId] = binding;
+  const tasks = store.backlog.policyTasks().map((task) => ({
+    ...task, requireWorker: workers.enabled,
+    workerVerified: matchesWorker(task, binding),
+  }));
+  return readJson(shadowUrl, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ dashboard: { windows: shadowWindows, devices }, userActivity, agentActivity, tasks }),
+  });
+}
 const assets = {
   "/": ["index.html", "text/html; charset=utf-8"], "/farm.css": ["farm.css", "text/css; charset=utf-8"],
   "/farm.js": ["farm.js", "text/javascript; charset=utf-8"],
@@ -164,6 +182,10 @@ const server = createServer(async (req, res) => {
       else receiver.accept(device, body);
       return respond(res, 200, { ok: true });
     }
+    if (path.startsWith("/api/worker/") && req.method === "POST" && preview) {
+      workers.authorize(req.headers.authorization);
+      return respond(res, 200, await workers.handle(path.slice("/api/worker/".length), await readBody(req)));
+    }
     if (preview && !preview.allows(req.headers["tailscale-user-login"]))
       throw new RequestError(403, "此预览仅向获准的 Tailnet 账号开放");
     if (req.method === "GET" && Object.hasOwn(assets, path)) {
@@ -177,7 +199,7 @@ const server = createServer(async (req, res) => {
     const actor = preview ? req.headers["tailscale-user-login"] : "local-operator";
     if (path === "/api/backlog") {
       if (req.method === "GET") return respond(res, 200, {
-        schemaVersion: 1, executionEnabled: false,
+        schemaVersion: 1, executionEnabled: workers.enabled, automaticExecutionEnabled: false,
         tasks: store.backlog.list({ includeArchived: url.searchParams.get("archived") === "1" }),
       });
       if (req.method === "POST") return respond(res, 201, store.backlog.create(await readBody(req), actor));
@@ -186,20 +208,13 @@ const server = createServer(async (req, res) => {
     if (backlogRoute && taskIdPattern.test(backlogRoute[1])) {
       const [, id, action] = backlogRoute;
       if (!action && req.method === "GET") return respond(res, 200, store.backlog.get(id));
-      if (action && req.method === "POST")
+      if (action && req.method === "POST") {
+        if (action === "start" && !workers.enabled) throw new RequestError(409, "受控 Worker 尚未接入");
         return respond(res, 200, store.backlog.action(id, action, await readBody(req), actor));
+      }
     }
     if (req.method === "GET" && path === "/api/dashboard") return respond(res, 200, await dashboard());
-    if (req.method === "GET" && path === "/api/quota-shadow") {
-      if (!shadowUrl) throw new RequestError(503, "影子策略服务尚未配置");
-      const { shadowWindows, devices, userActivity, agentActivity } = receiver.dashboard();
-      const tasks = store.backlog.policyTasks();
-      const result = await readJson(shadowUrl, {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ dashboard: { windows: shadowWindows, devices }, userActivity, agentActivity, tasks }),
-      });
-      return respond(res, 200, result);
-    }
+    if (req.method === "GET" && path === "/api/quota-shadow") return respond(res, 200, await evaluateShadow());
     if (req.method === "GET" && path === "/api/radar") return respond(res, 200, await radar.view());
     if (req.method === "POST" && path === "/api/radar/queue") return respond(res, 200, await radar.save(await readBody(req)));
     if (req.method === "GET" && path === "/api/catalog") {

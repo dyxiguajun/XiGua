@@ -42,3 +42,41 @@ test("ActivityWatch projection exposes a coarse, fresh AFK state", () => {
   assert.equal(result.privateWindow, undefined);
   assert.equal(fromActivityWatch({ ...event, duration: 730 }, now), null);
 });
+
+test("pilot execution fence, checkpoints, operator interruption and same-session recovery", () => {
+  const db = new DatabaseSync(":memory:");
+  try {
+    let now = Date.parse("2026-12-02T11:50:00Z");
+    const b = createBacklog(db, RequestError, () => now);
+    const mac = { id: "mac-pilot" };
+    const stranger = { id: "other-pilot" };
+    const sessionId = "824d4668-2eb3-41f0-a309-8aae2baa9524";
+    const draft = b.create({ ...spec, recovery: "same-session", deviceId: "mac", poolId: "0123456789abcd" }, "owner");
+    const ready = b.action(draft.id, "authorize", { revision: draft.revision, confirm: true }, "owner");
+    assert.throws(() => b.claim(draft.id, ready.revision, "r1", mac), { status: 409 });
+    const started = b.action(draft.id, "start", { revision: ready.revision, confirm: true, allowWhileActive: true }, "owner");
+    const grant = b.claim(draft.id, started.revision, "r1", mac);
+    assert.equal(b.existingGrant(draft.id, "r1", mac).lease.id, grant.lease.id);
+    assert.equal(b.existingGrant(draft.id, "r1", stranger), null);
+    assert.throws(() => b.claim(draft.id, started.revision, "race", stranger), { status: 409 });
+    assert.throws(() => b.workerCheckpoint(draft.id, grant.lease.id, stranger, { sessionId }), { status: 409 });
+    assert.equal(b.workerCheckpoint(draft.id, grant.lease.id, mac, { sessionId }).stop, false);
+    const running = b.get(draft.id);
+    assert.equal(running.lease.id, undefined);
+    b.action(draft.id, "pause", { revision: running.revision }, "owner");
+    assert.equal(b.workerCheckpoint(draft.id, grant.lease.id, mac, {}).stop, true);
+    const interrupted = b.workerFinish(draft.id, grant.lease.id, mac, { outcome: "interrupted", reason: "operator_stop", sessionId });
+    assert.equal(interrupted.state, "paused");
+    assert.equal(b.workerFinish(draft.id, grant.lease.id, mac, { outcome: "interrupted" }).revision, interrupted.revision);
+    const reset = b.action(draft.id, "resume", { revision: interrupted.revision }, "owner");
+    const authorized = b.action(draft.id, "authorize", { revision: reset.revision, confirm: true }, "owner");
+    const requested = b.action(draft.id, "start", { revision: authorized.revision, confirm: true }, "owner");
+    assert.throws(() => b.claim(draft.id, requested.revision, "r2", stranger), { status: 409 });
+    const resumed = b.claim(draft.id, requested.revision, "r2", mac);
+    assert.equal(resumed.resumeSession, sessionId);
+    assert.notEqual(resumed.lease.id, grant.lease.id);
+    now += 46_000;
+    assert.equal(b.get(draft.id).state, "interrupted");
+    assert.throws(() => b.workerFinish(draft.id, resumed.lease.id, mac, { outcome: "finished" }), { status: 409 });
+  } finally { db.close(); }
+});
