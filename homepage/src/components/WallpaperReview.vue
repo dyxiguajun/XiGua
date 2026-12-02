@@ -48,7 +48,7 @@
 
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from "vue";
-import { wallpaperCandidates, wallpaperDigest, wallpaperRequest } from "@/wallpapers.js";
+import { decodeWallpaper, wallpaperCandidates, wallpaperDigest } from "@/wallpapers.js";
 
 const allowSensitive = defineModel({ type: Boolean, required: true });
 const emit = defineEmits(["review-change"]);
@@ -59,7 +59,6 @@ const pool = ref("coast");
 const candidate = ref(null);
 const reviews = ref([]);
 const session = new AbortController();
-const maxBytes = 6 * 1024 * 1024;
 const endpoint = "./api/wallpapers/review";
 let previousId = null;
 
@@ -102,23 +101,20 @@ async function loadCandidate() {
   const layout = matchMedia("(orientation: portrait)").matches ? "pe" : "pc";
   const signal = AbortSignal.any([session.signal, AbortSignal.timeout(8000)]);
   try {
-    const options = await wallpaperCandidates(pool.value, layout, "light", previousId, signal);
+    const options = await wallpaperCandidates(pool.value, layout, previousId, signal);
     for (const option of options) {
-      const response = await wallpaperRequest(option.url, signal);
-      if (!response.ok || !/^image\/(?:webp|jpeg|png|avif)(?:;|$)/i.test(response.headers.get("content-type") ?? "")
-          || Number(response.headers.get("content-length")) > maxBytes) {
-        await response.body?.cancel();
-        continue;
-      }
-      const blob = await response.blob();
-      if (!blob.size || blob.size > maxBytes) continue;
+      const decoded = await decodeWallpaper(option, signal).catch(() => undefined);
+      if (!decoded) continue;
+      const { bitmap, blob } = decoded;
+      const nativeLayout = bitmap.height > bitmap.width ? "pe" : "pc";
+      bitmap.close();
       const id = await wallpaperDigest(blob);
       if (signal.aborted) return;
       previousId = option.id;
-      candidate.value = { ...option, id, layout: option.nativeLayout === false ? (layout === "pc" ? "pe" : "pc") : layout, preview: URL.createObjectURL(blob) };
+      candidate.value = { ...option, id, layout: nativeLayout, preview: URL.createObjectURL(blob) };
       return;
     }
-    message.value = "没有可预览的候选。";
+    message.value = "没有找到达到 1080p 清晰度要求的候选。";
   } catch {
     if (!session.signal.aborted) message.value = "候选图片暂时无法读取。";
   } finally {

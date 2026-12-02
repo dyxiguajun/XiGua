@@ -6,6 +6,8 @@
       :data-source="visiblePhoto.pool"
       :data-wallpaper-id="visiblePhoto.id"
       :style="{ objectPosition: visiblePhoto.position }"
+      :class="{ 'bg-loaded': loadedPhotoUrl === visiblePhoto.url }"
+      @load="loadedPhotoUrl = $event.currentTarget.getAttribute('src')"
       class="bg"
       alt=""
       fetchpriority="high"
@@ -17,9 +19,9 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import { useMediaQuery } from "@vueuse/core";
-import coast from "../../../static/assets/home-oregon-coast.webp";
-import sunset from "../../../static/assets/home-oregon-sunset.jpg";
-import { publicWallpaperSources, wallpaperCandidates, wallpaperDigest, wallpaperRequest } from "@/wallpapers.js";
+import day from "../../../static/assets/whale-day.webp";
+import night from "../../../static/assets/whale-night.webp";
+import { decodeWallpaper, wallpaperCandidates, wallpaperDigest } from "@/wallpapers.js";
 
 const props = defineProps({
   mode: { type: String, required: true },
@@ -31,18 +33,19 @@ const emit = defineEmits(["wallpaper-change"]);
 const portrait = useMediaQuery("(orientation: portrait)");
 const layout = computed(() => portrait.value ? "pe" : "pc");
 const fallbackWallpapers = [
-  { id: "local-oregon-coast", pool: "local", url: coast, title: "俄勒冈海岸", position: "center 64%" },
-  { id: "local-oregon-sunset", pool: "local", url: sunset, title: "坎农海滩日落",
-    source: "https://commons.wikimedia.org/wiki/File:Oregon_coast_sunset_(54085851406).jpg",
-    author: "Toshio Suzuki / USFWS", license: "Public Domain Mark",
-    licenseUrl: "https://creativecommons.org/publicdomain/mark/1.0/", position: "center 56%" },
-];
+  { id: "sea-gaze-light", theme: "light", url: day, title: "鲸鱼娘 · 望海 · 日景" },
+  { id: "sea-gaze-dark", theme: "dark", url: night, title: "鲸鱼娘 · 望海 · 夜景" },
+].map(photo => ({
+  ...photo, pool: "local", author: "stushansusu", position: "73% center",
+  source: "https://github.com/ShiroEirin/dsh-web-ui/tree/f8d8a6040435ece4be5ff103ea6c18e4467065c1/market/dist/assets/skins/whale-maid",
+  license: "CC BY-NC-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+}));
 const storageKey = "xigua-last-public-wallpaper";
-const maxBytes = 6 * 1024 * 1024;
 const sampleSize = 32;
 
-function nextFallback(lastId) {
-  return fallbackWallpapers.find(({ id }) => id !== lastId);
+function nextFallback(mode, lastId) {
+  const themed = fallbackWallpapers.find(({ theme }) => theme === mode) ?? fallbackWallpapers[0];
+  return themed.id !== lastId ? themed : fallbackWallpapers.find(({ id }) => id !== lastId);
 }
 
 function readLastPublicPhoto() {
@@ -54,8 +57,9 @@ function readLastPublicPhoto() {
 }
 
 const initialPhotoId = readLastPublicPhoto();
-const fallback = shallowRef(nextFallback(initialPhotoId));
+const fallback = shallowRef(nextFallback(props.mode, initialPhotoId));
 const currentPhoto = shallowRef(null);
+const loadedPhotoUrl = ref(null);
 const loading = ref(false);
 const visiblePhoto = computed(() =>
   currentPhoto.value && (!currentPhoto.value.sensitive || props.allowSensitive)
@@ -83,18 +87,11 @@ watch([visiblePhoto, loading], ([image, pending]) => {
 }, { immediate: true });
 
 async function fetchWallpaper(candidate, context, signal) {
-  const response = await wallpaperRequest(candidate.url, signal);
-  if (!response.ok || !/^image\/(?:webp|jpeg|png|avif)(?:;|$)/i.test(response.headers.get("content-type") ?? "")
-    || Number(response.headers.get("content-length")) > maxBytes) {
-    await response.body?.cancel();
-    return;
-  }
-  const id = candidate.id ?? response.url;
-  const blob = await response.blob();
-  if (!blob.size || blob.size > maxBytes || signal.aborted) return;
-  if (candidate.pool === "approved" && await wallpaperDigest(blob) !== id) return;
-  const bitmap = await createImageBitmap(blob);
+  const decoded = await decodeWallpaper(candidate, signal);
+  if (!decoded) return;
+  const { bitmap, blob } = decoded;
   try {
+    if (await wallpaperDigest(blob) !== candidate.id || signal.aborted) return;
     context.clearRect(0, 0, sampleSize, sampleSize);
     context.drawImage(bitmap, 0, 0, sampleSize, sampleSize);
     const { data } = context.getImageData(0, 0, sampleSize, sampleSize);
@@ -102,7 +99,7 @@ async function fetchWallpaper(candidate, context, signal) {
     for (let i = 0; i < data.length; i += 4) {
       if (data[i + 3] < 64 || Math.min(data[i], data[i + 1], data[i + 2]) >= 235) blank += 1;
     }
-    if (blank <= sampleSize * sampleSize * 0.70) return { ...candidate, id, blob };
+    if (blank <= sampleSize * sampleSize * 0.70) return { ...candidate, blob };
   } finally {
     bitmap.close();
   }
@@ -115,47 +112,38 @@ watch(
     const manual = !initial && refresh !== previous[2];
     const lastId = initial ? initialPhotoId : visiblePhoto.value.id;
     if (initial) rememberPhoto(visiblePhoto.value);
+    if (!initial && mode !== previous[0]) fallback.value = nextFallback(mode);
     if ((currentPhoto.value?.sensitive && !allowSensitive)
       || (currentPhoto.value?.pool === "approved" && !initial && revision !== previous[3])) {
       setRemotePhoto(null);
     }
 
-    const sources = publicWallpaperSources(lastId);
-    const sourceTimeout = 2_600;
     const controller = new AbortController();
     onCleanup(() => controller.abort());
-    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(sourceTimeout * sources.length)]);
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(2_600)]);
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = sampleSize;
     const context = canvas.getContext("2d", { willReadFrequently: true });
     loading.value = true;
 
     if (context) {
-      for (const source of sources) {
+      const candidates = await wallpaperCandidates("approved", orientation, lastId, signal, allowSensitive);
+      for (const candidate of candidates) {
         if (signal.aborted) break;
-        const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(sourceTimeout)]);
-        try {
-          const candidates = await wallpaperCandidates(source, orientation, mode, lastId, requestSignal, allowSensitive);
-          for (const candidate of candidates) {
-            if (requestSignal.aborted) break;
-            const image = await fetchWallpaper(candidate, context, requestSignal).catch(() => undefined);
-            if (!image || requestSignal.aborted || image.id === lastId) continue;
-            const { blob, ...metadata } = image;
-            const photo = { ...metadata, url: URL.createObjectURL(blob) };
-            setRemotePhoto(photo);
-            rememberPhoto(photo);
-            loading.value = false;
-            return;
-          }
-        } catch {
-          // A failed provider does not prevent the next provider or local fallback.
-        }
+        const image = await fetchWallpaper(candidate, context, signal).catch(() => undefined);
+        if (!image || signal.aborted) continue;
+        const { blob, ...metadata } = image;
+        const photo = { ...metadata, url: URL.createObjectURL(blob) };
+        setRemotePhoto(photo);
+        rememberPhoto(photo);
+        loading.value = false;
+        return;
       }
     }
 
     if (controller.signal.aborted) return;
     if (manual) {
-      fallback.value = nextFallback(lastId);
+      fallback.value = nextFallback(mode, lastId);
       setRemotePhoto(null);
     }
     rememberPhoto(visiblePhoto.value);
@@ -184,6 +172,21 @@ onBeforeUnmount(() => {
   height: 100%;
   object-fit: cover;
   object-position: center;
+  opacity: 0;
+}
+
+.bg-loaded {
+  opacity: 1;
+  animation: wallpaper-appear 450ms ease-out both;
+}
+
+@keyframes wallpaper-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-loaded { animation: none; }
 }
 
 .scrim {

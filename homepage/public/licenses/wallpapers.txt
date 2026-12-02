@@ -1,7 +1,7 @@
 XiGua 首页壁纸 / Homepage wallpapers
 
 鲸鱼娘 · 望海 · 日景与夜景
-背景插画：stushansusu。非商业网站展示，图片随屏幕裁切并根据主题加遮罩。
+背景插画：stushansusu。随站提供原版 2560 × 1414 WebP。图片在浏览器中随屏幕裁切并根据主题加遮罩。
 作品与逐件授权：https://github.com/ShiroEirin/dsh-web-ui/tree/f8d8a6040435ece4be5ff103ea6c18e4467065c1/market/dist/assets/skins/whale-maid
 许可：CC BY-NC-SA 4.0 https://creativecommons.org/licenses/by-nc-sa/4.0/
 
@@ -9,7 +9,7 @@ XiGua 首页壁纸 / Homepage wallpapers
 首页设置会按当次选中的作品标注作者、许可和原文件页面。图片随屏幕裁切并根据主题加遮罩。
 图库：https://commons.wikimedia.org/wiki/Category:Seascapes_of_Oregon
 
-坎农海滩日落 · 本地备用
+坎农海滩日落 · 历史图片资源
 摄影：Toshio Suzuki / U.S. Fish and Wildlife Service。
 原图：https://commons.wikimedia.org/wiki/File:Oregon_coast_sunset_(54085851406).jpg
 许可：Public Domain Mark 1.0 https://creativecommons.org/publicdomain/mark/1.0/

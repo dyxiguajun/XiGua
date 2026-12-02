@@ -13,7 +13,7 @@ nameplate = "XiGua"
 status = "俄勒冈州立大学 · 计算机科学"
 bio = "这里收录我做的工具，也记录开发时碰到的问题和学到的东西。"
 location = "Oregon, USA"
-backdrop = "assets/home-oregon-coast.webp"
+backdrop = "assets/whale-day.webp"
 
 [[links]]
 label = "B 站字幕提取器"
