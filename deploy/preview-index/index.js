@@ -1,4 +1,5 @@
 const entries = [
+  ["experience", "主页产品体验", "高清插画馆藏、居中搜索与引擎管理"],
   ["homepage", "个人主页", "首页搜索、滚动与界面"],
   ["ai-farm", "AI Farm 私有工作台", "等待真实 Windows 数据的授权预览。"],
   ["progress", "Progress 开发版", "等待独立的 Progress 功能预览。"],

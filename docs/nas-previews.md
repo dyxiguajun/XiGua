@@ -9,6 +9,7 @@
 | 文件 | 更新者 |
 | --- | --- |
 | `homepage.json`、`ui-lab.json` | 首页与公共 UI 负责人 |
+| `experience.json` | Astra 主页产品体验预览负责人 |
 | `ai-farm.json` | AI Farm 工作台负责人 |
 | `progress.json`、`mac-data.json` | Progress / macOS 采集负责人 |
 
