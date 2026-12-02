@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>XiGua 预览中心</title>
+  <link rel="stylesheet" href="/assets/ui.css">
+  <link rel="stylesheet" href="/dev/index.css">
+  <script type="module" src="/dev/index.js"></script>
+</head>
+<body>
+  <main>
+    <header class="intro xigua-enter">
+      <p class="identity">XiGua</p>
+      <h1>预览中心</h1>
+      <p>在 Tailnet 内打开各项目的独立开发版。提交与时间对应实际部署。</p>
+    </header>
+    <section aria-label="开发预览" class="previews" id="previews" aria-busy="true">
+      <p role="status">正在读取预览记录…</p>
+    </section>
+  </main>
+  <template id="preview-card">
+    <article class="preview">
+      <div class="heading"><h2></h2><span class="state"></span></div>
+      <p class="description"></p>
+      <p class="metadata"><code></code><time></time></p>
+      <a class="open xigua-control" hidden>打开预览 <span aria-hidden="true">↗</span></a>
+    </article>
+  </template>
+</body>
+</html>
