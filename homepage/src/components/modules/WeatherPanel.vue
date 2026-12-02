@@ -1,13 +1,16 @@
 <template>
   <ModuleCard title="城市天气" heading-id="city-weather-title" :icon="CloudSun">
-    <template v-if="weather">
-      <div class="weather-summary">
-        <span>{{ weather.label || city.label }} · {{ condition.label }}</span>
-        <strong><Icon size="16" aria-hidden="true"><component :is="condition.icon" /></Icon> {{ Math.round(weather.temperature_2m) }}°C</strong>
+    <div class="weather-content" :aria-busy="!weather && !failed">
+      <div v-if="weather" class="xigua-update">
+        <div class="weather-summary">
+          <span>{{ weather.label || city.label }} · {{ condition.label }}</span>
+          <strong><Icon size="16" aria-hidden="true"><component :is="condition.icon" /></Icon> {{ Math.round(weather.temperature_2m) }}°C</strong>
+        </div>
+        <a class="weather-credit" href="https://open-meteo.com/">数据来源 Open-Meteo</a>
       </div>
-      <a class="weather-credit" href="https://open-meteo.com/">数据来源 Open-Meteo</a>
-    </template>
-    <p v-else class="weather-credit" role="status">{{ failed ? city.label + "天气暂不可用" : "正在读取" + city.label + "天气" }}</p>
+      <p v-else-if="failed" class="weather-credit xigua-update" role="status">{{ city.label }}天气暂不可用</p>
+      <p v-else class="weather-credit" role="status">正在读取{{ city.label }}天气</p>
+    </div>
   </ModuleCard>
 </template>
 
@@ -75,6 +78,7 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.weather-content { min-height: 2.5rem; }
 .weather-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.35rem 0.65rem; }
 strong { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 1.05rem; }
 .weather-credit { color: var(--ink-soft); font-size: 0.8rem; }

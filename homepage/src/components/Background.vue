@@ -1,13 +1,21 @@
 <template>
   <div class="cover" aria-hidden="true">
     <img
+      v-if="underlay"
+      :src="underlay.url"
+      :style="{ objectPosition: underlay.position }"
+      class="bg bg-underlay"
+      alt=""
+    />
+    <img
       :key="visiblePhoto.url"
       :src="visiblePhoto.url"
       :data-source="visiblePhoto.pool"
       :data-wallpaper-id="visiblePhoto.id"
       :style="{ objectPosition: visiblePhoto.position }"
       :class="{ 'bg-loaded': loadedPhotoUrl === visiblePhoto.url }"
-      @load="loadedPhotoUrl = $event.currentTarget.getAttribute('src')"
+      @load="photoLoaded"
+      @animationend="finishAppearance"
       class="bg"
       alt=""
       fetchpriority="high"
@@ -17,7 +25,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from "vue";
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import { useMediaQuery } from "@vueuse/core";
 import day from "../../../static/assets/whale-day.webp";
 import night from "../../../static/assets/whale-night.webp";
@@ -60,6 +68,9 @@ const initialPhotoId = readLastPublicPhoto();
 const fallback = shallowRef(nextFallback(props.mode, initialPhotoId));
 const currentPhoto = shallowRef(null);
 const loadedPhotoUrl = ref(null);
+const underlay = shallowRef(null);
+const objectUrls = new Set();
+const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
 const loading = ref(false);
 const visiblePhoto = computed(() =>
   currentPhoto.value && (!currentPhoto.value.sensitive || props.allowSensitive)
@@ -68,10 +79,39 @@ const visiblePhoto = computed(() =>
 );
 
 function setRemotePhoto(photo) {
-  const previous = currentPhoto.value;
+  if (photo) objectUrls.add(photo.url);
   currentPhoto.value = photo;
-  if (previous) void nextTick(() => URL.revokeObjectURL(previous.url));
 }
+
+watch(visiblePhoto, (_, previous) => {
+  // An approved sensitive image must disappear as soon as access changes.
+  if (previous.sensitive || reducedMotion.value) underlay.value = null;
+  else if (loadedPhotoUrl.value === previous.url) underlay.value = previous;
+  loadedPhotoUrl.value = null;
+}, { flush: "sync" });
+
+watch([visiblePhoto, underlay, currentPhoto], () => {
+  for (const url of objectUrls) {
+    if (url === visiblePhoto.value.url || url === underlay.value?.url || url === currentPhoto.value?.url) continue;
+    URL.revokeObjectURL(url);
+    objectUrls.delete(url);
+  }
+}, { flush: "post" });
+
+function photoLoaded(event) {
+  const url = event.currentTarget.getAttribute("src");
+  if (url !== visiblePhoto.value.url) return;
+  loadedPhotoUrl.value = url;
+  if (reducedMotion.value) underlay.value = null;
+}
+
+function finishAppearance(event) {
+  if (event.currentTarget.getAttribute("src") === visiblePhoto.value.url) underlay.value = null;
+}
+
+watch(reducedMotion, (reduce) => {
+  if (reduce) underlay.value = null;
+});
 
 function rememberPhoto(photo) {
   if (photo.sensitive) return;
@@ -153,7 +193,7 @@ watch(
 );
 
 onBeforeUnmount(() => {
-  if (currentPhoto.value) URL.revokeObjectURL(currentPhoto.value.url);
+  for (const url of objectUrls) URL.revokeObjectURL(url);
 });
 </script>
 
@@ -167,6 +207,8 @@ onBeforeUnmount(() => {
 }
 
 .bg {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -175,9 +217,11 @@ onBeforeUnmount(() => {
   opacity: 0;
 }
 
+.bg-underlay { opacity: 1; }
+
 .bg-loaded {
   opacity: 1;
-  animation: wallpaper-appear 450ms ease-out both;
+  animation: wallpaper-appear var(--xigua-motion-wallpaper) ease-out both;
 }
 
 @keyframes wallpaper-appear {

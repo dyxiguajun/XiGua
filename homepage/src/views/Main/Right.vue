@@ -1,7 +1,6 @@
 <template>
-  <div class="right">
+  <div class="right xigua-enter">
     <Func />
-    <SearchPanel v-if="homeModules.search" :searxng="homeModules.search.searxng" />
     <WeatherPanel v-if="homeModules.weather" :city="homeModules.weather" />
     <StatusPanel v-if="statusEnabled" :user="user" />
     <Links />
@@ -12,7 +11,6 @@
 import { defineAsyncComponent } from "vue";
 import Func from "@/views/Func/index.vue";
 import homeModules from "@/assets/homeModules.json";
-import SearchPanel from "@/components/modules/SearchPanel.vue";
 import WeatherPanel from "@/components/modules/WeatherPanel.vue";
 import Links from "@/components/Links.vue";
 
@@ -25,6 +23,7 @@ const StatusPanel = defineAsyncComponent(() => import("@/components/StatusPanel.
 .right {
   min-width: 0;
   display: grid;
-  gap: 0.85rem;
+  gap: var(--xigua-gap);
+  --xigua-enter-delay: 45ms;
 }
 </style>

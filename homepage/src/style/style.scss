@@ -11,20 +11,20 @@ The MIT license is available in public/licenses/imsyy-home.txt.
 
 :root {
   color-scheme: light;
-  font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-family: var(--xigua-font-sans);
   --ink: #162536;
   --ink-soft: #35475f;
   --xigua-icon-ink: #28524d;
-  --xigua-control-radius: 999px;
+  --xigua-control-radius: var(--xigua-radius-pill);
   --link-icon-ink: var(--xigua-icon-ink);
-  --card-bg: rgb(248 250 253 / 74%);
-  --glass-strong: rgb(251 253 255 / 79%);
+  --card-bg: var(--xigua-glass);
+  --glass-strong: var(--xigua-glass-strong);
   --glass-fallback: #e7edf6;
   --flow-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --card-border: rgb(255 255 255 / 72%);
+  --card-border: var(--xigua-glass-edge);
   --card-hover-bg: var(--glass-strong);
-  --card-radius: 26px;
-  --card-shadow: 0 9px 34px #1f2d461e, inset 0 1px #ffffff80;
+  --card-radius: var(--xigua-radius-card);
+  --card-shadow: var(--xigua-glass-shadow);
   --highlight-bg: #e1fff1b3;
   --highlight-hover-bg: #ebfff6ee;
   --tile-tint: #effffdb3;
@@ -47,12 +47,8 @@ The MIT license is available in public/licenses/imsyy-home.txt.
   --ink: #edf7f3;
   --ink-soft: #bbd1ca;
   --xigua-icon-ink: #c5ecd9;
-  --card-bg: rgb(20 28 43 / 81%);
-  --glass-strong: rgb(22 30 46 / 87%);
   --glass-fallback: #1c2433;
-  --card-border: rgb(226 237 255 / 25%);
   --card-hover-bg: var(--glass-strong);
-  --card-shadow: 0 8px 28px #080e1740, inset 0 1px #e1fff00b;
   --highlight-bg: #284945e8;
   --highlight-hover-bg: #315752;
   --tile-tint: #2e504b;
@@ -83,6 +79,8 @@ p {
 
 body {
   background: var(--cover-bg);
+  transition: background-color var(--xigua-motion-panel) var(--xigua-ease-flow),
+    color var(--xigua-motion-panel) var(--xigua-ease-flow);
 }
 
 #app {
@@ -136,29 +134,14 @@ a:focus-visible {
   -webkit-backdrop-filter: blur(22px) saturate(1.45);
   backdrop-filter: blur(22px) saturate(1.45);
   transition:
-    background-color 0.3s,
-    transform 180ms var(--flow-spring);
+    background-color var(--xigua-motion-panel) var(--xigua-ease-flow),
+    border-color var(--xigua-motion-panel) var(--xigua-ease-flow),
+    transform var(--xigua-motion-fast) var(--xigua-ease-out);
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .cards {
     background-color: var(--glass-fallback);
-  }
-}
-
-@keyframes fade {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes fade-blur-in {
-  from {
-    filter: blur(20px) brightness(0.45);
-    transform: scale(1.15);
-  }
-  to {
-    filter: blur(0) brightness(1);
-    transform: scale(1);
   }
 }
 

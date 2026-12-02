@@ -2,7 +2,7 @@
   <div class="home-settings">
     <button
       ref="trigger"
-      class="settings-toggle settings-control cards"
+      class="settings-toggle settings-control"
       type="button"
       aria-label="设置"
       aria-haspopup="dialog"
@@ -32,8 +32,7 @@
           autofocus
           @click="requestClose"
         >
-          <span class="close-cog" aria-hidden="true"><Icon size="20"><Cog /></Icon></span>
-          <span class="close-cross" aria-hidden="true"><Icon size="18"><Times /></Icon></span>
+          <Icon size="18" aria-hidden="true"><Times /></Icon>
         </button>
         <div class="settings-content">
           <h2 id="settings-title">设置</h2>
@@ -70,7 +69,7 @@
                   · <a :href="creditsUrl" target="_blank" rel="noopener">完整署名</a>
                 </template>
               </template>
-              <template v-else>俄勒冈海岸</template>
+              <template v-else>正在准备壁纸…</template>
             </p>
           </section>
 
@@ -143,13 +142,12 @@ const surface = ref(null);
 const modalOpen = ref(false);
 const expanded = ref(false);
 const motionPreference = usePreferredReducedMotion();
+const panelDuration = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--xigua-motion-panel")) || 280;
 const { animate: surfaceAnimation } = useAnimate(surface, {
-  clipPath: [
-    "inset(0 0 calc(100% - var(--settings-size)) calc(100% - var(--settings-size)) round calc(var(--settings-size) / 2))",
-    "inset(0 0 0 0 round var(--settings-radius))",
-  ],
+  opacity: [0, 1],
+  transform: ["translateY(0.65rem) scale(0.98)", "none"],
 }, {
-  duration: 300,
+  duration: panelDuration,
   easing: "cubic-bezier(0.25, 0.72, 0.28, 1)",
   fill: "both",
   immediate: false,
@@ -272,10 +270,9 @@ function signOut() {
 
 <style scoped>
 .home-settings {
-  --settings-size: 2.75rem;
+  --settings-size: var(--xigua-touch-size);
   --settings-radius: var(--card-radius);
-  --settings-top: max(1rem, env(safe-area-inset-top));
-  --settings-right: max(1rem, env(safe-area-inset-right));
+  --settings-bottom: calc(4.65rem + env(safe-area-inset-bottom));
   --settings-divider: color-mix(in srgb, var(--ink) 15%, transparent);
   --settings-hover: color-mix(in srgb, var(--ink) 9%, var(--summary-bg));
   display: contents;
@@ -292,30 +289,25 @@ function signOut() {
 }
 
 .settings-toggle {
-  position: fixed;
-  top: var(--settings-top);
-  right: var(--settings-right);
-  z-index: 10;
+  flex: none;
+  border: 0;
   color: var(--xigua-icon-ink);
-  background: var(--glass-strong);
-  box-shadow: var(--card-shadow);
+  background: transparent;
+  transition: background-color var(--xigua-motion-fast) var(--xigua-ease-flow),
+    transform var(--xigua-motion-fast) var(--xigua-ease-out);
 
   &:active {
     transform: scale(0.94);
   }
 }
 
-.settings-toggle[aria-expanded="true"] {
-  opacity: 0;
-}
-
 .settings {
   position: fixed;
-  inset: var(--settings-top) var(--settings-right) auto auto;
-  width: min(22rem, calc(100% - var(--settings-right) - max(1rem, env(safe-area-inset-left))));
+  inset: auto 0 var(--settings-bottom);
+  width: min(23rem, calc(100% - 2rem));
   max-width: none;
   max-height: none;
-  margin: 0;
+  margin: 0 auto;
   padding: 0;
   overflow: visible;
   border: 0;
@@ -326,7 +318,7 @@ function signOut() {
 
 .settings-surface {
   position: relative;
-  max-height: calc(100dvh - var(--settings-top) - max(1rem, env(safe-area-inset-bottom)));
+  max-height: calc(100dvh - var(--settings-bottom) - max(1rem, env(safe-area-inset-top)));
   overflow: auto;
   overscroll-behavior: contain;
   padding: 1rem;
@@ -336,11 +328,12 @@ function signOut() {
   -webkit-backdrop-filter: blur(28px) saturate(1.5);
   backdrop-filter: blur(28px) saturate(1.5);
   box-shadow: var(--card-shadow);
+  transform-origin: center bottom;
 }
 
 .settings::backdrop {
   background: transparent;
-  transition: background-color 300ms ease;
+  transition: background-color var(--xigua-motion-panel) var(--xigua-ease-flow);
 }
 
 .settings[data-expanded="true"]::backdrop {
@@ -359,35 +352,6 @@ function signOut() {
   right: -1px;
   border: 0;
   background: transparent;
-}
-
-.close-button > span {
-  display: grid;
-  grid-area: 1 / 1;
-  transition: opacity 180ms ease, transform 240ms ease;
-}
-
-.close-cross,
-.settings[data-expanded="true"] .close-cog {
-  opacity: 0;
-  transform: rotate(-55deg) scale(0.65);
-}
-
-.settings[data-expanded="true"] .close-cross {
-  opacity: 1;
-  transform: none;
-}
-
-.settings-content {
-  opacity: 0;
-  transform: translateY(-0.25rem);
-  transition: opacity 120ms ease, transform 140ms ease;
-}
-
-.settings[data-expanded="true"] .settings-content {
-  opacity: 1;
-  transform: none;
-  transition: opacity 180ms 65ms ease, transform 220ms 45ms ease;
 }
 
 .settings h2 {

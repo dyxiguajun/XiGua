@@ -1,15 +1,39 @@
 :root {
+  --xigua-font-sans: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --xigua-gap: 0.85rem;
+  --xigua-radius-card: 1.625rem;
+  --xigua-radius-inner: 1.125rem;
+  --xigua-radius-pill: 999px;
+  --xigua-touch-size: 2.75rem;
+  --xigua-motion-fast: 160ms;
+  --xigua-motion-panel: 280ms;
+  --xigua-motion-enter: 360ms;
+  --xigua-motion-wallpaper: 450ms;
+  --xigua-ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --xigua-ease-flow: cubic-bezier(0.25, 0.72, 0.28, 1);
+  --xigua-glass: rgb(248 250 253 / 74%);
+  --xigua-glass-strong: rgb(251 253 255 / 90%);
+  --xigua-glass-edge: rgb(255 255 255 / 82%);
+  --xigua-glass-shadow: 0 9px 34px #1f2d461e, inset 0 1px #ffffff80;
   --xigua-icon-ink: #171717;
   --xigua-control-radius: 0.65rem;
   --xigua-focus-ring: #2c3b35;
 }
 :root.dark,
 :root[data-theme="dark"] {
+  --xigua-glass: rgb(20 28 43 / 81%);
+  --xigua-glass-strong: rgb(22 30 46 / 93%);
+  --xigua-glass-edge: rgb(226 237 255 / 24%);
+  --xigua-glass-shadow: 0 8px 28px #080e1740, inset 0 1px #e1fff00b;
   --xigua-icon-ink: #f5f5f5;
   --xigua-focus-ring: #d8fdf0;
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light, [data-theme="light"]) {
+    --xigua-glass: rgb(20 28 43 / 81%);
+    --xigua-glass-strong: rgb(22 30 46 / 93%);
+    --xigua-glass-edge: rgb(226 237 255 / 24%);
+    --xigua-glass-shadow: 0 8px 28px #080e1740, inset 0 1px #e1fff00b;
     --xigua-icon-ink: #f5f5f5;
     --xigua-focus-ring: #d8fdf0;
   }
@@ -29,4 +53,77 @@
 .xigua-control:focus-visible {
   outline: 2px solid var(--xigua-focus-ring);
   outline-offset: 3px;
+}
+
+.xigua-dock {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.25rem;
+  border: 1px solid var(--dock-border, var(--xigua-glass-edge));
+  border-radius: var(--xigua-radius-pill);
+  background-color: var(--dock-surface, var(--xigua-glass-strong));
+  box-shadow: var(--dock-shadow, var(--xigua-glass-shadow));
+  -webkit-backdrop-filter: blur(20px) saturate(1.35);
+  backdrop-filter: blur(20px) saturate(1.35);
+  transition: background-color var(--xigua-motion-panel) var(--xigua-ease-flow),
+    border-color var(--xigua-motion-panel) var(--xigua-ease-flow);
+}
+
+.xigua-dock > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: var(--xigua-touch-size);
+  border-radius: var(--xigua-radius-pill);
+  padding-inline: clamp(0.55rem, 2vw, 0.85rem);
+  color: var(--dock-ink, inherit);
+  font-size: 0.84rem;
+  font-weight: 650;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background-color var(--xigua-motion-fast) var(--xigua-ease-flow),
+    transform var(--xigua-motion-fast) var(--xigua-ease-out);
+}
+
+.xigua-dock > a:hover { background-color: var(--dock-hover, var(--xigua-glass)); }
+.xigua-dock > a:active { transform: scale(0.96); }
+
+.xigua-enter {
+  animation: xigua-enter var(--xigua-motion-enter) var(--xigua-ease-out) var(--xigua-enter-delay, 0ms) backwards;
+}
+
+.xigua-update {
+  animation: xigua-appear var(--xigua-motion-panel) var(--xigua-ease-out) backwards;
+}
+
+.xigua-row-enter-active,
+.xigua-row-leave-active {
+  transition: opacity var(--xigua-motion-fast) var(--xigua-ease-out);
+}
+
+.xigua-row-enter-from,
+.xigua-row-leave-to { opacity: 0; }
+
+@keyframes xigua-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes xigua-enter {
+  from { opacity: 0; transform: translateY(0.45rem); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --xigua-motion-fast: 0ms;
+    --xigua-motion-panel: 0ms;
+    --xigua-motion-enter: 0ms;
+    --xigua-motion-wallpaper: 0ms;
+  }
+  .xigua-enter,
+  .xigua-update { animation: none; }
+  .xigua-dock > a:active { transform: none; }
 }

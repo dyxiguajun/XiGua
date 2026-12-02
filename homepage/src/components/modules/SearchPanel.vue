@@ -1,11 +1,11 @@
 <template>
-  <ModuleCard title="搜索" heading-id="home-search-title" :icon="Search">
+  <div class="search-surface cards">
     <form
       class="home-search"
       :action="provider.action"
       method="get"
       role="search"
-      aria-labelledby="home-search-title"
+      aria-label="主页搜索"
       @submit="submit"
     >
       <span class="provider-select">
@@ -22,21 +22,25 @@
         :placeholder="provider.id === 'blog' ? '搜索站内文章…' : '输入关键词…'"
         type="search"
         aria-label="搜索关键词"
+        aria-keyshortcuts="/"
         autocomplete="off"
+        enterkeyhint="search"
         required
       />
-      <button class="xigua-control search-submit" type="submit" :disabled="!query">搜索</button>
+      <button class="xigua-control search-submit" type="submit" :disabled="!query">
+        <Icon size="15" aria-hidden="true"><Search /></Icon>
+        搜索
+      </button>
     </form>
-  </ModuleCard>
+  </div>
 </template>
 
 <script setup>
 // Web provider URLs adapted from Dashy (MIT). See /licenses/dashy.txt.
 import { computed, ref } from "vue";
-import { useStorage } from "@vueuse/core";
+import { useEventListener, useStorage } from "@vueuse/core";
 import { ChevronDown, Search } from "@vicons/fa";
 import { Icon } from "@vicons/utils";
-import ModuleCard from "./ModuleCard.vue";
 
 const props = defineProps({ searxng: String });
 
@@ -64,6 +68,15 @@ const provider = computed(() => providers.find(({ id }) => id === selected.value
 const query = ref("");
 const field = ref(null);
 
+useEventListener("keydown", (event) => {
+  if (event.key !== "/" || event.defaultPrevented || event.isComposing
+    || event.ctrlKey || event.metaKey || event.altKey || document.querySelector("dialog[open]")
+    || event.target.closest?.("input, textarea, select, button, [contenteditable]")) return;
+
+  event.preventDefault();
+  field.value?.focus({ preventScroll: true });
+});
+
 function submit(event) {
   const trimmed = field.value.value.trim();
   if (!trimmed) {
@@ -75,10 +88,21 @@ function submit(event) {
 </script>
 
 <style scoped>
+.search-surface {
+  padding: 0.45rem;
+  border-radius: var(--xigua-radius-card);
+}
+
+:global([data-pinned="true"]) .search-surface,
+.search-surface:focus-within {
+  background-color: var(--glass-strong);
+  border-color: var(--xigua-glass-edge);
+}
+
 .home-search {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr) max-content;
-  gap: 0.45rem;
+  gap: 0.35rem;
 }
 .provider-select { position: relative; display: flex; min-width: 0; }
 .home-search .xigua-control {
@@ -86,7 +110,8 @@ function submit(event) {
   color: inherit;
   background: var(--summary-bg);
   font: inherit;
-  font-size: 0.95rem;
+  min-height: var(--xigua-touch-size);
+  font-size: 1rem;
 }
 .provider-select select {
   width: 100%;
@@ -104,12 +129,30 @@ function submit(event) {
 }
 .search-field { min-width: 0; padding-inline: 0.65rem; }
 .search-field::placeholder { color: var(--ink-soft); }
-.search-submit { padding-inline: 0.75rem; cursor: pointer; }
-.home-search .search-submit:not(:disabled):hover { background: var(--card-hover-bg); }
-.search-submit:disabled { color: var(--ink-soft); }
+.home-search .search-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding-inline: 0.85rem;
+  background: var(--highlight-bg);
+  font-weight: 650;
+  cursor: pointer;
+}
+.home-search .search-submit:not(:disabled):hover { background: var(--highlight-hover-bg); }
+.home-search .search-submit:disabled { color: var(--ink-soft); background: var(--summary-bg); }
 
-@media (max-width: 420px) {
-  .home-search { grid-template-columns: minmax(0, 1fr) max-content; }
-  .provider-select { grid-column: 1 / -1; }
+@media (max-width: 480px) {
+  .provider-select { max-width: 7.5rem; }
+  .provider-select select { text-overflow: ellipsis; }
+  .home-search .search-submit { padding-inline: 0.6rem; }
+  .search-submit .xicon { display: none; }
+}
+
+@media (max-width: 340px) {
+  .provider-select { max-width: 6.6rem; }
+  .provider-select select { padding-inline: 0.52rem 1.35rem; }
+  .provider-chevron { inset-inline-end: 0.45rem; }
+  .search-field { padding-inline: 0.45rem; }
 }
 </style>

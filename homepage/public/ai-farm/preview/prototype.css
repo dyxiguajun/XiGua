@@ -76,14 +76,15 @@ body {
 .appearance-button:hover svg { transform: rotate(24deg) scale(1.1); }
 
 /* Entrance */
-.card, .hero { animation: rise 0.55s var(--ease-out) backwards; }
+.card, .hero { animation: xigua-enter var(--xigua-motion-enter) var(--ease-out) backwards; }
 .grid .card:nth-child(2) { animation-delay: 0.06s; }
 .grid .card:nth-child(3) { animation-delay: 0.12s; }
 .grid .card:nth-child(4) { animation-delay: 0.18s; }
 .grid .card:nth-child(5) { animation-delay: 0.24s; }
-@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .card, .hero { animation: none; } }
 
+.farm-links { width: fit-content; margin-top: 0.85rem; --dock-ink: var(--ink); }
+[open] .changes { animation: xigua-enter var(--xigua-motion-panel) var(--ease-out) backwards; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 3px; }
 section[id] { scroll-margin: 1rem; }
@@ -148,6 +149,7 @@ dialog::backdrop { background: #121a336e; }
 }
 @media (prefers-reduced-motion: reduce) {
   .bar > i { animation: none; }
+  [open] .changes { animation: none; }
   .appearance-button svg, .capsule { transition: none; }
   .appearance-button:hover svg, .capsule:active { transform: none; }
 }

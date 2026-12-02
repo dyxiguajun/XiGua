@@ -40,7 +40,7 @@ onBeforeUnmount(() => window.clearInterval(timeInterval));
 .function {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.85rem;
+  gap: var(--xigua-gap);
 
   .right {
     display: flex;
@@ -87,5 +87,9 @@ onBeforeUnmount(() => window.clearInterval(timeInterval));
       padding: 0.7rem;
     }
   }
+}
+
+@media (max-width: 360px) {
+  .function { grid-template-columns: minmax(0, 1fr); }
 }
 </style>

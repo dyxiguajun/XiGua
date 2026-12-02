@@ -1,8 +1,8 @@
 <template>
   <ModuleCard class="status-panel" heading-id="status-title" title="西瓜在干嘛" :icon="Heartbeat">
-    <p v-if="failed" class="secondary" role="status">暂时无法读取活动状态</p>
+    <p v-if="failed" class="secondary xigua-update" role="status">暂时无法读取活动状态</p>
     <p v-else-if="!snapshot" class="secondary" role="status">正在读取活动状态</p>
-    <ul v-else-if="snapshot.devices.length" class="device-list">
+    <TransitionGroup v-else class="device-list" tag="ul" name="xigua-row" appear>
       <li v-for="device in snapshot.devices" :key="device.id || device.name" class="device-row">
         <Icon class="device-icon" size="17" aria-hidden="true"><component :is="deviceIcon(device.name)" /></Icon>
         <div class="device-body">
@@ -35,11 +35,11 @@
           </div>
         </div>
       </li>
-    </ul>
-    <p v-else class="secondary">暂无活动上报</p>
+      <li v-if="!snapshot.devices.length" key="empty" class="secondary">暂无活动上报</li>
+    </TransitionGroup>
 
     <h3>服务状态 <span v-if="snapshot?.services.some((service) => service.history?.length)" class="history-label">最近 10 次探测</span></h3>
-    <ul v-if="snapshot" class="service-list">
+    <ul v-if="snapshot" class="service-list xigua-update">
       <li v-for="service in snapshot.services" :key="service.name" class="service-row">
         <span class="service-name">{{ service.name }}</span>
         <Tracker

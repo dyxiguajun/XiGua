@@ -5,6 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Personal AI Farm 项目策划、阶段规划与流光工作台原型。">
   <title>AI Farm · 项目策划</title>
+  <script>
+    let mode;
+    try { mode = localStorage.getItem("xigua-theme"); } catch {}
+    const systemTheme = matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => {
+      document.documentElement.dataset.theme = mode === "dark" || (mode !== "light" && systemTheme.matches) ? "dark" : "light";
+    };
+    apply();
+    systemTheme.addEventListener("change", apply);
+  </script>
+  <link rel="stylesheet" href="../assets/ui.css">
   <link rel="stylesheet" href="preview/flow.css">
   <link rel="stylesheet" href="plan.css">
 </head>
@@ -16,13 +27,13 @@
   </header>
   <main>
     <section class="intro" aria-labelledby="title">
-      <div>
+      <div class="xigua-enter">
         <p class="status">技术验证阶段 · Phase 0</p>
         <h1 id="title">Personal<br>AI Farm</h1>
         <p class="lede">把分散在个人设备上的 AI Agent 接入同一个工作台。设备本地执行任务，常开 NAS 协调状态、分派、审批与恢复。</p>
         <a class="action" href="./">体验工作台原型 <span aria-hidden="true">↗</span></a>
       </div>
-      <div class="system glass" aria-labelledby="system-title">
+      <div class="system glass xigua-enter" aria-labelledby="system-title">
         <h2 id="system-title">系统如何协作</h2>
         <ol>
           <li><strong>工作台</strong><span>查看任务、设备能力与服务状态，审阅需要人工批准的操作。</span></li>
@@ -50,7 +61,7 @@
     </section>
   </main>
   <footer>公开策划与交互样例 · 原型里的设备、服务、审批和任务记录均为演示数据。</footer>
-  <nav class="dock glass" aria-label="策划导航">
+  <nav class="dock xigua-dock" aria-label="策划导航">
     <a href="#title">概览</a><a href="#architecture">设计原则</a><a href="#roadmap">阶段规划</a><a href="./">原型 <span aria-hidden="true">↗</span></a>
   </nav>
 </body>

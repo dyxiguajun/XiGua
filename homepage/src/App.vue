@@ -6,49 +6,66 @@
     :allow-sensitive="allowSensitive"
     @wallpaper-change="wallpaper = $event"
   />
-  <SettingsPanel
-    v-model:theme="theme"
-    v-model:allow-sensitive="sensitiveWallpaper"
-    :wallpaper="wallpaper"
-    @wallpaper-refresh="wallpaperRefresh += 1"
-    @wallpaper-review-change="wallpaperRevision += 1"
-    @session-change="homeUser = $event"
-  />
   <main id="main" class="container">
-    <section class="all" aria-label="西瓜的个人主页">
-      <div class="column-scroll profile-scroll" tabindex="0" role="region" aria-label="个人介绍与文章">
+    <section class="all" :class="{ 'has-search': homeModules.search }" aria-label="西瓜的个人主页">
+      <span v-if="homeModules.search" ref="searchStart" class="search-start" aria-hidden="true" />
+      <div
+        v-if="homeModules.search"
+        ref="searchRail"
+        class="search-rail"
+        :data-pinned="desktop ? moduleScrolled : documentScrolled"
+      >
+        <SearchPanel :searxng="homeModules.search.searxng" />
+      </div>
+      <div class="column-scroll profile-scroll" :tabindex="desktop ? 0 : undefined" role="region" aria-label="个人介绍与文章">
         <MainLeft />
       </div>
-      <div class="column-scroll" tabindex="0" role="region" aria-label="搜索、状态与常用链接">
+      <div
+        class="column-scroll module-scroll"
+        :tabindex="desktop ? 0 : undefined"
+        role="region"
+        aria-label="状态与常用链接"
+        @scroll.passive="moduleScrolled = $event.currentTarget.scrollTop > 4"
+      >
         <MainRight :user="homeUser" />
       </div>
     </section>
   </main>
-  <nav class="home-dock cards" aria-label="快捷导航">
+  <nav class="home-dock xigua-dock" aria-label="快捷导航">
     <a v-if="statusEnabled" href="#status-title">
       <Icon size="15" aria-hidden="true"><Heartbeat /></Icon>
       状态
     </a>
-    <a href="/blog/">
+    <a href="./blog/">
       <Icon size="15" aria-hidden="true"><BookOpen /></Icon>
       博客
     </a>
-    <a href="/ai-farm/">
+    <a href="./ai-farm/">
       <Icon size="15" aria-hidden="true"><Leaf /></Icon>
       AI Farm
     </a>
+    <SettingsPanel
+      v-model:theme="theme"
+      v-model:allow-sensitive="sensitiveWallpaper"
+      :wallpaper="wallpaper"
+      @wallpaper-refresh="wallpaperRefresh += 1"
+      @wallpaper-review-change="wallpaperRevision += 1"
+      @session-change="homeUser = $event"
+    />
   </nav>
 </template>
 
 <script setup>
 import { computed, ref, watch } from "vue";
-import { useColorMode } from "@vueuse/core";
+import { useColorMode, useElementSize, useIntersectionObserver, useMediaQuery } from "@vueuse/core";
 import { Icon } from "@vicons/utils";
 import { BookOpen, Heartbeat, Leaf } from "@vicons/fa";
 import MainLeft from "@/views/Main/Left.vue";
 import MainRight from "@/views/Main/Right.vue";
 import Background from "@/components/Background.vue";
 import SettingsPanel from "@/components/SettingsPanel.vue";
+import SearchPanel from "@/components/modules/SearchPanel.vue";
+import homeModules from "@/assets/homeModules.json";
 
 const statusEnabled = import.meta.env.VITE_HOME_STATUS === "true";
 const homeUser = ref(null);
@@ -59,6 +76,20 @@ const wallpaperRefresh = ref(0);
 const wallpaperRevision = ref(0);
 const theme = useColorMode({ storageKey: "xigua-theme", initialValue: "auto", emitAuto: true });
 const activeMode = theme.state;
+const desktop = useMediaQuery("(min-width: 801px)");
+const searchStart = ref(null);
+const searchRail = ref(null);
+const moduleScrolled = ref(false);
+const documentScrolled = ref(false);
+const { height: searchHeight } = useElementSize(searchRail, undefined, { box: "border-box" });
+
+useIntersectionObserver(searchStart, ([entry]) => {
+  documentScrolled.value = entry.boundingClientRect.top < (entry.rootBounds?.top ?? 0);
+}, { rootMargin: "-8px 0px 0px 0px" });
+
+watch([desktop, searchHeight], ([wide, height]) => {
+  document.documentElement.style.setProperty("--home-search-height", wide ? "0px" : `${height}px`);
+}, { immediate: true });
 
 watch(activeMode, (mode) => {
   document.querySelector('meta[name="theme-color"]')
@@ -82,15 +113,49 @@ watch(activeMode, (mode) => {
 }
 
 .all {
+  position: relative;
   display: grid;
   width: min(100%, 1200px);
   height: 100%;
   min-height: 0;
   margin-inline: auto;
   grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-  align-items: center;
-  gap: clamp(2.5rem, 6vw, 6rem);
-  animation: fade 0.5s ease-out;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: "profile modules";
+  column-gap: clamp(2.25rem, 6vw, 6rem);
+  row-gap: var(--xigua-gap);
+}
+
+.all.has-search {
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "profile search" "profile modules";
+}
+
+.search-start {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+.search-rail {
+  grid-area: search;
+  align-self: start;
+  min-width: 0;
+  z-index: 7;
+}
+
+.profile-scroll {
+  grid-area: profile;
+  align-self: center;
+}
+
+.module-scroll {
+  grid-area: modules;
+  padding: 0.25rem 0.35rem 1rem;
+  margin: -0.25rem -0.35rem 0;
+  scroll-padding-block: 0.7rem;
 }
 
 .column-scroll {
@@ -113,34 +178,11 @@ watch(activeMode, (mode) => {
   z-index: 8;
   inset: auto auto calc(0.7rem + env(safe-area-inset-bottom)) 50%;
   transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 0.2rem;
-  padding: 0.25rem;
-  border-radius: 999px;
-  background-color: var(--glass-strong);
-  -webkit-backdrop-filter: blur(28px) saturate(1.5);
-  backdrop-filter: blur(28px) saturate(1.5);
-
-  a {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.4rem;
-    min-height: 2.75rem;
-    border-radius: inherit;
-    padding-inline: 0.85rem;
-    color: var(--ink);
-    font-size: 0.84rem;
-    font-weight: 650;
-    white-space: nowrap;
-    transition: transform 180ms var(--flow-spring), background-color 180ms ease;
-
-    .xicon { color: var(--xigua-icon-ink); }
-
-    &:hover { background-color: var(--card-hover-bg); }
-    &:active { transform: scale(0.94); }
-  }
+  --dock-surface: var(--glass-strong);
+  --dock-border: var(--card-border);
+  --dock-ink: var(--ink);
+  --dock-hover: var(--summary-bg);
+  --dock-shadow: var(--card-shadow);
 }
 
 @media (min-width: 801px) {
@@ -154,6 +196,11 @@ watch(activeMode, (mode) => {
 }
 
 @media (max-width: 800px) {
+  :global(html) {
+    scroll-padding-block-start: calc(var(--home-search-height, 0px) + max(0.5rem, env(safe-area-inset-top)) + 0.7rem);
+    scroll-padding-block-end: calc(4.5rem + env(safe-area-inset-bottom));
+  }
+
   .container {
     position: relative;
     inset: auto;
@@ -161,16 +208,33 @@ watch(activeMode, (mode) => {
     min-height: 100vh;
     min-height: 100svh;
     max-width: 42rem;
-    padding-block: 2.5rem calc(5.5rem + env(safe-area-inset-bottom));
+    padding-block: max(1rem, env(safe-area-inset-top)) calc(5.5rem + env(safe-area-inset-bottom));
     overflow: visible;
     margin-inline: auto;
   }
 
-  .all {
+  .all,
+  .all.has-search {
     height: auto;
     max-height: none;
     grid-template-columns: minmax(0, 1fr);
-    gap: 2rem;
+    grid-template-rows: auto;
+    grid-template-areas: "profile" "modules";
+    gap: 1.35rem;
+  }
+
+  .all.has-search {
+    grid-template-areas: "search" "profile" "modules";
+  }
+
+  .search-rail {
+    position: sticky;
+    inset-block-start: max(0.5rem, env(safe-area-inset-top));
+  }
+
+  .module-scroll {
+    padding: 0;
+    margin: 0;
   }
 
   .column-scroll {

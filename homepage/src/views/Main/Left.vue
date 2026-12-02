@@ -1,5 +1,5 @@
 <template>
-  <div class="left">
+  <div class="left xigua-enter">
     <Message />
     <SocialLinks />
     <ArticlesPanel v-if="homeModules.articles" class="reading-module" />

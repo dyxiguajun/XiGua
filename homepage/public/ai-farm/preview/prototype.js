@@ -4,11 +4,11 @@ const root = document.documentElement;
 const themePicker = document.getElementById("theme");
 const settings = document.getElementById("settings-dialog");
 const systemTheme = matchMedia("(prefers-color-scheme: dark)");
-const themeKey = "aifarm-theme";
+const themeKey = "xigua-theme";
 const themes = ["auto", "light", "dark"];
 
 try {
-  const saved = localStorage.getItem(themeKey);
+  const saved = localStorage.getItem(themeKey) ?? localStorage.getItem("aifarm-theme");
   if (themes.includes(saved)) themePicker.value = saved;
 } catch {
   // The appearance can still be changed for this visit.
@@ -31,6 +31,11 @@ function chooseTheme(value) {
 
 themePicker.addEventListener("change", () => chooseTheme(themePicker.value));
 systemTheme.addEventListener("change", applyTheme);
+window.addEventListener("storage", (event) => {
+  if (event.key !== themeKey) return;
+  themePicker.value = themes.includes(event.newValue) ? event.newValue : "auto";
+  applyTheme();
+});
 document.getElementById("open-settings").addEventListener("click", () => settings.showModal());
 applyTheme();
 

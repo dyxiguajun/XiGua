@@ -1,7 +1,7 @@
 <template>
   <ModuleCard title="最近文章" heading-id="recent-articles-title" :icon="BookOpen">
     <template #action><a class="module-action xigua-control" href="./blog/">全部文章</a></template>
-    <ul v-if="posts.length">
+    <ul v-if="posts.length" class="xigua-update">
       <li v-for="post in posts" :key="post.path">
         <a :href="'./' + post.path">{{ post.title }}</a>
         <time :datetime="post.date">{{ post.date }}</time>
