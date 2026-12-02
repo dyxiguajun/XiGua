@@ -1,0 +1,32 @@
+services:
+  center:
+    image: node@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530
+    restart: unless-stopped
+    network_mode: host
+    user: "65532:65532"
+    working_dir: /srv
+    command: ["node", "/srv/live/server.mjs"]
+    env_file: ./private/preview.env
+    environment:
+      FARM_CENTER_DATA: /data
+      FARM_CENTER_PORT: "19884"
+      FARM_CODEX_DISABLED: "1"
+      FARM_COLLECTOR_KEY_DIR: /keys
+      FARM_PROGRESS_ENGINE: /engine/progress-lifecycle.mjs
+      NODE_OPTIONS: --max-old-space-size=96
+    volumes:
+      - ./current/bridge.mjs:/srv/bridge.mjs:ro
+      - ./current/live:/srv/live:ro
+      - ./current/engine:/engine:ro
+      - ./private/keys:/keys:ro
+      - ./data:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 192m
+    pids_limit: 64
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:19884/health').then(r=>{process.exitCode=r.ok?0:1}).catch(()=>{process.exitCode=1})"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

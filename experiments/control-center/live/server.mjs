@@ -5,14 +5,18 @@ import { join } from "node:path";
 import { createSources, gatewayModels, portValue } from "./sources.mjs";
 import { openStore, RequestError } from "./store.mjs";
 import { createTimeline } from "./timeline.mjs";
+import { createReceiver, previewPolicy, startPublisher } from "./collector.mjs";
 
 const env = process.env;
 const port = portValue(env.FARM_CENTER_PORT, 18774);
 const address = "127.0.0.1:" + port;
-const origin = "http://" + address;
+const preview = previewPolicy(env);
+const origin = preview?.url.origin ?? "http://" + address;
 const directory = env.FARM_CENTER_DATA ?? join(env.LOCALAPPDATA ?? join(homedir(), ".local", "share"), "XiGua", "ai-farm-center");
 const store = openStore(directory);
 const sources = createSources(env, store);
+if (env.FARM_COLLECTOR_KEY_DIR && !preview) throw new Error("Collector receiver requires a private HTTPS preview");
+const receiver = await createReceiver(env.FARM_COLLECTOR_KEY_DIR, store);
 const timeline = await createTimeline(env.FARM_PROGRESS_ENGINE, store);
 const assets = {
   "/": ["index.html", "text/html; charset=utf-8"], "/farm.css": ["farm.css", "text/css; charset=utf-8"],
@@ -52,11 +56,12 @@ async function dashboard() {
   ]);
   const local = timeline.events(new Date());
   const resources = store.resources();
-  const windows = progress.data?.windows ?? [];
+  const remote = receiver.dashboard();
+  const windows = [...(progress.data?.windows ?? []), ...remote.windows];
   const events = [
     ...windows.filter((window) => window.resetsAt).map((window) => ({
-      id: window.id, title: window.group, kind: "AI 额度重置", at: window.resetsAt, source: "Codex · Progress",
-      verification: progress.status === "connected" && Date.parse(window.resetsAt) > Date.now() ? null : "stale",
+      id: window.id, title: window.group, kind: "AI 额度重置", at: window.resetsAt, source: window.device ? "Codex · " + window.device : "Codex · Progress",
+      verification: (window.device ? !window.stale : progress.status === "connected") && Date.parse(window.resetsAt) > Date.now() ? null : "stale",
     })),
     ...local.events,
     ...(vikunja.data ?? []).map((event) => ({ ...event, verification: vikunja.status === "stale" ? "stale" : null })),
@@ -67,8 +72,8 @@ async function dashboard() {
   ];
   return {
     sources: { codex: health(codex), paseo: health(paseo), progress: health(progress), vikunja: health(vikunja),
-      lifecycle: { status: local.status } },
-    sessions: [...(paseo.data ?? []), ...(codex.data ?? [])],
+      lifecycle: { status: local.status }, ...remote.statuses },
+    sessions: [...remote.sessions, ...(paseo.data ?? []), ...(codex.data ?? [])],
     windows, quotaObservedAt: progress.data?.measurement ?? null, events, resources,
     gatewayConfigured: Boolean(env.FARM_GATEWAY_PORT),
   };
@@ -108,15 +113,24 @@ function changeResource(id, action) {
 
 const server = createServer(async (req, res) => {
   try {
-    if (req.headers.host !== address || req.headers["sec-fetch-site"] === "cross-site")
-      throw new RequestError(403, "此预览仅接受本机同源请求");
     const url = new URL(req.url, origin);
     const path = url.pathname;
+    if (path === "/health" && req.method === "GET" && req.headers.host === address)
+      return respond(res, 200, { ok: true });
+    if (req.headers.host !== (preview?.url.host ?? address) || req.headers["sec-fetch-site"] === "cross-site")
+      throw new RequestError(403, "此预览仅接受同源请求");
+    if (path === "/api/collector" && req.method === "POST" && preview) {
+      const device = receiver.identify(req.headers.authorization);
+      if (!device) throw new RequestError(401, "采集器未授权");
+      receiver.accept(device, await readBody(req));
+      return respond(res, 200, { ok: true });
+    }
+    if (preview && !preview.allows(req.headers["tailscale-user-login"]))
+      throw new RequestError(403, "此预览仅向获准的 Tailnet 账号开放");
     if (req.method === "GET" && Object.hasOwn(assets, path)) {
       const [asset, type] = assets[path];
       return respond(res, 200, await readFile(new URL("./public/" + asset, import.meta.url)), type);
     }
-    if (path === "/health" && req.method === "GET") return respond(res, 200, { ok: true });
     if (!path.startsWith("/api/")) throw new RequestError(404, "页面不存在");
     if (req.headers["x-xigua-farm"] !== "v1" || (req.method !== "GET" && req.headers.origin !== origin))
       throw new RequestError(403, "请求来源无效");
@@ -148,3 +162,7 @@ server.requestTimeout = 15_000;
 server.listen(port, "127.0.0.1", () => console.log("AI Farm " + origin + "/"));
 const sampling = setInterval(() => void sources.progress(), 120_000);
 sampling.unref();
+await startPublisher(env, async () => {
+  const result = await dashboard();
+  return { ...result, quota: sources.exportQuota(result.sources.progress) };
+});

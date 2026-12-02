@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { once } from "node:events";
 import { tmpdir } from "node:os";
@@ -9,6 +9,7 @@ import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { normalizeQuota } from "./sources.mjs";
+import { createReceiver, previewPolicy } from "./collector.mjs";
 
 const window = { usedPercent: 7, windowDurationMins: 300, resetsAt: 1_900_000_000 };
 const group = { limitId: "codex", primary: window, secondary: { ...window, windowDurationMins: 10_080 } };
@@ -114,4 +115,37 @@ test("local sources, resource states, quota sampling and Progress import", { tim
     fixture.close();
     await rm(directory, { recursive: true, force: true });
   }
+});
+
+test("collector authorization, deduplication and measurement freshness", async () => {
+  assert.throws(() => previewPolicy({ FARM_PREVIEW_ORIGIN: "https://preview.example:9454" }));
+  const policy = previewPolicy({ FARM_PREVIEW_ORIGIN: "https://preview.example:9454", FARM_PREVIEW_USERS: "owner@example.test" });
+  assert.equal(policy.allows("other@example.test"), false);
+  assert.equal(policy.allows("OWNER@example.test"), true);
+  const keys = await mkdtemp(join(tmpdir(), "xigua-collector-test-"));
+  try {
+    const windowsToken = "a".repeat(64);
+    const macToken = "b".repeat(64);
+    await writeFile(join(keys, "windows.token"), windowsToken);
+    await writeFile(join(keys, "mac.token"), macToken);
+    let writes = 0;
+    const receiver = await createReceiver(keys, { recordQuota() { writes++; }, quotaHistory() { return []; } });
+    assert.equal(receiver.identify("Bearer nope"), null);
+    assert.equal(receiver.identify("Bearer " + macToken), "mac");
+    assert.equal(receiver.identify("Bearer " + windowsToken), "windows");
+    const at = new Date().toISOString();
+    const report = { schemaVersion: 1, measuredAt: at, sessions: [{ id: "synthetic-session", status: "running" }],
+      quota: [{ accountKey: "synthetic-account", measurement: at,
+        windows: [{ id: "primary", group: "Codex", minutes: 300, used: 15, resetsAt: null }] }] };
+    receiver.accept("windows", report);
+    receiver.accept("windows", report);
+    receiver.accept("mac", report);
+    assert.equal(writes, 2);
+    const dashboard = receiver.dashboard();
+    assert.equal(dashboard.windows.length, 1);
+    assert.equal(dashboard.sessions.length, 2);
+    assert.ok(!JSON.stringify(dashboard).includes("synthetic-account"));
+    assert.ok(!JSON.stringify(dashboard).includes("synthetic-session"));
+    assert.throws(() => receiver.accept("mac", { ...report, measuredAt: "2020-01-01T00:00:00Z" }));
+  } finally { await rm(keys, { recursive: true, force: true }); }
 });

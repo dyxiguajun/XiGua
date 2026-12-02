@@ -49,7 +49,9 @@ function renderSources() {
     return;
   }
   const sources = [["Codex", "codex"], ["Paseo", "paseo"], ["额度", "progress"], ["Vikunja", "vikunja"]];
-  const summary = sources.map(([name, key]) => name + " " + sourceLabels[snapshot.sources[key].status]).join(" · ");
+  sources.push(["Windows", "windows"], ["macOS", "mac"]);
+  const summary = sources.filter(([, key]) => snapshot.sources[key] && snapshot.sources[key].status !== "disabled")
+    .map(([name, key]) => name + " " + sourceLabels[snapshot.sources[key].status]).join(" · ");
   get("connection").textContent = notice ? notice + "　·　" + summary : summary;
 }
 
@@ -67,6 +69,7 @@ function quotaCard(window, expanded) {
   const remaining = 100 - window.used;
   const title = window.minutes ? window.group + " · " + (window.minutes % 60 ? window.minutes + " 分钟" : window.minutes / 60 + " 小时") : window.group;
   const card = el("article", null, "quota-card");
+  const provenance = window.device ? el("p", window.device + (window.stale ? " · 上次快照" : "") + " · " + dateTime(window.measurement), "meta") : null;
   const meter = el("meter");
   meter.min = 0;
   meter.max = 100;
@@ -79,7 +82,9 @@ function quotaCard(window, expanded) {
     time.dataset.countdown = "";
     details.append("重置于 " + dateTime(window.resetsAt) + " · ", time);
   } else details.textContent = "重置时间未知";
-  card.append(el("h3", title), el("strong", percent(remaining) + " 剩余", "quota-value"), meter, details);
+  card.append(el("h3", title));
+  if (provenance) card.append(provenance);
+  card.append(el("strong", percent(remaining) + " 剩余", "quota-value"), meter, details);
   if (window.history.length) {
     const list = el("ul", null, "history");
     window.history.slice().reverse().forEach((point) => {
@@ -257,7 +262,7 @@ async function refresh() {
       get("quota-at").textContent = snapshot.quotaObservedAt ? "采样 " + dateTime(snapshot.quotaObservedAt) : "";
       const expanded = new Set([...document.querySelectorAll("#quota details[open]")].map((node) => node.dataset.window));
       get("quota").replaceChildren(...(snapshot.windows.length ? snapshot.windows.map((window) => quotaCard(window, expanded)) :
-        [line("当前无法读取额度。请检查本机 Progress 与 Codex 登录。")]));
+        [line("当前没有可用额度。请检查已授权设备的采集状态。") ]));
       renderSessions();
       renderEvents();
       if (!get("resources").contains(document.activeElement)) renderResources();

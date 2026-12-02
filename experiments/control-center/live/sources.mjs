@@ -89,11 +89,13 @@ export function normalizeQuota(payload) {
 export function createSources(env, store) {
   const progressPort = portValue(env.PROGRESS_PORT, 5180);
   const device = short(env.FARM_DEVICE_LABEL, "本机");
-  const progress = cache(async () => {
+  let lastQuota;
+  const progress = env.FARM_PREVIEW_ORIGIN && !env.PROGRESS_PORT ? async () => ({ status: "disabled", data: null }) : cache(async () => {
     const quota = normalizeQuota(await readJson(localUrl(progressPort, "/api/codex/usage"), {
       headers: { "X-Progress-Client": "usage-v1" },
     }));
     store.recordQuota(quota);
+    lastQuota = quota;
     return { measurement: quota.measurement, windows: quota.windows.map((window) => ({
       ...window, history: store.quotaHistory(quota.account, window.id),
     })) };
@@ -141,7 +143,12 @@ export function createSources(env, store) {
     if (typeof data?.openai?.models !== "object") throw new Error("Invalid Models.dev catalog");
     return data;
   }, 6 * 60 * 60 * 1000);
-  return { progress, codex, paseo, vikunja, catalog };
+  function exportQuota(status) {
+    if (status.status !== "connected" || !lastQuota) return [];
+    const { account, measurement, windows } = lastQuota;
+    return [{ accountKey: account, measurement, windows }];
+  }
+  return { progress, codex, paseo, vikunja, catalog, exportQuota };
 }
 
 export async function gatewayModels(env) {
