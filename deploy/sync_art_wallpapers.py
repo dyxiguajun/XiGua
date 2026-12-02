@@ -18,8 +18,10 @@ MAX_BYTES = 6 * 1024 * 1024
 
 
 def fetch(url, limit):
+    # --retry-all-errors covers transient 429s from upload.wikimedia.org.
     return subprocess.check_output(['curl', '--fail', '--silent', '--show-error',
-        '--proto', '=https', '--max-time', '45', '--retry', '2', '--max-filesize', str(limit), url])
+        '--proto', '=https', '--max-time', '45', '--retry', '4', '--retry-all-errors',
+        '--retry-delay', '3', '--max-filesize', str(limit), url])
 
 
 def jpeg_size(data):
@@ -81,6 +83,21 @@ def sync_mixed(entry, directory):
         meta = info['query']['pages'][0]['imageinfo'][0]['extmetadata']
         if meta['LicenseShortName']['value'] != entry['license'] or urlsplit(entry['upstream']).hostname != 'upload.wikimedia.org':
             raise ValueError(f"Approval changed: {entry['work']}")
+    elif entry['provider'] == 'Met':
+        # Met Open Access: per-object isPublicDomain flag; v1 object endpoint.
+        obj = json.loads(fetch(f"https://collectionapi.metmuseum.org/public/collection/v1/objects/{entry['work']}", 200000))
+        if (obj.get('isPublicDomain') is not True or obj.get('objectID') != entry['work']
+                or obj.get('primaryImage') != entry['upstream']
+                or urlsplit(entry['upstream']).hostname != 'images.metmuseum.org'):
+            raise ValueError(f"Approval changed: {entry['work']}")
+    elif entry['provider'] == 'NASA':
+        # NASA media usage guidelines: public domain unless noted. The asset
+        # endpoint must still list the approved file under images-assets.nasa.gov.
+        asset = json.loads(fetch(f"https://images-api.nasa.gov/asset/{entry['work']}", 200000))
+        files = [f.get('href', '').replace('http://images-assets.nasa.gov/', 'https://images-assets.nasa.gov/')
+                 for f in asset.get('collection', {}).get('items', [])]
+        if entry['upstream'] not in files or urlsplit(entry['upstream']).hostname != 'images-assets.nasa.gov':
+            raise ValueError(f"Approval changed: {entry['work']}")
     else:
         raise ValueError('Unknown catalogue provider')
     path = directory / (entry['id'] + '.jpg')
@@ -105,7 +122,7 @@ if __name__ == '__main__':
     for item in items:
         item.update(category='东方版画', provider='Cleveland')
     mixed = json.loads(Path(__file__).with_name('mixed_wallpaper_approvals.json').read_text())
-    with ThreadPoolExecutor(max_workers=3) as pool:
+    with ThreadPoolExecutor(max_workers=2) as pool:
         items.extend(pool.map(lambda entry: sync_mixed(entry, directory), mixed))
     atomic_write(directory/'catalogue.json', json.dumps(dict(updatedAt=datetime.now(timezone.utc).isoformat(),items=items),ensure_ascii=False).encode())
     print(f'{len(items)} approved artworks synchronized')

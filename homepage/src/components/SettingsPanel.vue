@@ -59,7 +59,7 @@
                 换一张
               </button>
             </div>
-            <label>图库分类 <select v-model="libraryCategory"><option v-for="name in ['全部混合','东方版画','西方艺术','城市建筑','抽象几何','宇宙天文']" :key="name">{{name}}</option></select></label>
+            <label>图库分类 <select v-model="libraryCategory"><option v-for="name in ['全部混合','东方版画','西方艺术','城市建筑','抽象几何','宇宙天文','插画']" :key="name">{{name}}</option></select></label>
             <p class="wallpaper-credit" role="status">
               <template v-if="wallpaper?.pending">正在加载壁纸…</template>
               <template v-else-if="wallpaper?.image">

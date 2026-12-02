@@ -1,0 +1,46 @@
+[
+ {
+  "provider": "Met",
+  "work": 735292,
+  "upstream": "https://images.metmuseum.org/CRDImages/dp/original/DP869383.jpg",
+  "title": "Chaos during an earthquake",
+  "author": "José Guadalupe Posada",
+  "source": "https://www.metmuseum.org/art/collection/search/735292",
+  "license": "CC0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "licenseNote": "Met Open Access: isPublicDomain=true"
+ },
+ {
+  "provider": "Met",
+  "work": 313245,
+  "upstream": "https://images.metmuseum.org/CRDImages/ao/original/DP-26890-001.jpg",
+  "title": "Eagle Pendant",
+  "author": "Chiriquí",
+  "source": "https://www.metmuseum.org/art/collection/search/313245",
+  "license": "CC0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "licenseNote": "Met Open Access: isPublicDomain=true"
+ },
+ {
+  "provider": "Met",
+  "work": 392369,
+  "upstream": "https://images.metmuseum.org/CRDImages/dp/original/DP812916.jpg",
+  "title": "Design for Art Nouveau Loveseat with Caning",
+  "author": "Anonymous, French, 19th century",
+  "source": "https://www.metmuseum.org/art/collection/search/392369",
+  "license": "CC0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "licenseNote": "Met Open Access: isPublicDomain=true"
+ },
+ {
+  "provider": "Met",
+  "work": 392368,
+  "upstream": "https://images.metmuseum.org/CRDImages/dp/original/DP812917.jpg",
+  "title": "Designs for an Art Nouveau Table and Chair",
+  "author": "Anonymous, French, 19th century",
+  "source": "https://www.metmuseum.org/art/collection/search/392368",
+  "license": "CC0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "licenseNote": "Met Open Access: isPublicDomain=true"
+ }
+]
