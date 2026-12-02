@@ -88,19 +88,34 @@ async function reviewedWallpapers(layout, currentId, signal, allowSensitive) {
 }
 
 // Museum selections are pinned to specific CC0 works and immutable reviewed bytes.
-export async function museumWallpapers(layout, recent, signal) {
+export async function museumWallpapers(layout, recent, signal, category = "全部混合") {
   try {
     const response = await fetch('./wallpaper-library/catalogue.json', { cache: 'no-cache', signal });
     if (!response.ok) return [];
     const { items } = await response.json();
-    const approved = items.filter(item => /^[a-f0-9]{64}$/.test(item.id)
-      && item.audience === 'public' && item.license?.startsWith('CC0')
+    const accepted = items.filter(item => /^[a-f0-9]{64}$/.test(item.id)
+      && item.audience === 'public' && /^(CC0|CC BY(?:-SA)? [1-4]\.0|Public domain)/i.test(item.license)
       && meetsWallpaperResolution(item.width,item.height)
-      && httpsUrl(item.source, new Set(['www.clevelandart.org'])));
-    const rank = item => (recent.includes(item.id) ? 100 + recent.indexOf(item.id) : 0)
-      + (item.layout === layout ? 0 : 1) + Math.random();
-    return approved.map(item => ({ item, rank: rank(item) })).sort((a,b)=>a.rank-b.rank)
-      .slice(0,3).map(({item})=>({...item,pool:'museum-cache',sensitive:false,url:`./wallpaper-library/${item.id}.jpg` }));
+      && httpsUrl(item.source, new Set(['www.clevelandart.org', 'commons.wikimedia.org']))
+      && (category === '全部混合' || category === item.category));
+    const last = items.find(item => item.id === recent.at(-1));
+    const fresh = accepted.filter(item=>!recent.includes(item.id));
+    const remaining = fresh.length ? fresh : [...accepted].sort((a,b)=>recent.indexOf(a.id)-recent.indexOf(b.id)).slice(0,3);
+    const pick = group => group[Math.floor(Math.random()*group.length)];
+    const candidates=[];
+    while(remaining.length && candidates.length<3){
+      const categories=[...new Set(remaining.map(item=>item.category))];
+      const other=categories.filter(name=>name!==last?.category);
+      const chosen=pick(other.length?other:categories);
+      const family=remaining.filter(item=>item.category===chosen);
+      const source=pick([...new Set(family.map(item=>item.provider))]);
+      const pool=family.filter(item=>item.provider===source);
+      const fitted=pool.filter(item=>item.layout===layout);
+      const item=pick(fitted.length?fitted:pool);
+      remaining.splice(remaining.indexOf(item),1);
+      candidates.push({...item,pool:'museum-cache',sensitive:false,url:`./wallpaper-library/${item.id}.jpg`});
+    }
+    return candidates;
   } catch { return []; }
 }
 

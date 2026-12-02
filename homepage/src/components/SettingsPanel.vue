@@ -59,13 +59,14 @@
                 换一张
               </button>
             </div>
+            <label>图库分类 <select v-model="libraryCategory"><option v-for="name in ['全部混合','东方版画','西方艺术','城市建筑','抽象几何','宇宙天文']" :key="name">{{name}}</option></select></label>
             <p class="wallpaper-credit" role="status">
               <template v-if="wallpaper?.pending">正在加载壁纸…</template>
               <template v-else-if="wallpaper?.image">
                 <a v-if="wallpaper.image.source" :href="wallpaper.image.source" target="_blank" rel="noopener noreferrer">{{ wallpaper.image.title }}</a>
                 <template v-else>{{ wallpaper.image.title }}</template>
                 <template v-if="wallpaper.image.pool === 'local'"> · 当前使用本地备用图</template>
-                <template v-if="wallpaper.image.pool === 'museum-cache'"> · NAS 馆藏缓存</template>
+                <template v-if="wallpaper.image.pool === 'museum-cache'"> · {{wallpaper.image.category}} · {{wallpaper.image.provider}} · {{wallpaper.image.width}} × {{wallpaper.image.height}}</template>
                 <template v-if="wallpaper.image.author"> · {{ wallpaper.image.author }}</template>
                 <template v-if="wallpaper.image.license">
                   · <a :href="wallpaper.image.licenseUrl" target="_blank" rel="noopener noreferrer">{{ wallpaper.image.license }}</a>
@@ -120,7 +121,7 @@
 
 <script setup>
 import { nextTick, onMounted, ref } from "vue";
-import { useAnimate, useIntervalFn, usePreferredReducedMotion } from "@vueuse/core";
+import { useAnimate, useIntervalFn, usePreferredReducedMotion, useStorage } from "@vueuse/core";
 import { Icon } from "@vicons/utils";
 import { ChevronRight, Cog, Desktop, Moon, Sun, Times } from "@vicons/fa";
 
@@ -130,6 +131,7 @@ import WallpaperReview from "@/components/WallpaperReview.vue";
 
 defineProps({ wallpaper: Object });
 const emit = defineEmits(["session-change", "wallpaper-refresh", "wallpaper-review-change"]);
+const libraryCategory = useStorage("xigua-wallpaper-category", "全部混合");
 const creditsUrl = `${import.meta.env.BASE_URL}licenses/wallpapers.txt`;
 
 const themeChoices = [

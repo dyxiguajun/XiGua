@@ -66,6 +66,34 @@ def sync(entry, directory):
         license='CC0 · Cleveland Museum of Art',licenseUrl='https://creativecommons.org/publicdomain/zero/1.0/',audience='public')
 
 
+def sync_mixed(entry, directory):
+    from urllib.parse import urlsplit
+    from urllib.parse import urlencode
+    if entry['provider'] == 'Cleveland':
+        api = f"https://openaccess-api.clevelandart.org/api/artworks/{entry['work']}"
+        data = json.loads(fetch(api, 200000))['data']
+        if data['share_license_status'] != 'CC0' or data['images']['print']['url'] != entry['upstream']:
+            raise ValueError(f"Approval changed: {entry['work']}")
+    elif entry['provider'] == 'Wikimedia':
+        args = dict(action='query', pageids=entry['work'], prop='imageinfo', iiprop='extmetadata',
+                    iiextmetadatafilter='LicenseShortName', format='json', formatversion=2)
+        info = json.loads(fetch('https://commons.wikimedia.org/w/api.php?' + urlencode(args), 120000))
+        meta = info['query']['pages'][0]['imageinfo'][0]['extmetadata']
+        if meta['LicenseShortName']['value'] != entry['license'] or urlsplit(entry['upstream']).hostname != 'upload.wikimedia.org':
+            raise ValueError(f"Approval changed: {entry['work']}")
+    else:
+        raise ValueError('Unknown catalogue provider')
+    path = directory / (entry['id'] + '.jpg')
+    data = path.read_bytes() if path.exists() else fetch(entry['upstream'], MAX_BYTES)
+    width, height = jpeg_size(data)
+    if (hashlib.sha256(data).hexdigest() != entry['id'] or (width, height) != (entry['width'], entry['height'])
+            or min(width,height)<1080 or max(width,height)<1920 or len(data)>MAX_BYTES or len(data)*8/(width*height)<.35):
+        raise ValueError('Mixed artwork failed validation')
+    if not path.exists():
+        atomic_write(path, data)
+    return entry
+
+
 if __name__ == '__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory',type=Path)
@@ -74,5 +102,10 @@ if __name__ == '__main__':
     entries=json.loads(Path(__file__).with_name('art_wallpaper_approvals.json').read_text())
     with ThreadPoolExecutor(max_workers=3) as pool:
         items=list(pool.map(lambda entry: sync(entry,directory),entries))
+    for item in items:
+        item.update(category='东方版画', provider='Cleveland')
+    mixed = json.loads(Path(__file__).with_name('mixed_wallpaper_approvals.json').read_text())
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        items.extend(pool.map(lambda entry: sync_mixed(entry, directory), mixed))
     atomic_write(directory/'catalogue.json', json.dumps(dict(updatedAt=datetime.now(timezone.utc).isoformat(),items=items),ensure_ascii=False).encode())
     print(f'{len(items)} approved artworks synchronized')

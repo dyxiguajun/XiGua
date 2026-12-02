@@ -23,7 +23,8 @@ try {
 export const engines = definitions.map(([id,label,action,parameter])=>({id,label,action,parameter,icon:`./search-icons/${id}.svg`}));
 export const useEngines = createGlobalState(()=>{
   const preferences=useStorage('xigua-search-preferences-v1',{order:[],hidden:[],defaultId:''});
-  const legacy=useStorage('xigua-search-provider','duckduckgo');
+  const legacy=useStorage('xigua-search-provider','');
+  const onlineSuggestions=useStorage('xigua-bing-suggestions', false);
   const ordered=computed(()=>{
     const stored=Array.isArray(preferences.value?.order)?preferences.value.order:[];
     return [...new Set([...stored,...engines.map(e=>e.id)])].map(id=>engines.find(e=>e.id===id)).filter(Boolean);
@@ -33,7 +34,7 @@ export const useEngines = createGlobalState(()=>{
     const result=ordered.value.filter(e=>!hidden.includes(e.id));
     return result.length?result:[ordered.value[0]];
   });
-  const defaultId=computed(()=>enabled.value.find(e=>e.id===(preferences.value?.defaultId||legacy.value))?.id||enabled.value[0].id);
+  const defaultId=computed(()=>enabled.value.find(e=>e.id===(preferences.value?.defaultId || (legacy.value && legacy.value !== 'duckduckgo' ? legacy.value : 'bing')))?.id||enabled.value[0].id);
   const selected=ref(defaultId.value);
   const provider=computed(()=>enabled.value.find(e=>e.id===selected.value)||enabled.value.find(e=>e.id===defaultId.value));
   function update(patch){ preferences.value={...preferences.value,...patch}; }
@@ -45,5 +46,5 @@ export const useEngines = createGlobalState(()=>{
     if(visible.has(id))visible.delete(id);else visible.add(id);
     update({hidden:ordered.value.filter(e=>!visible.has(e.id)).map(e=>e.id)});
   }
-  return {ordered,enabled,provider,selected,defaultId,move,setDefault,toggle};
+  return {onlineSuggestions,ordered,enabled,provider,selected,defaultId,move,setDefault,toggle};
 });

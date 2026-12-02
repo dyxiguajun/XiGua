@@ -27,7 +27,7 @@
 
 <script setup>
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
-import { useImage, useMediaQuery } from "@vueuse/core";
+import { useImage, useMediaQuery, useStorage } from "@vueuse/core";
 import "open-props/easings.min.css";
 import coast from "../../../static/assets/cannon-beach-dusk.webp";
 import day from "../../../static/assets/whale-day.webp";
@@ -78,6 +78,7 @@ function readRecent() {
   try { const ids = JSON.parse(sessionStorage.getItem('xigua-recent-wallpapers') || '[]'); return Array.isArray(ids) ? ids.slice(-12) : []; }
   catch { return []; }
 }
+const category = useStorage("xigua-wallpaper-category", "全部混合");
 const initialPhotoId = readLastPublicPhoto();
 const fallback = shallowRef(nextFallback(props.mode));
 const currentPhoto = shallowRef(null);
@@ -178,7 +179,7 @@ async function fetchWallpaper(candidate, context, signal) {
 }
 
 watch(
-  [() => props.mode, layout, () => props.refresh, () => props.catalogueRevision, () => props.allowSensitive],
+  [() => props.mode, layout, () => props.refresh, () => props.catalogueRevision, () => props.allowSensitive, category],
   async ([mode, orientation, refresh, revision, allowSensitive], previous, onCleanup) => {
     const initial = previous.length === 0;
     const manual = !initial && refresh !== previous[2];
@@ -202,7 +203,7 @@ watch(
       const catalogueSignal = AbortSignal.any([signal, AbortSignal.timeout(4_000)]);
       const [approved, museum] = await Promise.all([
         wallpaperCandidates("approved", orientation, lastId, catalogueSignal, allowSensitive),
-        museumWallpapers(orientation, readRecent(), catalogueSignal),
+        museumWallpapers(orientation, readRecent(), catalogueSignal, category.value),
       ]);
       const candidates = [...approved, ...museum];
       for (const candidate of candidates) {

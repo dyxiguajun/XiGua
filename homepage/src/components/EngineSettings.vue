@@ -1,5 +1,7 @@
 <template>
   <details class="engine-settings"><summary>搜索引擎 · {{ enabled.length }} 项已启用</summary>
+    <label class="online-suggest"><input type="checkbox" v-model="onlineSuggestions"> 使用在线必应联想</label>
+    <small>启用后，输入中尚未提交的关键词也会发送给 Bing。</small>
     <ul><li v-for="(engine,index) in ordered" :key="engine.id">
       <label><input type="checkbox" :checked="isOn(engine.id)" :disabled="isOn(engine.id) && enabled.length===1" @change="toggle(engine.id)"> {{engine.label}}</label>
       <button type="button" :aria-label="`设 ${engine.label} 为默认`" :aria-pressed="engine.id===defaultId" :disabled="!isOn(engine.id)" @click="setDefault(engine.id)">{{ engine.id===defaultId?'默认':'设默认' }}</button>
@@ -10,7 +12,7 @@
 </template>
 <script setup>
 import {useEngines} from '@/searchEngines.js';
-const {enabled,ordered,defaultId,toggle,setDefault,move}=useEngines();
+const {onlineSuggestions,enabled,ordered,defaultId,toggle,setDefault,move}=useEngines();
 const isOn=id=>enabled.value.some(engine=>engine.id===id);
 </script>
 <style scoped>
