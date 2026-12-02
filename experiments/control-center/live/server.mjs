@@ -74,7 +74,7 @@ async function dashboard() {
     sources: { codex: health(codex), paseo: health(paseo), progress: health(progress), vikunja: health(vikunja),
       lifecycle: { status: local.status }, ...remote.statuses },
     sessions: [...remote.sessions, ...(paseo.data ?? []), ...(codex.data ?? [])],
-    windows, quotaObservedAt: progress.data?.measurement ?? null, events, resources,
+    devices: remote.devices, serverTime: Date.now(), windows, quotaObservedAt: progress.data?.measurement ?? null, events, resources,
     gatewayConfigured: Boolean(env.FARM_GATEWAY_PORT),
   };
 }

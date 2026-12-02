@@ -22,9 +22,13 @@
     <div id="connection" role="status" class="connection">正在连接本机数据源…</div>
     <section id="overview" class="view" aria-labelledby="overview-title">
       <div class="intro">
-        <div><p class="eyebrow">本机工作台</p><h1 id="overview-title">AI Farm</h1><p>查看正在运行的 Agent、最近会话和 Codex 额度。</p></div>
+        <div><p class="eyebrow">设备工作台</p><h1 id="overview-title">AI Farm</h1><p>查看正在运行的 Agent、最近会话和 Codex 额度。</p></div>
         <div class="metrics" id="metrics"></div>
       </div>
+      <section class="section" id="device-section" aria-labelledby="device-title" hidden>
+        <div class="section-title"><h2 id="device-title">设备采集</h2></div>
+        <div id="devices" class="quota-grid"></div>
+      </section>
       <section class="section" aria-labelledby="quota-title">
         <div class="section-title">
           <h2 id="quota-title">Codex 额度</h2><span id="quota-at" class="meta"></span>

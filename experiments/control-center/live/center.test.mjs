@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
+import { openStore } from "./store.mjs";
 import { once } from "node:events";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -9,7 +10,7 @@ import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { normalizeQuota } from "./sources.mjs";
-import { createReceiver, previewPolicy } from "./collector.mjs";
+import { collectorExpiryMs, createReceiver, previewPolicy } from "./collector.mjs";
 
 const window = { usedPercent: 7, windowDurationMins: 300, resetsAt: 1_900_000_000 };
 const group = { limitId: "codex", primary: window, secondary: { ...window, windowDurationMins: 10_080 } };
@@ -129,7 +130,10 @@ test("collector authorization, deduplication and measurement freshness", async (
     await writeFile(join(keys, "windows.token"), windowsToken);
     await writeFile(join(keys, "mac.token"), macToken);
     let writes = 0;
-    const receiver = await createReceiver(keys, { recordQuota() { writes++; }, quotaHistory() { return []; } });
+    const saved = new Map();
+    const receiver = await createReceiver(keys, { recordQuota() { writes++; }, quotaHistory() { return []; },
+      collectorSnapshot(device) { return saved.get(device); },
+      saveCollectorSnapshot(device, value) { saved.set(device, value); } });
     assert.equal(receiver.identify("Bearer nope"), null);
     assert.equal(receiver.identify("Bearer " + macToken), "mac");
     assert.equal(receiver.identify("Bearer " + windowsToken), "windows");
@@ -148,4 +152,47 @@ test("collector authorization, deduplication and measurement freshness", async (
     assert.ok(!JSON.stringify(dashboard).includes("synthetic-session"));
     assert.throws(() => receiver.accept("mac", { ...report, measuredAt: "2020-01-01T00:00:00Z" }));
   } finally { await rm(keys, { recursive: true, force: true }); }
+});
+
+test("device freshness follows measurements through silence, partial reports and receiver restart", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "xigua-collector-freshness-"));
+  const stamp = Date.now();
+  let clock = stamp;
+  let store = openStore(directory);
+  const reading = (delayMs, used = 17) => ({
+    schemaVersion: 1, measuredAt: new Date(stamp + delayMs).toISOString(), sessionsObservedAt: null,
+    sessions: [], quota: [{ accountKey: "synthetic-device-account", measurement: new Date(stamp + delayMs).toISOString(),
+      windows: [{ id: "week", group: "Codex", minutes: 10080, used, resetsAt: null }] }],
+  });
+  try {
+    await writeFile(join(directory, "windows.token"), "a".repeat(64));
+    await writeFile(join(directory, "mac.token"), "b".repeat(64));
+    let receiver = await createReceiver(directory, store, () => clock);
+    receiver.accept("windows", reading(0));
+    receiver.accept("mac", reading(0, 22));
+    clock = stamp + collectorExpiryMs - 1;
+    assert.equal(receiver.dashboard().statuses.windows.status, "connected");
+    clock++;
+    receiver.accept("mac", reading(collectorExpiryMs, 24));
+    receiver.accept("windows", { ...reading(collectorExpiryMs), quota: [] });
+    let state = receiver.dashboard();
+    assert.equal(state.statuses.windows.status, "stale");
+    assert.equal(state.statuses.windows.observedAt, reading(0).measuredAt);
+    assert.equal(state.statuses.mac.status, "connected");
+
+    store.close();
+    store = openStore(directory);
+    receiver = await createReceiver(directory, store, () => clock);
+    assert.equal(receiver.dashboard().statuses.windows.status, "stale");
+    clock++;
+    receiver.accept("windows", reading(collectorExpiryMs + 1, 20));
+    state = receiver.dashboard();
+    assert.equal(state.statuses.windows.status, "connected");
+    assert.equal(state.statuses.windows.observedAt, reading(collectorExpiryMs + 1).measuredAt);
+    assert.equal(state.windows[0].used, 20);
+    assert.ok(state.windows[0].history.some(({ used }) => used === 17));
+  } finally {
+    store.close();
+    await rm(directory, { recursive: true, force: true });
+  }
 });

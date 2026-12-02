@@ -22,6 +22,7 @@ export function openStore(directory) {
     "CREATE INDEX IF NOT EXISTS quota_time ON quota(observed)",
     "CREATE TABLE IF NOT EXISTS resource (id TEXT PRIMARY KEY, fingerprint TEXT UNIQUE NOT NULL, value TEXT NOT NULL)",
     "CREATE TABLE IF NOT EXISTS imports (id TEXT PRIMARY KEY, document TEXT NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS collector_snapshot (device TEXT PRIMARY KEY, document TEXT NOT NULL)",
   ].join(";"));
   const sample = db.prepare("INSERT OR IGNORE INTO quota VALUES (?, ?, ?, ?, ?)");
   const history = db.prepare("SELECT observed AS at, reset AS resetsAt, used FROM quota WHERE account=? AND window=? ORDER BY observed DESC LIMIT 48");
@@ -34,7 +35,15 @@ export function openStore(directory) {
   const saveImport = db.prepare("INSERT INTO imports VALUES ('progress', ?) ON CONFLICT(id) DO UPDATE SET document=excluded.document");
   const getImport = db.prepare("SELECT document FROM imports WHERE id='progress'");
 
+  const saveSnapshot = db.prepare("INSERT INTO collector_snapshot VALUES (?, ?) ON CONFLICT(device) DO UPDATE SET document=excluded.document");
+  const getSnapshot = db.prepare("SELECT document FROM collector_snapshot WHERE device=?");
+
   return {
+    saveCollectorSnapshot(device, snapshot) { saveSnapshot.run(device, JSON.stringify(snapshot)); },
+    collectorSnapshot(device) {
+      const row = getSnapshot.get(device);
+      return row ? JSON.parse(row.document) : null;
+    },
     recordQuota({ account, measurement, windows }) {
       db.exec("BEGIN IMMEDIATE");
       try {

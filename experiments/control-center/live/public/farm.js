@@ -14,6 +14,8 @@ const resourceLabels = { pending: "待确认", active: "已启用", paused: "已
 const healthLabels = { unchecked: "未检查", listed: "已取得模型列表", empty: "模型列表为空", unavailable: "网关不可用" };
 const verificationLabels = { stale: "待来源刷新", historical: "历史资料", partial: "部分核实", unverified: "待核实", declared: "登记日期" };
 const fmtDate = new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" });
+const fmtSample = new Intl.DateTimeFormat("zh-CN", { year: "numeric", month: "short", day: "numeric",
+  hour: "2-digit", minute: "2-digit", second: "2-digit", timeZoneName: "short" });
 const fmtDay = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" });
 const fmtNumber = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 2 });
 const dateTime = (value) => value ? fmtDate.format(new Date(value)) : "未知";
@@ -24,6 +26,7 @@ let snapshot;
 let loading;
 let notice;
 let catalogRequest = 0;
+let clockOffset = 0;
 
 async function request(path, body) {
   const options = { headers: { "X-XiGua-Farm": "v1" } };
@@ -65,11 +68,57 @@ function renderView() {
   }
 }
 
+function renderDevices() {
+  const devices = snapshot.devices ?? [];
+  get("device-section").hidden = !devices.length;
+  get("devices").replaceChildren(...devices.map((device) => {
+    const card = el("article", null, "quota-card device-card");
+    card.dataset.device = device.id;
+    card.dataset.sampledAt = device.sampledAt ?? "";
+    card.dataset.staleAfter = device.staleAfterSeconds;
+    const heading = el("div", null, "section-title");
+    const badge = el("span", null, "state");
+    badge.dataset.freshness = "";
+    heading.append(el("h3", device.label), badge);
+    const sample = el("p", null, "details");
+    if (device.sampledAt) {
+      const time = el("time", fmtSample.format(new Date(device.sampledAt)));
+      time.dateTime = device.sampledAt;
+      const age = el("span");
+      age.dataset.sampleAge = "";
+      sample.append("最后成功采样 ", time, " · ", age);
+    } else sample.textContent = "尚未收到成功采样";
+    card.append(heading, sample, el("p", "每 " + device.intervalSeconds + " 秒上报 · " +
+      fmtNumber.format(device.staleAfterSeconds / 60) + " 分钟后过期", "meta"));
+    return card;
+  }));
+}
+
+function tickDevices() {
+  for (const card of get("devices").children) {
+    const badge = card.querySelector("[data-freshness]");
+    const seconds = Math.max(0, Math.floor((Date.now() + clockOffset - Date.parse(card.dataset.sampledAt)) / 1000));
+    const stale = seconds >= Number(card.dataset.staleAfter);
+    const label = !card.dataset.sampledAt ? "等待采样" : stale ? "数据已过期" : "数据新鲜";
+    if (badge.textContent !== label) {
+      badge.textContent = label;
+      badge.classList.toggle("stale", stale);
+      badge.classList.toggle("good", label === "数据新鲜");
+    }
+    const age = card.querySelector("[data-sample-age]");
+    if (age) {
+      const units = [[Math.floor(seconds / 86400), " 天 "], [Math.floor(seconds / 3600) % 24, " 小时 "],
+        [Math.floor(seconds / 60) % 60, " 分 "], [seconds % 60, " 秒前"]];
+      age.textContent = units.filter(([amount, unit]) => amount || unit === " 秒前").map(([amount, unit]) => amount + unit).join("");
+    }
+  }
+}
+
 function quotaCard(window, expanded) {
   const remaining = 100 - window.used;
   const title = window.minutes ? window.group + " · " + (window.minutes % 60 ? window.minutes + " 分钟" : window.minutes / 60 + " 小时") : window.group;
   const card = el("article", null, "quota-card");
-  const provenance = window.device ? el("p", window.device + (window.stale ? " · 上次快照" : "") + " · " + dateTime(window.measurement), "meta") : null;
+  const provenance = window.device ? el("p", window.device + (window.stale ? " · 已过期，保留上次读数" : "") + " · 采样 " + fmtSample.format(new Date(window.measurement)), "meta") : null;
   const meter = el("meter");
   meter.min = 0;
   meter.max = 100;
@@ -101,6 +150,7 @@ function quotaCard(window, expanded) {
 }
 
 function tick() {
+  tickDevices();
   for (const time of document.querySelectorAll("time[data-countdown]")) {
     const s = Math.ceil((Date.parse(time.dateTime) - Date.now()) / 1000);
     if (s <= 0) {
@@ -251,7 +301,9 @@ async function refresh() {
   loading = (async () => {
     try {
       snapshot = await request("/api/dashboard");
+      clockOffset = Number.isFinite(snapshot.serverTime) ? snapshot.serverTime - Date.now() : 0;
       renderSources();
+      renderDevices();
       const counts = [[snapshot.sessions.filter(active).length, "运行中"], [snapshot.sessions.length, "已读取会话"],
         [snapshot.resources.filter((r) => r.status === "active").length, "已启用资源"]];
       get("metrics").replaceChildren(...counts.map(([value, label]) => {
@@ -318,5 +370,5 @@ get("event-filter").addEventListener("change", renderEvents);
 window.addEventListener("hashchange", renderView);
 renderView();
 void refresh();
-setInterval(() => { if (!document.hidden) void refresh(); }, 60_000);
+setInterval(() => { if (!document.hidden) void refresh(); }, 30_000);
 setInterval(tick, 1000);

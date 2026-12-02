@@ -1,11 +1,12 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { readJson } from "./sources.mjs";
 import { RequestError } from "./store.mjs";
 
 const devices = { windows: "Windows", mac: "macOS" };
-const expiryMs = 180_000;
+export const collectorIntervalMs = 60_000;
+export const collectorExpiryMs = collectorIntervalMs * 3;
 const text = (value, limit = 80) => typeof value === "string" ? value.trim().slice(0, limit) : "";
 const iso = (value) => {
   if (typeof value !== "string") return null;
@@ -23,7 +24,7 @@ export function previewPolicy(env) {
   return { url, allows: (user) => typeof user === "string" && allowed.includes(user.toLowerCase()) };
 }
 
-export async function createReceiver(keyDirectory, store) {
+export async function createReceiver(keyDirectory, store, now = Date.now) {
   const tokens = new Map();
   const snapshots = new Map();
   if (keyDirectory) {
@@ -31,6 +32,8 @@ export async function createReceiver(keyDirectory, store) {
       const secret = (await readFile(join(keyDirectory, device + ".token"), "utf8")).trim();
       if (!/^[\da-f]{64}$/i.test(secret)) throw new Error("Invalid collector key file");
       tokens.set(device, digest("Bearer " + secret));
+      const saved = store.collectorSnapshot(device);
+      if (saved) snapshots.set(device, saved);
     }
   }
 
@@ -42,13 +45,14 @@ export async function createReceiver(keyDirectory, store) {
       return null;
     },
     accept(device, body) {
-      const now = Date.now();
+      const receivedAt = now();
       const measuredAt = iso(body?.measuredAt);
       const measured = Date.parse(measuredAt);
-      if (body?.schemaVersion !== 1 || !measuredAt || measured < now - expiryMs || measured > now + 30_000 ||
+      if (body?.schemaVersion !== 1 || !measuredAt || measured < receivedAt - collectorExpiryMs || measured > receivedAt + 30_000 ||
         !Array.isArray(body.sessions) || body.sessions.length > 100 || !Array.isArray(body.quota) || body.quota.length > 32)
         throw new RequestError(422, "采集快照无效或已过期");
-      if (snapshots.get(device)?.measuredAt >= measuredAt) return;
+      const previous = snapshots.get(device);
+      if (previous?.measuredAt >= measuredAt) return;
       const data = [];
       for (const quota of body.quota) {
         const account = text(quota?.accountKey, 128);
@@ -75,28 +79,42 @@ export async function createReceiver(keyDirectory, store) {
         device: devices[device], status: states.has(entry.status) ? entry.status : "unknown",
         source: entry.source === "Paseo" ? "Paseo" : "Codex", provider: "Codex", updatedAt: iso(entry.updatedAt),
       }));
-      snapshots.set(device, { measuredAt, receivedAt: now, sessions, data });
+      const sessionAt = iso(body.sessionsObservedAt ?? (body.sessionsObservedAt === undefined && sessions.length ? measuredAt : null));
+      const acceptedSessions = sessionAt && Date.parse(sessionAt) <= measured + 30_000 && sessionAt > (previous?.sessionAt ?? "");
+      const oldReports = new Map(previous?.data.map((report) => [report.key, report]));
+      const reports = data.length ? data.map((report) => oldReports.get(report.key)?.measurement > report.measurement
+        ? oldReports.get(report.key) : report) : previous?.data ?? [];
+      const sampledAt = [previous?.sampledAt, acceptedSessions ? sessionAt : null, ...reports.map((report) => report.measurement)]
+        .filter(Boolean).sort().at(-1) ?? null;
+      const snapshot = { measuredAt, sampledAt, sessionAt: acceptedSessions ? sessionAt : previous?.sessionAt ?? null,
+        sessions: acceptedSessions ? sessions : previous?.sessions ?? [], data: reports };
+      store.saveCollectorSnapshot(device, snapshot);
+      snapshots.set(device, snapshot);
     },
     dashboard() {
-      const now = Date.now();
+      const current = now();
       const accounts = new Map();
       const statuses = {};
       const sessions = [];
+      const cards = [];
       for (const device of tokens.keys()) {
         const snapshot = snapshots.get(device);
-        const stale = snapshot && now - snapshot.receivedAt > expiryMs;
-        statuses[device] = {
-          status: snapshot ? stale ? "stale" : "connected" : "unavailable",
-          observedAt: snapshot?.measuredAt ?? null,
-        };
+        const sampledAt = snapshot?.sampledAt ?? null;
+        const stale = sampledAt && current - Date.parse(sampledAt) >= collectorExpiryMs;
+        const status = sampledAt ? stale ? "stale" : "connected" : "unavailable";
+        statuses[device] = { status, observedAt: sampledAt };
+        cards.push({ id: device, label: devices[device], status, sampledAt, staleAfterSeconds: collectorExpiryMs / 1000,
+          intervalSeconds: collectorIntervalMs / 1000 });
         if (!snapshot) continue;
-        sessions.push(...snapshot.sessions.map((item) => stale ? { ...item, status: "unknown" } : item));
+        const sessionsStale = !snapshot.sessionAt || current - Date.parse(snapshot.sessionAt) >= collectorExpiryMs;
+        sessions.push(...snapshot.sessions.map((item) => sessionsStale ? { ...item, status: "unknown" } : item));
         for (const report of snapshot.data) {
+          const quotaStale = current - Date.parse(report.measurement) >= collectorExpiryMs;
           for (const window of report.windows) {
             const slot = JSON.stringify([report.key, window.id]);
             const existing = accounts.get(slot);
-            if (!existing || (existing.stale && !stale) || (Boolean(existing.stale) === Boolean(stale) && report.measurement > existing.measurement))
-              accounts.set(slot, { ...report, window, stale, device });
+            if (!existing || (existing.stale && !quotaStale) || (existing.stale === quotaStale && report.measurement > existing.measurement))
+              accounts.set(slot, { key: report.key, measurement: report.measurement, window, stale: quotaStale, device });
           }
         }
       }
@@ -104,12 +122,12 @@ export async function createReceiver(keyDirectory, store) {
         ...window, id: key.slice(0, 14) + ":" + window.id, device: devices[device], measurement, stale: Boolean(stale),
         history: store.quotaHistory(key, window.id),
       }));
-      return { statuses, sessions, windows };
+      return { statuses, sessions, windows, devices: cards };
     },
   };
 }
 
-export async function startPublisher(env, readSample, { unref = true } = {}) {
+export async function startPublisher(env, readSample, { unref = true, once = false } = {}) {
   if (!env.FARM_COLLECTOR_TARGET) return;
   const url = new URL(env.FARM_COLLECTOR_TARGET);
   if (url.protocol !== "https:" || url.pathname !== "/api/collector" || url.username || url.password || url.search || url.hash)
@@ -119,26 +137,35 @@ export async function startPublisher(env, readSample, { unref = true } = {}) {
   let pending = false;
   let lastResult;
   async function publish() {
-    if (pending) return;
+    if (pending) return false;
     pending = true;
     try {
+      if (env.FARM_COLLECTOR_PAUSE_FILE && await access(env.FARM_COLLECTOR_PAUSE_FILE).then(() => true, (error) => {
+        if (error.code !== "ENOENT") throw error;
+        return false;
+      })) return false;
       const { sources, sessions, quota } = await readSample();
       const available = [sources.codex, sources.paseo, sources.progress].some((source) => source.status === "connected");
       if (!available) throw new Error("Local snapshot unavailable");
       const summary = {
         schemaVersion: 1, measuredAt: new Date().toISOString(), quota,
+        sessionsObservedAt: [sources.codex, sources.paseo].filter((source) => source.status === "connected")
+          .map((source) => source.observedAt).filter(Boolean).sort().at(-1) ?? null,
         sessions: sessions.filter(({ source }) => (source === "Paseo" ? sources.paseo : sources.codex).status === "connected").slice(0, 100).map(({ id, status, source, project, updatedAt }) => ({ id, status, source, project, updatedAt })),
       };
       await readJson(url, { method: "POST", headers: { "Content-Type": "application/json",
         Authorization: "Bearer " + token }, body: JSON.stringify(summary) });
       if (lastResult !== true) console.log("Private NAS collector connected");
       lastResult = true;
+      return true;
     } catch {
       if (lastResult !== false) console.warn("Private NAS collector unavailable");
       lastResult = false;
+      return false;
     } finally { pending = false; }
   }
+  if (once) return publish();
   void publish();
-  const timer = setInterval(publish, 60_000);
+  const timer = setInterval(publish, collectorIntervalMs);
   if (unref) timer.unref();
 }

@@ -1,18 +1,50 @@
+import { basename, win32 } from "node:path";
+import { pathToFileURL } from "node:url";
+import { readCodex } from "../bridge.mjs";
 import { startPublisher } from "./collector.mjs";
 import { normalizeQuota, portValue, readJson } from "./sources.mjs";
 
 const env = process.env;
 const centerPort = portValue(env.FARM_CENTER_PORT, 18774);
 const progressPort = portValue(env.PROGRESS_PORT, 5180);
+const once = process.argv.includes("--once");
 if (!env.FARM_COLLECTOR_TARGET) throw new Error("Collector destination required");
 
-await startPublisher(env, async () => {
-  const [dashboard, report] = await Promise.allSettled([
-    readJson("http://127.0.0.1:" + centerPort + "/api/dashboard", { headers: { "X-XiGua-Farm": "v1" } }),
-    readJson("http://127.0.0.1:" + progressPort + "/api/codex/usage", {
+async function readUsage() {
+  try {
+    return normalizeQuota(await readJson("http://127.0.0.1:" + progressPort + "/api/codex/usage", {
       headers: { "X-Progress-Client": "usage-v1" },
-    }).then(normalizeQuota),
-  ]);
+    }));
+  } catch (cause) {
+    if (!env.FARM_PROGRESS_AGENT_MODULE) throw cause;
+    const { CodexAgent } = await import(pathToFileURL(env.FARM_PROGRESS_AGENT_MODULE));
+    const agent = new CodexAgent();
+    try { return normalizeQuota(await agent.usage()); }
+    finally { agent.stop(); }
+  }
+}
+
+async function readSessions() {
+  try {
+    const result = await readJson("http://127.0.0.1:" + centerPort + "/api/dashboard", {
+      headers: { "X-XiGua-Farm": "v1" },
+    });
+    const appSources = [result.sources.codex, result.sources.paseo];
+    if (appSources.some((source) => source?.status === "connected")) return result;
+  } catch {
+    // The standalone reader can run before the local preview starts.
+  }
+  const result = await readCodex();
+  return { sources: { codex: { status: "connected", observedAt: new Date().toISOString() } },
+    sessions: result.data.slice(0, 8).map((thread) => ({
+      id: thread.id, source: "Codex", status: thread.status?.type ?? "unknown",
+      project: typeof thread.cwd === "string" ? basename(win32.basename(thread.cwd)) : null,
+      updatedAt: Number.isFinite(thread.updatedAt) ? new Date(thread.updatedAt * 1000).toISOString() : null,
+    })) };
+}
+
+const published = await startPublisher(env, async () => {
+  const [dashboard, report] = await Promise.allSettled([readSessions(), readUsage()]);
   const local = dashboard.status === "fulfilled" ? dashboard.value : { sessions: [], sources: {} };
   const active = (key) => local.sources[key] ?? { status: "unavailable" };
   const quota = report.status === "fulfilled" ? [{
@@ -21,4 +53,6 @@ await startPublisher(env, async () => {
   return { sources: { codex: active("codex"), paseo: active("paseo"), progress: {
     status: quota.length ? "connected" : "unavailable",
   } }, sessions: local.sessions.filter((session) => session.source === "Codex" || session.source === "Paseo"), quota };
-}, { unref: false });
+}, { unref: false, once });
+
+if (once && !published) process.exitCode = 1;

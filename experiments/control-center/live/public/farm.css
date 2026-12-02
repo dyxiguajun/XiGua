@@ -55,6 +55,9 @@ h3 { font-size:1rem; overflow-wrap:anywhere; }
 .section-title, .toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.7rem; }
 .section-title { margin-bottom:.8rem; }
 .quota-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr)); gap:.8rem; }
+.device-card .state { margin-inline-start: .45rem; }
+.state.stale { color: var(--farm-text); border-style: dashed; }
+.device-card .details { font-variant-numeric: tabular-nums; }
 .quota-value { display:block; margin:.3rem 0; font-size:1.75rem; letter-spacing:-.035em; }
 meter { width:100%; height:.9rem; accent-color:var(--farm-accent); }
 meter::-webkit-meter-bar { background:var(--farm-track); border:0; }
