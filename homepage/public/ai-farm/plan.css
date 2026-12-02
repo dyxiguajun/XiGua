@@ -1,0 +1,115 @@
+:root {
+  color-scheme: light;
+  --canvas: #eef1f5;
+  --ink: #192537;
+  --muted: #40516a;
+  --glass: #ffffff8f;
+  --glass-strong: #fbfdffd9;
+  --line: #ffffffc4;
+  --divider: #354a6622;
+  --accent: #07594b;
+  --accent-bg: #d9f7ec;
+  --focus: #17668f;
+  --shadow: 0 16px 52px #2738521c, inset 0 1px #ffffff7d;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  isolation: isolate;
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font: 16px/1.58 system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+a { color: inherit; text-decoration: none; }
+a:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+h1, h2, h3, p, ol { margin: 0; }
+ol { list-style: none; padding: 0; }
+main, .top, footer { width: min(100% - 2rem, 70rem); margin-inline: auto; }
+.top {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 1.3rem 0;
+  border-bottom: 1px solid var(--divider);
+  color: var(--muted);
+  font-size: .88rem;
+}
+.brand { font-size: 1.2rem; font-weight: 760; color: var(--ink); }
+.intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(16rem, .85fr);
+  align-items: center;
+  gap: clamp(1.25rem, 6vw, 6rem);
+  padding-block: clamp(2.5rem, 7vw, 6rem) clamp(2.5rem, 6vw, 5rem);
+}
+h1 {
+  font-size: clamp(3.7rem, 8vw, 7.25rem);
+  font-weight: 780;
+  line-height: .89;
+  letter-spacing: -.055em;
+  margin: .24em 0 .19em -.055em;
+}
+.status { color: var(--accent); font-size: .86rem; font-weight: 720; }
+.lede { max-width: 30em; color: var(--muted); font-size: clamp(1.02rem, 1.55vw, 1.22rem); }
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .65rem 1.15rem;
+  margin-top: 1.3rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 680;
+  transition: transform 180ms var(--flow-spring);
+}
+.action:hover { transform: translateY(-2px); }
+.action:active { transform: scale(.94); }
+.glass {
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  background: var(--glass);
+  box-shadow: var(--shadow);
+  -webkit-backdrop-filter: blur(22px) saturate(1.45);
+  backdrop-filter: blur(22px) saturate(1.45);
+}
+.system { padding: clamp(1.1rem, 2.6vw, 2rem); }
+.system h2, .details h2 { font-size: clamp(1.28rem, 2.35vw, 1.65rem); letter-spacing: -.035em; }
+.system ol { display: grid; gap: .7rem; margin-top: 1rem; }
+.system li { padding: .65rem .85rem; border: 1px solid var(--line); border-radius: 16px; background: var(--glass); }
+.system li strong, .system li span { display: block; }
+.system li span, .details p { color: var(--muted); font-size: .92rem; }
+.details { scroll-margin: 1rem; margin-bottom: 2.5rem; }
+.details h2 { margin-bottom: .8rem; }
+.details h3 { margin-bottom: .2rem; font-size: 1.03rem; }
+.principles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .85rem; }
+.principles article { padding: 1.2rem; }
+.roadmap { padding: .55rem 1.2rem; }
+.roadmap li { display: grid; grid-template-columns: 5.25rem minmax(0, 1fr); align-items: baseline; gap: .6rem; padding: .85rem 0; }
+.roadmap li + li { border-top: 1px solid var(--divider); }
+.roadmap li > span { color: var(--accent); font-size: .82rem; font-weight: 700; }
+footer { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); color: var(--muted); font-size: .86rem; }
+.dock {
+  position: fixed;
+  z-index: 2;
+  left: 50%;
+  bottom: calc(.7rem + env(safe-area-inset-bottom));
+  display: flex;
+  gap: .125rem;
+  padding: .22rem;
+  background: var(--glass-strong);
+  border-radius: 999px;
+  transform: translateX(-50%);
+}
+.dock a { display: grid; place-items: center; grid-auto-flow: column; gap: .3rem; min-height: 44px; padding: .3rem .65rem; border-radius: inherit; font-size: .83rem; white-space: nowrap; }
+.dock a:hover { background: var(--accent-bg); color: var(--accent); }
+@media (max-width: 690px) {
+  .intro, .principles { grid-template-columns: minmax(0, 1fr); }
+  .intro { gap: 1.5rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .action { transition: none; }
+  .action:hover, .action:active { transform: none; }
+}

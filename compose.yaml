@@ -11,6 +11,7 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:18880:8080"
+      - "127.0.0.1:18889:8086"
     read_only: true
     mem_limit: 96m
     cpus: 0.50

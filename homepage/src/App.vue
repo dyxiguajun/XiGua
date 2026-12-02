@@ -17,16 +17,33 @@
       </div>
     </section>
   </main>
+  <nav class="home-dock cards" aria-label="快捷导航">
+    <a v-if="statusEnabled" href="#status-title">
+      <Icon size="15" aria-hidden="true"><Heartbeat /></Icon>
+      状态
+    </a>
+    <a href="/blog/">
+      <Icon size="15" aria-hidden="true"><BookOpen /></Icon>
+      博客
+    </a>
+    <a href="/ai-farm/">
+      <Icon size="15" aria-hidden="true"><Leaf /></Icon>
+      AI Farm
+    </a>
+  </nav>
 </template>
 
 <script setup>
 import { computed, ref, watch } from "vue";
 import { useColorMode } from "@vueuse/core";
+import { Icon } from "@vicons/utils";
+import { BookOpen, Heartbeat, Leaf } from "@vicons/fa";
 import MainLeft from "@/views/Main/Left.vue";
 import MainRight from "@/views/Main/Right.vue";
 import Background from "@/components/Background.vue";
 import SettingsPanel from "@/components/SettingsPanel.vue";
 
+const statusEnabled = import.meta.env.VITE_HOME_STATUS === "true";
 const homeUser = ref(null);
 const sensitiveWallpaper = ref(false);
 const allowSensitive = computed(() => homeUser.value?.role === "admin" && sensitiveWallpaper.value);
@@ -37,7 +54,7 @@ const activeMode = theme.state;
 
 watch(activeMode, (mode) => {
   document.querySelector('meta[name="theme-color"]')
-    ?.setAttribute("content", mode === "dark" ? "#10252a" : "#dbe9e6");
+    ?.setAttribute("content", mode === "dark" ? "#0e131b" : "#eef1f5");
 }, { immediate: true });
 </script>
 
@@ -52,6 +69,7 @@ watch(activeMode, (mode) => {
   height: 100vh;
   height: 100dvh;
   padding: clamp(1rem, 3vw, 2.5rem);
+  padding-bottom: calc(4.75rem + env(safe-area-inset-bottom));
   overflow: hidden;
 }
 
@@ -82,6 +100,41 @@ watch(activeMode, (mode) => {
   border-radius: 0.75rem;
 }
 
+.home-dock {
+  position: fixed;
+  z-index: 8;
+  inset: auto auto calc(0.7rem + env(safe-area-inset-bottom)) 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background-color: var(--glass-strong);
+  -webkit-backdrop-filter: blur(28px) saturate(1.5);
+  backdrop-filter: blur(28px) saturate(1.5);
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 2.75rem;
+    border-radius: inherit;
+    padding-inline: 0.85rem;
+    color: var(--ink);
+    font-size: 0.84rem;
+    font-weight: 650;
+    white-space: nowrap;
+    transition: transform 180ms var(--flow-spring), background-color 180ms ease;
+
+    .xicon { color: var(--xigua-icon-ink); }
+
+    &:hover { background-color: var(--card-hover-bg); }
+    &:active { transform: scale(0.94); }
+  }
+}
+
 @media (min-width: 801px) {
   .profile-scroll {
     // Keep the avatar shadow inside the scrollport without shifting the profile.
@@ -100,7 +153,7 @@ watch(activeMode, (mode) => {
     min-height: 100vh;
     min-height: 100svh;
     max-width: 42rem;
-    padding-block: 2.5rem;
+    padding-block: 2.5rem calc(5.5rem + env(safe-area-inset-bottom));
     overflow: visible;
     margin-inline: auto;
   }
@@ -122,7 +175,7 @@ watch(activeMode, (mode) => {
 
 @media (max-height: 640px) and (min-width: 801px) {
   .container {
-    padding-block: 1rem;
+    padding-top: 1rem;
   }
 }
 </style>

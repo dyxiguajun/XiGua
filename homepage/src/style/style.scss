@@ -12,37 +12,39 @@ The MIT license is available in public/licenses/imsyy-home.txt.
 :root {
   color-scheme: light;
   font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
-  --ink: #162e29;
-  --ink-soft: #3f5b54;
-  --xigua-icon-ink: #23493f;
-  --xigua-control-radius: 0.8rem;
+  --ink: #162536;
+  --ink-soft: #35475f;
+  --xigua-icon-ink: #28524d;
+  --xigua-control-radius: 999px;
   --link-icon-ink: var(--xigua-icon-ink);
-  --card-bg: #f8fffdce;
-  --card-border: #f0fff5bd;
-  --card-hover-bg: #f4fffbf2;
-  --card-radius: 1.15rem;
-  --card-shadow: 0 7px 26px #264b4020, inset 0 1px #ffffff8a;
-  --highlight-bg: #e4f7edf0;
-  --highlight-hover-bg: #f0fff6;
-  --tile-tint: #d7ede6;
-  --name-ink: #163a32;
-  --name-shadow: 0 3px 19px #ebffeed9;
-  --line-shadow: 0 1px 8px #f2fffaeb;
-  --cover-bg: #dbe9e6;
-  --cover-scrim: #f0faf66b;
-  --art-scrim: #ecf6fb19;
-  --aurora-teal: #9fddc7b8;
-  --aurora-blue: #aebaeb80;
-  --aurora-lilac: #d8c9f085;
+  --card-bg: rgb(249 252 255 / 58%);
+  --glass-strong: rgb(251 253 255 / 79%);
+  --glass-fallback: #e7edf6;
+  --flow-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --card-border: rgb(255 255 255 / 72%);
+  --card-hover-bg: var(--glass-strong);
+  --card-radius: 26px;
+  --card-shadow: 0 9px 34px #1f2d461e, inset 0 1px #ffffff80;
+  --highlight-bg: #e1fff1b3;
+  --highlight-hover-bg: #ebfff6ee;
+  --tile-tint: #effffdb3;
+  --name-ink: #182d3e;
+  --name-shadow: 0 2px 12px #ebf8ffe0, 0 2px 34px #e9f6ff;
+  --line-shadow: 0 1px 12px #f2f6ffeb;
+  --cover-bg: #eef1f5;
+  --cover-scrim: #eef1f549;
+  --art-scrim: #ecf2fb29;
+  --aurora-sky: #62adffa8;
+  --aurora-violet: #b294ffc4;
+  --aurora-rose: #ffa8c6c9;
+  --aurora-mint: #78e0b2b8;
   --focus-ring: var(--xigua-focus-ring);
   --logo-border: #e9fff7;
   --logo-bg: #d7eee5;
   --logo-shadow: 0 0 0 1px #69ab9470, 0 7px 20px #19483c46;
   --social-hover: #eafff2aa;
-  --summary-bg: #ecf5f1;
-  --profile-ink: #effcf5;
-  --profile-surface: radial-gradient(ellipse at 85% 0%, #3e7065, transparent 78%), #193a37;
-  --profile-border: #87a69fb3;
+  --summary-bg: #e8f1f4;
+  --quote-ink: #245a58;
   color: var(--ink);
 }
 
@@ -51,9 +53,11 @@ The MIT license is available in public/licenses/imsyy-home.txt.
   --ink: #edf7f3;
   --ink-soft: #bbd1ca;
   --xigua-icon-ink: #c5ecd9;
-  --card-bg: #192e30d9;
-  --card-border: #c9f9eb30;
-  --card-hover-bg: #244144ed;
+  --card-bg: rgb(20 28 43 / 69%);
+  --glass-strong: rgb(22 30 46 / 87%);
+  --glass-fallback: #1c2433;
+  --card-border: rgb(226 237 255 / 25%);
+  --card-hover-bg: var(--glass-strong);
   --card-shadow: 0 8px 28px #080e1740, inset 0 1px #e1fff00b;
   --highlight-bg: #284945e8;
   --highlight-hover-bg: #315752;
@@ -61,19 +65,19 @@ The MIT license is available in public/licenses/imsyy-home.txt.
   --name-ink: #edfff7;
   --name-shadow: 0 3px 19px #021614c7;
   --line-shadow: 0 1px 8px #051719e6;
-  --cover-bg: #10252a;
-  --cover-scrim: #0e1d29a3;
-  --art-scrim: #0b171d30;
-  --aurora-teal: #346e61ac;
-  --aurora-blue: #344b8a8c;
-  --aurora-lilac: #594c7e65;
+  --cover-bg: #0e131b;
+  --cover-scrim: #0b14258c;
+  --art-scrim: #10162722;
+  --aurora-sky: #2864cea6;
+  --aurora-violet: #7852dca1;
+  --aurora-rose: #b84d8591;
+  --aurora-mint: #239c8086;
   --logo-border: #cef9e7;
   --logo-bg: #254742;
   --logo-shadow: 0 0 0 1px #95d6be55, 0 7px 20px #07191d9c;
   --social-hover: #285153c2;
   --summary-bg: #1c3234;
-  --profile-surface: radial-gradient(ellipse at 85% 0%, #38615a, transparent 78%), #172c35;
-  --profile-border: #b6f4dd49;
+  --quote-ink: #a0e1cf;
 }
 
 *,
@@ -141,11 +145,17 @@ a:focus-visible {
   border-radius: var(--card-radius);
   background-color: var(--card-bg);
   box-shadow: var(--card-shadow);
-  -webkit-backdrop-filter: blur(14px) saturate(1.15);
-  backdrop-filter: blur(14px) saturate(1.15);
+  -webkit-backdrop-filter: blur(22px) saturate(1.45);
+  backdrop-filter: blur(22px) saturate(1.45);
   transition:
     background-color 0.3s,
-    transform 0.3s;
+    transform 180ms var(--flow-spring);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .cards {
+    background-color: var(--glass-fallback);
+  }
 }
 
 @keyframes fade {

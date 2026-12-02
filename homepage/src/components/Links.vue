@@ -64,7 +64,7 @@ const siteIcon = { Bilibili: BilibiliLogo, BookOpen, ChartLine, ClosedCaptioning
     }
 
     &:active {
-      transform: translateY(0);
+      transform: scale(0.96);
     }
   }
 

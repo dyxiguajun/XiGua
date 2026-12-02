@@ -271,7 +271,7 @@ function signOut() {
 <style scoped>
 .home-settings {
   --settings-size: 2.75rem;
-  --settings-radius: 1.25rem;
+  --settings-radius: var(--card-radius);
   --settings-top: max(1rem, env(safe-area-inset-top));
   --settings-right: max(1rem, env(safe-area-inset-right));
   --settings-divider: color-mix(in srgb, var(--ink) 15%, transparent);
@@ -295,8 +295,12 @@ function signOut() {
   right: var(--settings-right);
   z-index: 10;
   color: var(--xigua-icon-ink);
-  background: var(--card-bg);
+  background: var(--glass-strong);
   box-shadow: var(--card-shadow);
+
+  &:active {
+    transform: scale(0.94);
+  }
 }
 
 .settings-toggle[aria-expanded="true"] {
@@ -324,9 +328,12 @@ function signOut() {
   overflow: auto;
   overscroll-behavior: contain;
   padding: 1rem;
-  border: 1px solid var(--settings-divider);
+  border: 1px solid var(--card-border);
   border-radius: var(--settings-radius);
-  background: var(--summary-bg);
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: blur(28px) saturate(1.5);
+  backdrop-filter: blur(28px) saturate(1.5);
+  box-shadow: var(--card-shadow);
 }
 
 .settings::backdrop {

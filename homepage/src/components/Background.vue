@@ -12,7 +12,12 @@
       alt=""
     />
     <div class="scrim" />
-    <div class="aurora" />
+    <div class="aurora">
+      <i class="light-spot sky" />
+      <i class="light-spot violet" />
+      <i class="light-spot rose" />
+      <i class="light-spot mint" />
+    </div>
   </div>
 </template>
 
@@ -150,7 +155,7 @@ onBeforeUnmount(() => {
   }
 
   .fallback {
-    filter: brightness(1.7);
+    filter: brightness(1.47);
   }
 
   &[data-mode="dark"] .fallback {
@@ -175,13 +180,61 @@ onBeforeUnmount(() => {
     background: var(--cover-scrim);
   }
 
-  .aurora {
-    inset: -8%;
-    background:
-      radial-gradient(ellipse at 8% 12%, var(--aurora-teal), transparent 51%),
-      radial-gradient(ellipse at 91% 4%, var(--aurora-blue), transparent 51%),
-      radial-gradient(ellipse at 65% 100%, var(--aurora-lilac), transparent 56%);
-    animation: flowing-light 24s ease-in-out infinite alternate;
+  .light-spot {
+    position: absolute;
+    width: 65vmax;
+    aspect-ratio: 1;
+    background: radial-gradient(ellipse at center, var(--light-color), transparent 69%);
+    animation: flowing-light var(--light-cycle) var(--light-phase) ease-in-out infinite alternate;
+  }
+
+  .sky {
+    top: -31vmax;
+    left: -19vmax;
+    --light-color: var(--aurora-sky);
+    --light-cycle: 38s;
+    --light-phase: -8s;
+    --light-x: 12vw;
+    --light-y: 12vh;
+  }
+
+  .violet {
+    top: -24vmax;
+    right: -23vmax;
+    --light-color: var(--aurora-violet);
+    --light-cycle: 46s;
+    --light-phase: -14s;
+    --light-x: -12vw;
+    --light-y: 14vh;
+  }
+
+  .rose {
+    bottom: -28vmax;
+    left: -5vmax;
+    --light-color: var(--aurora-rose);
+    --light-cycle: 42s;
+    --light-phase: -19s;
+    --light-x: 12vw;
+    --light-y: -15vh;
+  }
+
+  .mint {
+    bottom: -29vmax;
+    right: -16vmax;
+    --light-color: var(--aurora-mint);
+    --light-cycle: 34s;
+    --light-phase: -6s;
+    --light-x: -13vw;
+    --light-y: -13vh;
+  }
+
+  @media (orientation: portrait) {
+    .light-spot {
+      width: 84vmax;
+    }
+
+    .sky, .rose { left: -40vmax; }
+    .violet, .mint { right: -40vmax; }
   }
 
   &[data-mode="dark"] .light-art {
@@ -194,6 +247,7 @@ onBeforeUnmount(() => {
 }
 
 @keyframes flowing-light {
-  to { transform: translate3d(3%, -2%, 0) scale(1.04); }
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(var(--light-x), var(--light-y), 0) scale(1.15); }
 }
 </style>

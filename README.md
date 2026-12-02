@@ -104,6 +104,9 @@ cp -R homepage/dist/. dist/
 
 首页格言选自 Chinese-Poetry 收录的《论语》《增广贤文》《朱子家训》和《中庸》，语料转换为简体显示。[语料来源](https://github.com/chinese-poetry/chinese-poetry/tree/b8594f81a89752241442f2ce267d6f66f96704ee) · [MIT 许可](homepage/public/licenses/chinese-poetry.txt)
 
+
+AI Farm 策划位于 `homepage/public/ai-farm/`，仅包含公开文案和独立模拟原型。更新时从 AI Farm 项目运行 `python3 publish/build.py <新目录>`，以生成的六个文件更新该目录。站内入口为 `/ai-farm/`。独立域名由既有 Cloudflare Tunnel 指向回环地址的专用静态端口，生产配置见 [Compose](compose.yaml) 和 [Nginx](deploy/nginx.conf)。
+
 ## 数字生活
 
 查看 [数字生活状态与 NAS 监控手册](docs/digital-life.md)，了解 Mac 采集、历史、私有监控与部署。

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Farm 工作台 · 隔离原型</title>
+  <link rel="stylesheet" href="flow.css">
+  <link rel="stylesheet" href="tokens.css">
+  <script src="prototype.js" defer></script>
+</head>
+<body>
+  <div class="flow" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <a class="skip-link" href="#overview">跳到工作台</a>
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="brand" href="#overview">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>AI Farm<small>个人控制台</small></span>
+      </a>
+      <nav class="nav" aria-label="控制台导航">
+        <a href="#overview" aria-current="location"><span aria-hidden="true">▦</span>概览</a>
+        <a href="#tasks"><span aria-hidden="true">☷</span>任务</a>
+        <a href="#devices"><span aria-hidden="true">▣</span>设备</a>
+        <a href="#services"><span aria-hidden="true">≋</span>服务</a>
+      </nav>
+      <label class="theme-control" for="theme"><span>外观</span>
+        <select id="theme">
+          <option value="auto">跟随系统</option>
+          <option value="light">浅色</option>
+          <option value="dark">深色</option>
+        </select>
+      </label>
+    </aside>
+
+    <main id="overview" tabindex="-1">
+      <header class="masthead">
+        <div>
+          <h1>工作台</h1>
+          <p>任务、设备与服务状态</p>
+        </div>
+        <span class="environment">隔离原型 · 模拟数据</span>
+      </header>
+
+      <section class="attention" aria-labelledby="attention-title">
+        <div class="attention-copy">
+          <span class="signal"><i></i><span id="approval-badge">1 项待审批</span></span>
+          <h2 id="attention-title">允许修改临时工作树</h2>
+          <p id="approval-description">V-001 请求写入隔离仓库，以验证审批后恢复任务的流程。</p>
+          <button class="button button-primary" id="review" type="button">审阅请求 <span aria-hidden="true">↗</span></button>
+          <button class="button button-quiet" id="reset" type="button" hidden>重置样例</button>
+        </div>
+        <dl class="attention-meta">
+          <div><dt>执行节点</dt><dd>macOS 测试 Worker</dd></div>
+          <div><dt>请求范围</dt><dd>临时工作树 · 本地写入</dd></div>
+          <div><dt>风险等级</dt><dd>R1 · 隔离写入</dd></div>
+        </dl>
+      </section>
+
+      <div class="workspace">
+        <section class="panel tasks-panel" id="tasks" aria-labelledby="tasks-title">
+          <div class="panel-header">
+            <h2 id="tasks-title">任务队列</h2>
+            <div class="filters" role="group" aria-label="筛选任务">
+              <button type="button" data-filter="all" aria-pressed="true">全部</button>
+              <button type="button" data-filter="active" aria-pressed="false">进行中</button>
+              <button type="button" data-filter="waiting" aria-pressed="false">待处理</button>
+            </div>
+          </div>
+          <ul class="rows">
+            <li class="row task" data-state="waiting" id="approval-task">
+              <div class="row-main"><span class="task-id">V-001</span><h3>验证 Codex App Server 生命周期</h3><p id="approval-event">最近事件 · 收到工作树写入请求 · 14:06</p></div>
+              <span class="state state-warn" id="approval-task-state">待审批</span>
+            </li>
+            <li class="row task" data-state="active">
+              <div class="row-main"><span class="task-id">V-006</span><h3>生成服务注册表只读对账报告</h3><p>最近事件 · 正在比对样例快照 · 14:04</p></div>
+              <span class="state state-active">执行中</span>
+            </li>
+            <li class="row task" data-state="waiting">
+              <div class="row-main"><span class="task-id">V-005</span><h3>导入 Cloudflare 资源清单</h3><p>所需输入 · 脱敏的样例资源清单</p></div>
+              <span class="state state-warn">待输入</span>
+            </li>
+            <li class="row task" data-state="waiting">
+              <div class="row-main"><span class="task-id">V-002</span><h3>对照 AgentPulse 会话恢复</h3><p>等待 V-001 形成可复现基线</p></div>
+              <span class="state">待验证</span>
+            </li>
+          </ul>
+          <p class="panel-note" id="filter-status" role="status"></p>
+        </section>
+
+        <div class="observations">
+          <section class="panel compact" id="devices" aria-labelledby="devices-title">
+            <div class="panel-header"><h2 id="devices-title">设备</h2><span>最近心跳</span></div>
+            <ul class="rows">
+              <li class="row"><div class="row-main"><h3>macOS 测试节点</h3><p>12 秒前 · 执行能力待验证</p></div><span class="state state-ok">已连接</span></li>
+              <li class="row"><div class="row-main"><h3>NAS 控制节点</h3><p>35 秒前 · 只读观测</p></div><span class="state state-ok">已连接</span></li>
+              <li class="row"><div class="row-main"><h3>Windows 测试节点</h3><p>暂无心跳 · 待实机验收</p></div><span class="state">未知</span></li>
+            </ul>
+          </section>
+
+          <section class="panel compact" id="services" aria-labelledby="services-title">
+            <div class="panel-header"><h2 id="services-title">服务</h2><span>来源与时效</span></div>
+            <ul class="rows">
+              <li class="row"><div class="row-main"><h3>Tunnel 连接</h3><p>Connector metrics · 18 分钟前</p></div><span class="state state-warn">数据过期</span></li>
+              <li class="row"><div class="row-main"><h3>样例博客</h3><p>Gatus · 1 分钟前</p></div><span class="state state-ok">正常</span></li>
+              <li class="row"><div class="row-main"><h3>样例进度面板</h3><p>Gatus · 1 分钟前</p></div><span class="state state-ok">正常</span></li>
+            </ul>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <p class="visually-hidden" role="status" id="announcement"></p>
+  <dialog id="approval-dialog" aria-labelledby="dialog-title">
+    <form method="dialog">
+      <div class="dialog-header">
+        <h2 id="dialog-title">审阅隔离写入请求</h2>
+        <button type="submit" value="cancel" class="close-button" aria-label="关闭审批" autofocus>×</button>
+      </div>
+      <p class="dialog-note">此处只模拟审批结果。样例不会写文件或派发任务。</p>
+      <dl class="dialog-meta">
+        <div><dt>任务</dt><dd>V-001 · 生命周期验证</dd></div>
+        <div><dt>节点</dt><dd>macOS 测试 Worker</dd></div>
+        <div><dt>允许范围</dt><dd>在独立工作树生成一份样例摘要</dd></div>
+        <div><dt>期限</dt><dd>仅本次尝试，最长 10 分钟</dd></div>
+      </dl>
+      <div class="dialog-actions">
+        <button class="button button-outline" type="submit" value="rejected">拒绝样例</button>
+        <button class="button button-dark" type="submit" value="approved">批准样例</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

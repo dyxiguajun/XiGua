@@ -58,9 +58,7 @@ import avatar from "../../../static/assets/xigua-portrait.webp";
   .description {
     margin-top: clamp(1.25rem, 3.4vw, 2.75rem);
     padding: clamp(1.05rem, 2vw, 1.45rem);
-    color: var(--profile-ink);
-    border-color: var(--profile-border);
-    background: var(--profile-surface);
+    background-image: linear-gradient(122deg, rgb(255 255 255 / 12%), transparent 56%);
 
     .content {
       display: flex;
@@ -69,6 +67,7 @@ import avatar from "../../../static/assets/xigua-portrait.webp";
 
       :deep(.xicon) {
         flex: 0 0 auto;
+        color: var(--quote-ink);
       }
 
       .quote-right {
