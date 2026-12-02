@@ -11,5 +11,5 @@ AI Farm 的 NAS 工作台运行在独立的 Compose 项目。前端通过 Tailsc
 - `experiments/control-center/live/compose.preview.yaml` 使用 NAS 回环 `19884`。预览入口为 Serve `9454`。验证端口空闲，保留现有 Serve 配置。
 - 将 Compose 文件放在专用项目目录，`current` 指向版本目录。版本目录包含 `bridge.mjs`、`live/` 和 `engine/progress-lifecycle.mjs`。保留版本目录以供回滚。
 - 将 HTTPS 起源、获准 Tailnet 账号和设备密钥保存在部署目录的 `private/`。配置 `FARM_PREVIEW_ORIGIN` 和 `FARM_PREVIEW_USERS`。每台设备使用独立密钥，`private/keys` 和 `data` 由容器运行身份读取。令牌由当地安全通道交付。
-- Windows 本机启动时配置 `FARM_COLLECTOR_TARGET` 为 NAS 的 `/api/collector`，`FARM_COLLECTOR_TOKEN_FILE` 为受保护的设备令牌。每分钟发布一次，本机工作台仍通过回环访问。
+- Windows 本机启动时配置 `FARM_COLLECTOR_TARGET` 为 NAS 的 `/api/collector`，`FARM_COLLECTOR_TOKEN_FILE` 为受保护的设备令牌。每分钟发布一次，本机工作台仍通过回环访问。已有本机工作台进程可继续运行，另以相同环境启动 `node experiments/control-center/live/publisher.mjs` 即可上报。整合模式与独立模式使用其中之一。
 - 发布后检查容器健康、Tailnet 可访问性、未经授权的采集请求被拒绝，以及收到 Windows 与 macOS 的真实快照。在各自预览入口或统一索引记录验证结果。

@@ -109,7 +109,7 @@ export async function createReceiver(keyDirectory, store) {
   };
 }
 
-export async function startPublisher(env, readSample) {
+export async function startPublisher(env, readSample, { unref = true } = {}) {
   if (!env.FARM_COLLECTOR_TARGET) return;
   const url = new URL(env.FARM_COLLECTOR_TARGET);
   if (url.protocol !== "https:" || url.pathname !== "/api/collector" || url.username || url.password || url.search || url.hash)
@@ -139,5 +139,6 @@ export async function startPublisher(env, readSample) {
     } finally { pending = false; }
   }
   void publish();
-  setInterval(publish, 60_000).unref();
+  const timer = setInterval(publish, 60_000);
+  if (unref) timer.unref();
 }
