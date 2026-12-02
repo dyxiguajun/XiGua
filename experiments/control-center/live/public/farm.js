@@ -121,6 +121,45 @@ function tickDevices() {
   }
 }
 
+function quotaTrend(samples, intervalSeconds) {
+  const unique = new Map();
+  for (const point of samples) {
+    const at = Date.parse(point.at);
+    if (Number.isFinite(at) && Number.isFinite(point.used) && point.used >= 0 && point.used <= 100) {
+      unique.set(at, { at, used: point.used, resetsAt: point.resetsAt });
+    }
+  }
+  const points = [...unique.values()].sort((a, b) => a.at - b.at).slice(-48);
+  if (points.length < 2) return el('p', '累计两次采样后显示趋势', 'meta');
+  const start = points[0].at;
+  const last = points.at(-1);
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 320 54');
+  svg.setAttribute('width', '100%');
+  svg.setAttribute('height', '54');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', `已用额度趋势，最近 ${points.length} 次真实采样，当前 ${last.used}%`);
+  svg.dataset.lastSample = new Date(last.at).toISOString();
+  const path = document.createElementNS(ns, 'path');
+  const commands = [];
+  for (const [index, point] of points.entries()) {
+    const x = 2 + 316 * (point.at - start) / (last.at - start);
+    const y = 52 - .50 * point.used;
+    const previous = points[index - 1];
+    const gap = !previous || point.at - previous.at > intervalSeconds * 3000 || point.resetsAt !== previous.resetsAt;
+    commands.push(gap ? `M ${x} ${y}` : `H ${x} V ${y}`);
+    const dot = document.createElementNS(ns, 'circle');
+    dot.setAttribute('cx', x); dot.setAttribute('cy', y);
+    dot.setAttribute('r', point === last ? '2' : '1'); dot.setAttribute('fill', 'currentColor');
+    svg.append(dot);
+  }
+  path.setAttribute('d', commands.join(' ')); path.setAttribute('fill','none');
+  path.setAttribute('stroke','currentColor'); path.setAttribute('stroke-width','1.5');
+  svg.prepend(path);
+  return svg;
+}
+
 function quotaCard(window, expanded) {
   const remaining = 100 - window.used;
   const title = window.minutes ? window.group + " · " + (window.minutes % 60 ? window.minutes + " 分钟" : window.minutes / 60 + " 小时") : window.group;
@@ -151,7 +190,8 @@ function quotaCard(window, expanded) {
     history.dataset.window = window.id;
     history.open = expanded.has(window.id);
     history.append(el("summary", "本机历史采样（" + window.history.length + "）"), list);
-    card.append(history);
+    const cadence = snapshot.devices?.find(device => device.id === window.device)?.intervalSeconds ?? 60;
+    card.append(quotaTrend(window.history, cadence), history);
   }
   return card;
 }
