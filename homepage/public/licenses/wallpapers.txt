@@ -9,5 +9,10 @@ XiGua 首页壁纸 / Homepage wallpapers
 首页设置会按当次选中的作品标注作者、许可和原文件页面。图片随屏幕裁切并根据主题加遮罩。
 图库：https://commons.wikimedia.org/wiki/Category:Seascapes_of_Oregon
 
+坎农海滩日落 · 本地备用
+摄影：Toshio Suzuki / U.S. Fish and Wildlife Service。
+原图：https://commons.wikimedia.org/wiki/File:Oregon_coast_sunset_(54085851406).jpg
+许可：Public Domain Mark 1.0 https://creativecommons.org/publicdomain/mark/1.0/
+
 LoliAPI · 随机动漫壁纸
 服务说明：https://www.loliapi.com/docs/

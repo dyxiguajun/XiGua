@@ -61,7 +61,9 @@
             <p class="wallpaper-credit" role="status">
               <template v-if="wallpaper?.pending">正在加载壁纸…</template>
               <template v-else-if="wallpaper?.image">
-                <a :href="wallpaper.image.source" target="_blank" rel="noopener noreferrer">{{ wallpaper.image.title }}</a>
+                <a v-if="wallpaper.image.source" :href="wallpaper.image.source" target="_blank" rel="noopener noreferrer">{{ wallpaper.image.title }}</a>
+                <template v-else>{{ wallpaper.image.title }}</template>
+                <template v-if="wallpaper.image.pool === 'local'"> · 本地备用</template>
                 <template v-if="wallpaper.image.author"> · {{ wallpaper.image.author }}</template>
                 <template v-if="wallpaper.image.license">
                   · <a :href="wallpaper.image.licenseUrl" target="_blank" rel="noopener noreferrer">{{ wallpaper.image.license }}</a>
@@ -75,7 +77,7 @@
           <WallpaperReview
             v-if="user?.role === 'admin' && modalOpen"
             v-model="allowSensitive"
-            @review-change="emit('wallpaper-refresh')"
+            @review-change="emit('wallpaper-review-change')"
           />
 
           <section class="account" aria-labelledby="account-title" :aria-busy="busy">
@@ -124,7 +126,7 @@ import ConsoleLinks from "@/components/ConsoleLinks.vue";
 import WallpaperReview from "@/components/WallpaperReview.vue";
 
 defineProps({ wallpaper: Object });
-const emit = defineEmits(["session-change", "wallpaper-refresh"]);
+const emit = defineEmits(["session-change", "wallpaper-refresh", "wallpaper-review-change"]);
 const creditsUrl = `${import.meta.env.BASE_URL}licenses/wallpapers.txt`;
 
 const themeChoices = [

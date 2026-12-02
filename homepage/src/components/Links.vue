@@ -1,12 +1,12 @@
 <template>
-  <nav v-if="siteLinks.length" class="links" aria-labelledby="site-links-title">
+  <nav v-if="siteLinks.length" class="links cards" aria-labelledby="site-links-title">
     <h2 id="site-links-title" class="line">
       <Icon size="19" aria-hidden="true"><Link /></Icon>
       常用链接
     </h2>
     <ul class="link-all">
       <li v-for="item in siteLinks" :key="item.link">
-        <a class="item cards" :href="item.link">
+        <a class="item" :href="item.link">
           <span class="tile-icon" aria-hidden="true">
             <Icon size="22"><component :is="siteIcon[item.icon] ?? Link" /></Icon>
           </span>
@@ -28,20 +28,23 @@ const siteIcon = { Bilibili: BilibiliLogo, BookOpen, ChartLine, ClosedCaptioning
 
 <style lang="scss" scoped>
 .links {
+  padding: var(--module-padding, 1rem);
+
   .line {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    margin: 0.65rem 0.2rem 0.7rem;
-    font-size: 1.08rem;
+    margin: 0 0 0.55rem;
+    font-size: 1rem;
     font-weight: 700;
-    text-shadow: var(--line-shadow);
+
+    .xicon { color: var(--xigua-icon-ink); }
   }
 
   .link-all {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.7rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.35rem 0.7rem;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -51,10 +54,11 @@ const siteIcon = { Bilibili: BilibiliLogo, BookOpen, ChartLine, ClosedCaptioning
     display: flex;
     align-items: center;
     gap: 0.55rem;
-    min-height: 4.55rem;
+    min-height: 3rem;
     height: 100%;
-    padding: 0.65rem;
-    border-radius: var(--card-radius);
+    padding: 0.35rem;
+    border-radius: 14px;
+    transition: transform 180ms var(--flow-spring), background-color 180ms ease;
     font-weight: 600;
 
     &:hover,
@@ -65,15 +69,6 @@ const siteIcon = { Bilibili: BilibiliLogo, BookOpen, ChartLine, ClosedCaptioning
 
     &:active {
       transform: scale(0.96);
-    }
-  }
-
-  li:first-child .item {
-    background: var(--highlight-bg);
-
-    &:hover,
-    &:focus-visible {
-      background: var(--highlight-hover-bg);
     }
   }
 
@@ -95,27 +90,10 @@ const siteIcon = { Bilibili: BilibiliLogo, BookOpen, ChartLine, ClosedCaptioning
     overflow-wrap: anywhere;
   }
 
-  @media (max-width: 560px) {
-    .link-all {
-      gap: 0.55rem;
-    }
-
-    .item {
-      justify-content: center;
-      flex-direction: column;
-      padding-inline: 0.35rem;
-      text-align: center;
-    }
-
-    .name {
-      font-size: 0.875rem;
-    }
-  }
-
   @media (max-width: 360px) {
-    .link-all {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+    .link-all { gap: 0.25rem; }
+    .item { gap: 0.35rem; padding-inline: 0; }
+    .name { font-size: 0.82rem; }
   }
 }
 </style>

@@ -69,7 +69,7 @@ NAS 版使用 Gatus 定时探测公开服务，目标写在 [gatus.yaml](deploy/
 | 首页随机格言 | [maxims.json](homepage/src/assets/maxims.json) |
 | 首页文章、搜索与天气模块 | [homeModules.json](homepage/src/assets/homeModules.json)。文章读取现成的搜索索引。搜索可设为 false，或在 search.searxng 指定自托管 HTTPS 搜索地址（例如 https://search.example.com/search）。天气可设为 false，或配置城市坐标 |
 | 首页项目卡片和社交链接 | [siteLinks.json](homepage/src/assets/siteLinks.json) 和 [socialLinks.json](homepage/src/assets/socialLinks.json) |
-| 首页随机背景 | [轮换逻辑](homepage/src/wallpapers.js) 在浏览器中实时请求 [LoliAPI](https://www.loliapi.com/docs/)、作者发布的鲸鱼娘「望海」日夜壁纸清单、[维基共享资源的俄勒冈海景](https://commons.wikimedia.org/wiki/Category:Seascapes_of_Oregon)。对随机动漫图筛选横竖屏、明度和大面积空白。首次全部失败时使用本地海岸图。访客可在设置中换图或查看[壁纸署名](homepage/public/licenses/wallpapers.txt) |
+| 首页背景 | [轮换逻辑](homepage/src/wallpapers.js) 优先请求审核目录与作者发布的「望海」日夜壁纸清单。相同标签页刷新与设置中的「换一张」都会避开上一张。远端不可用时轮换两张本地海岸照片，署名和来源可在设置中查看。 [壁纸署名](homepage/public/licenses/wallpapers.txt) |
 | 博客配置、个人资料和项目列表 | [xigua.toml](xigua.toml) |
 | 文章 | [posts/](posts/) |
 
@@ -96,7 +96,7 @@ cp -R homepage/dist/. dist/
 
 首页基于 [imsyy/home](https://github.com/imsyy/home)。[模板 MIT 许可](homepage/public/licenses/imsyy-home.txt) · [Pacifico 字体许可](homepage/public/licenses/pacifico.txt)
 
-博客与首页复用基础图标和控件变量。首页使用流光配色，在原有壁纸上叠加低饱和渐变，浅色与深色各有独立的玻璃卡片配色。系统启用「减少动态效果」时保留静态渐变。[首页主题样式](homepage/src/style/style.scss)
+博客与首页复用基础图标和控件变量。首页采用 AI Farm 的四区栅格、玻璃面板和底部胶囊导航。壁纸保留本色，页面顶部使用中性暗化以提高标题和时钟的可读性。系统启用「减少动态效果」时禁用过渡。[首页主题样式](homepage/src/style/style.scss)
 
 博客的图标集和首页的 B 站图标使用 Font Awesome Free 6.7.2。[图标署名与许可](homepage/public/licenses/font-awesome-bilibili.txt)
 

@@ -1,51 +1,84 @@
 <template>
-  <div class="cover" :data-mode="mode" aria-hidden="true">
-    <img :src="fallback" class="bg fallback" alt="" fetchpriority="high" />
+  <div class="cover" aria-hidden="true">
     <img
-      v-if="photo"
-      :key="photo.objectUrl"
-      :src="photo.objectUrl"
-      :data-source="photo.pool"
-      class="bg random"
-      :class="{ 'light-art': photo.tone === 'light' }"
-      :style="photo.position ? { objectPosition: photo.position } : undefined"
+      :key="visiblePhoto.url"
+      :src="visiblePhoto.url"
+      :data-source="visiblePhoto.pool"
+      :data-wallpaper-id="visiblePhoto.id"
+      :style="{ objectPosition: visiblePhoto.position }"
+      class="bg"
       alt=""
+      fetchpriority="high"
     />
     <div class="scrim" />
-    <div class="aurora">
-      <i class="light-spot sky" />
-      <i class="light-spot violet" />
-      <i class="light-spot rose" />
-      <i class="light-spot mint" />
-    </div>
   </div>
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, ref, shallowReactive, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import { useMediaQuery } from "@vueuse/core";
-import fallback from "../../../static/assets/home-oregon-coast.webp";
+import coast from "../../../static/assets/home-oregon-coast.webp";
+import sunset from "../../../static/assets/home-oregon-sunset.jpg";
 import { publicWallpaperSources, wallpaperCandidates, wallpaperDigest, wallpaperRequest } from "@/wallpapers.js";
 
 const props = defineProps({
   mode: { type: String, required: true },
   refresh: { type: Number, required: true },
+  catalogueRevision: { type: Number, required: true },
   allowSensitive: Boolean,
 });
 const emit = defineEmits(["wallpaper-change"]);
 const portrait = useMediaQuery("(orientation: portrait)");
 const layout = computed(() => portrait.value ? "pe" : "pc");
-const selection = computed(() => props.mode + ":" + layout.value);
-const photos = shallowReactive(new Map());
-const photo = computed(() => {
-  const image = photos.get(selection.value);
-  return image?.sensitive && !props.allowSensitive ? undefined : image;
-});
-const loading = ref(false);
-const sampleSize = 32;
+const fallbackWallpapers = [
+  { id: "local-oregon-coast", pool: "local", url: coast, title: "俄勒冈海岸", position: "center 64%" },
+  { id: "local-oregon-sunset", pool: "local", url: sunset, title: "坎农海滩日落",
+    source: "https://commons.wikimedia.org/wiki/File:Oregon_coast_sunset_(54085851406).jpg",
+    author: "Toshio Suzuki / USFWS", license: "Public Domain Mark",
+    licenseUrl: "https://creativecommons.org/publicdomain/mark/1.0/", position: "center 56%" },
+];
+const storageKey = "xigua-last-public-wallpaper";
 const maxBytes = 6 * 1024 * 1024;
+const sampleSize = 32;
 
-watch([photo, loading], ([image, pending]) => {
+function nextFallback(lastId) {
+  return fallbackWallpapers.find(({ id }) => id !== lastId);
+}
+
+function readLastPublicPhoto() {
+  try {
+    return window.sessionStorage.getItem(storageKey);
+  } catch {
+    return null;
+  }
+}
+
+const initialPhotoId = readLastPublicPhoto();
+const fallback = shallowRef(nextFallback(initialPhotoId));
+const currentPhoto = shallowRef(null);
+const loading = ref(false);
+const visiblePhoto = computed(() =>
+  currentPhoto.value && (!currentPhoto.value.sensitive || props.allowSensitive)
+    ? currentPhoto.value
+    : fallback.value,
+);
+
+function setRemotePhoto(photo) {
+  const previous = currentPhoto.value;
+  currentPhoto.value = photo;
+  if (previous) void nextTick(() => URL.revokeObjectURL(previous.url));
+}
+
+function rememberPhoto(photo) {
+  if (photo.sensitive) return;
+  try {
+    window.sessionStorage.setItem(storageKey, photo.id);
+  } catch {
+    // The current page still avoids repeating its active wallpaper.
+  }
+}
+
+watch([visiblePhoto, loading], ([image, pending]) => {
   emit("wallpaper-change", { image, pending });
 }, { immediate: true });
 
@@ -65,189 +98,96 @@ async function fetchWallpaper(candidate, context, signal) {
     context.clearRect(0, 0, sampleSize, sampleSize);
     context.drawImage(bitmap, 0, 0, sampleSize, sampleSize);
     const { data } = context.getImageData(0, 0, sampleSize, sampleSize);
-    let total = 0;
     let blank = 0;
     for (let i = 0; i < data.length; i += 4) {
-      const [r, g, b, alpha] = data.subarray(i, i + 4);
-      total += alpha < 64 ? 128 : 0.2126 * r + 0.7152 * g + 0.0722 * b;
-      if (alpha < 64 || Math.min(r, g, b) >= 235) blank += 1;
+      if (data[i + 3] < 64 || Math.min(data[i], data[i + 1], data[i + 2]) >= 235) blank += 1;
     }
-    const pixels = sampleSize * sampleSize;
-    const luma = total / pixels;
-    if (blank / pixels > 0.70) return;
-    return { ...candidate, id, blob, tone: luma > 140 ? "light" : "balanced" };
+    if (blank <= sampleSize * sampleSize * 0.70) return { ...candidate, id, blob };
   } finally {
     bitmap.close();
   }
 }
 
-watch([selection, () => props.refresh, () => props.allowSensitive], async ([key, refresh, allowSensitive], previous, onCleanup) => {
-  const lastImage = photos.get(key);
-  const refreshing = previous[1] !== refresh;
-  for (const [cachedKey, image] of photos.entries()) {
-    if ((image.sensitive && !allowSensitive) || (refreshing && image.pool === "approved")) {
-      photos.delete(cachedKey);
-      void nextTick(() => URL.revokeObjectURL(image.objectUrl));
+watch(
+  [() => props.mode, layout, () => props.refresh, () => props.catalogueRevision, () => props.allowSensitive],
+  async ([mode, orientation, refresh, revision, allowSensitive], previous, onCleanup) => {
+    const initial = previous.length === 0;
+    const manual = !initial && refresh !== previous[2];
+    const lastId = initial ? initialPhotoId : visiblePhoto.value.id;
+    if (initial) rememberPhoto(visiblePhoto.value);
+    if ((currentPhoto.value?.sensitive && !allowSensitive)
+      || (currentPhoto.value?.pool === "approved" && !initial && revision !== previous[3])) {
+      setRemotePhoto(null);
     }
-  }
-  const current = photos.get(key);
-  if (current && previous[1] === refresh && previous[2] === allowSensitive) {
-    loading.value = false;
-    return;
-  }
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = sampleSize;
-  const context = canvas.getContext("2d", { willReadFrequently: true });
 
-  if (!context) {
-    loading.value = false;
-    return;
-  }
-  const controller = new AbortController();
-  onCleanup(() => controller.abort());
-  const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(8_000)]);
-  const [mode, orientation] = key.split(":");
-  loading.value = true;
+    const controller = new AbortController();
+    onCleanup(() => controller.abort());
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(8_000)]);
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = sampleSize;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    loading.value = true;
 
-  for (const source of publicWallpaperSources) {
-    if (signal.aborted) break;
-    const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(2_600)]);
-    try {
-      const candidates = await wallpaperCandidates(source, orientation, mode, lastImage?.id, requestSignal, allowSensitive);
-      let image;
-      for (const candidate of candidates) {
-        if (requestSignal.aborted) break;
-        image = await fetchWallpaper(candidate, context, requestSignal).catch(() => undefined);
-        if (image && image.id !== lastImage?.id) break;
-        image = undefined;
+    if (context) {
+      for (const source of publicWallpaperSources) {
+        if (signal.aborted) break;
+        const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(2_600)]);
+        try {
+          const candidates = await wallpaperCandidates(source, orientation, mode, lastId, requestSignal, allowSensitive);
+          for (const candidate of candidates) {
+            if (requestSignal.aborted) break;
+            const image = await fetchWallpaper(candidate, context, requestSignal).catch(() => undefined);
+            if (!image || requestSignal.aborted || image.id === lastId) continue;
+            const { blob, ...metadata } = image;
+            const photo = { ...metadata, url: URL.createObjectURL(blob) };
+            setRemotePhoto(photo);
+            rememberPhoto(photo);
+            loading.value = false;
+            return;
+          }
+        } catch {
+          // A failed provider does not prevent the next provider or local fallback.
+        }
       }
-      if (!image || requestSignal.aborted) continue;
-      const { blob, ...metadata } = image;
-      photos.set(key, { ...metadata, objectUrl: URL.createObjectURL(blob) });
-      if (current) void nextTick(() => URL.revokeObjectURL(current.objectUrl));
-      break;
-    } catch {
-      // A failed source leaves the previous wallpaper in view while trying the next one.
     }
-  }
-  if (!controller.signal.aborted) loading.value = false;
-}, { immediate: true });
+
+    if (controller.signal.aborted) return;
+    if (manual) {
+      fallback.value = nextFallback(lastId);
+      setRemotePhoto(null);
+    }
+    rememberPhoto(visiblePhoto.value);
+    loading.value = false;
+  },
+  { immediate: true },
+);
 
 onBeforeUnmount(() => {
-  for (const image of photos.values()) URL.revokeObjectURL(image.objectUrl);
+  if (currentPhoto.value) URL.revokeObjectURL(currentPhoto.value.url);
 });
 </script>
 
-<style lang="scss" scoped>
+<style scoped>
 .cover {
   position: fixed;
   inset: 0;
   z-index: -1;
   overflow: hidden;
   background: var(--cover-bg);
-
-  .bg {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center 64%;
-  }
-
-  .fallback {
-    filter: brightness(1.47);
-  }
-
-  &[data-mode="dark"] .fallback {
-    filter: brightness(0.84);
-  }
-
-  .random {
-    position: absolute;
-    inset: 0;
-    object-position: center;
-    animation: fade 0.45s ease-out;
-  }
-
-  .scrim,
-  .aurora {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-  }
-
-  .scrim {
-    background: var(--cover-scrim);
-  }
-
-  .light-spot {
-    position: absolute;
-    width: 65vmax;
-    aspect-ratio: 1;
-    background: radial-gradient(ellipse at center, var(--light-color), transparent 69%);
-    animation: flowing-light var(--light-cycle) var(--light-phase) ease-in-out infinite alternate;
-  }
-
-  .sky {
-    top: -31vmax;
-    left: -19vmax;
-    --light-color: var(--aurora-sky);
-    --light-cycle: 38s;
-    --light-phase: -8s;
-    --light-x: 12vw;
-    --light-y: 12vh;
-  }
-
-  .violet {
-    top: -24vmax;
-    right: -23vmax;
-    --light-color: var(--aurora-violet);
-    --light-cycle: 46s;
-    --light-phase: -14s;
-    --light-x: -12vw;
-    --light-y: 14vh;
-  }
-
-  .rose {
-    bottom: -28vmax;
-    left: -5vmax;
-    --light-color: var(--aurora-rose);
-    --light-cycle: 42s;
-    --light-phase: -19s;
-    --light-x: 12vw;
-    --light-y: -15vh;
-  }
-
-  .mint {
-    bottom: -29vmax;
-    right: -16vmax;
-    --light-color: var(--aurora-mint);
-    --light-cycle: 34s;
-    --light-phase: -6s;
-    --light-x: -13vw;
-    --light-y: -13vh;
-  }
-
-  @media (orientation: portrait) {
-    .light-spot {
-      width: 84vmax;
-    }
-
-    .sky, .rose { left: -40vmax; }
-    .violet, .mint { right: -40vmax; }
-  }
-
-  &[data-mode="dark"] .light-art {
-    filter: brightness(0.72);
-  }
 }
 
-.random + .scrim {
-  background: linear-gradient(var(--art-scrim), var(--art-scrim)), var(--cover-scrim);
+.bg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
 }
 
-@keyframes flowing-light {
-  from { transform: translate3d(0, 0, 0) scale(1); }
-  to { transform: translate3d(var(--light-x), var(--light-y), 0) scale(1.15); }
+.scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to bottom, #080e18bf, #080e1840 13rem, #080e1810 23rem);
 }
 </style>

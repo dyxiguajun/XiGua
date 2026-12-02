@@ -17,34 +17,19 @@ The MIT license is available in public/licenses/imsyy-home.txt.
   --xigua-icon-ink: #28524d;
   --xigua-control-radius: 999px;
   --link-icon-ink: var(--xigua-icon-ink);
-  --card-bg: rgb(249 252 255 / 58%);
+  --card-bg: rgb(248 250 253 / 74%);
   --glass-strong: rgb(251 253 255 / 79%);
   --glass-fallback: #e7edf6;
   --flow-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --card-border: rgb(255 255 255 / 72%);
   --card-hover-bg: var(--glass-strong);
+  --highlight-bg: #e2f1ed;
   --card-radius: 26px;
   --card-shadow: 0 9px 34px #1f2d461e, inset 0 1px #ffffff80;
-  --highlight-bg: #e1fff1b3;
-  --highlight-hover-bg: #ebfff6ee;
   --tile-tint: #effffdb3;
-  --name-ink: #182d3e;
-  --name-shadow: 0 2px 12px #ebf8ffe0, 0 2px 34px #e9f6ff;
-  --line-shadow: 0 1px 12px #f2f6ffeb;
-  --cover-bg: #eef1f5;
-  --cover-scrim: #eef1f549;
-  --art-scrim: #ecf2fb29;
-  --aurora-sky: #62adffa8;
-  --aurora-violet: #b294ffc4;
-  --aurora-rose: #ffa8c6c9;
-  --aurora-mint: #78e0b2b8;
+  --cover-bg: #151b25;
   --focus-ring: var(--xigua-focus-ring);
-  --logo-border: #e9fff7;
-  --logo-bg: #d7eee5;
-  --logo-shadow: 0 0 0 1px #69ab9470, 0 7px 20px #19483c46;
-  --social-hover: #eafff2aa;
   --summary-bg: #e8f1f4;
-  --quote-ink: #245a58;
   color: var(--ink);
 }
 
@@ -53,31 +38,16 @@ The MIT license is available in public/licenses/imsyy-home.txt.
   --ink: #edf7f3;
   --ink-soft: #bbd1ca;
   --xigua-icon-ink: #c5ecd9;
-  --card-bg: rgb(20 28 43 / 69%);
+  --card-bg: rgb(20 28 43 / 81%);
   --glass-strong: rgb(22 30 46 / 87%);
   --glass-fallback: #1c2433;
   --card-border: rgb(226 237 255 / 25%);
   --card-hover-bg: var(--glass-strong);
+  --highlight-bg: #314844;
   --card-shadow: 0 8px 28px #080e1740, inset 0 1px #e1fff00b;
-  --highlight-bg: #284945e8;
-  --highlight-hover-bg: #315752;
   --tile-tint: #2e504b;
-  --name-ink: #edfff7;
-  --name-shadow: 0 3px 19px #021614c7;
-  --line-shadow: 0 1px 8px #051719e6;
-  --cover-bg: #0e131b;
-  --cover-scrim: #0b14258c;
-  --art-scrim: #10162722;
-  --aurora-sky: #2864cea6;
-  --aurora-violet: #7852dca1;
-  --aurora-rose: #b84d8591;
-  --aurora-mint: #239c8086;
-  --logo-border: #cef9e7;
-  --logo-bg: #254742;
-  --logo-shadow: 0 0 0 1px #95d6be55, 0 7px 20px #07191d9c;
-  --social-hover: #285153c2;
+  --cover-bg: #151b25;
   --summary-bg: #1c3234;
-  --quote-ink: #a0e1cf;
 }
 
 *,
@@ -100,7 +70,6 @@ body {
 #app {
   position: relative;
   isolation: isolate;
-  display: grid;
   min-height: 100vh;
   min-height: 100svh;
 }
@@ -155,22 +124,6 @@ a:focus-visible {
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .cards {
     background-color: var(--glass-fallback);
-  }
-}
-
-@keyframes fade {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes fade-blur-in {
-  from {
-    filter: blur(20px) brightness(0.45);
-    transform: scale(1.15);
-  }
-  to {
-    filter: blur(0) brightness(1);
-    transform: scale(1);
   }
 }
 

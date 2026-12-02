@@ -19,19 +19,19 @@ const socialIcon = { Github, Bilibili: BilibiliLogo };
 .social {
   display: flex;
   gap: 0.4rem;
-  margin-top: 0.75rem;
+  margin-top: 0.15rem;
 
   a {
     display: grid;
     place-items: center;
     width: 2.8rem;
     height: 2.8rem;
-    border-radius: 6px;
-    color: var(--link-icon-ink);
+    border-radius: 50%;
+    color: inherit;
 
     &:hover,
     &:focus-visible {
-      background: var(--social-hover);
+      background: #ffffff25;
     }
   }
 }

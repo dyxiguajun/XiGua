@@ -23,10 +23,12 @@ previous.value = index;
   display: flex;
   flex-direction: column;
   justify-content: space-evenly;
-  gap: 0.65rem;
+  gap: 0.2rem;
   margin: 0;
   padding: 1.1rem;
-  line-height: 1.6;
+  line-height: 1.5;
+  font-size: 0.86rem;
+  color: var(--ink-soft);
 
   blockquote {
     margin: 0;
