@@ -13,7 +13,7 @@
       :data-source="visiblePhoto.pool"
       :data-wallpaper-id="visiblePhoto.id"
       :style="{ objectPosition: visiblePhoto.position }"
-      :class="{ 'bg-loaded': loadedPhotoUrl === visiblePhoto.url }"
+      :class="{ 'bg-loaded': loadedPhotoUrl === visiblePhoto.url, 'bg-enter': underlay }"
       @load="photoLoaded"
       @animationend="finishAppearance"
       class="bg"
@@ -65,7 +65,8 @@ function readLastPublicPhoto() {
 }
 
 const initialPhotoId = readLastPublicPhoto();
-const fallback = shallowRef(nextFallback(props.mode, initialPhotoId));
+const fallback = shallowRef(nextFallback(props.mode));
+const desiredFallback = shallowRef(fallback.value);
 const currentPhoto = shallowRef(null);
 const loadedPhotoUrl = ref(null);
 const underlay = shallowRef(null);
@@ -83,9 +84,23 @@ function setRemotePhoto(photo) {
   currentPhoto.value = photo;
 }
 
+watch(desiredFallback, async (photo, _, onCleanup) => {
+  let stale = false;
+  onCleanup(() => { stale = true; });
+  if (photo === fallback.value) return;
+  const image = new Image();
+  image.src = photo.url;
+  try {
+    await image.decode();
+    if (!stale) fallback.value = photo;
+  } catch {
+    // Keep the painted wallpaper if the replacement cannot be decoded.
+  }
+});
+
 watch(visiblePhoto, (_, previous) => {
   // An approved sensitive image must disappear as soon as access changes.
-  if (previous.sensitive || reducedMotion.value) underlay.value = null;
+  if (previous.sensitive) underlay.value = null;
   else if (loadedPhotoUrl.value === previous.url) underlay.value = previous;
   loadedPhotoUrl.value = null;
 }, { flush: "sync" });
@@ -110,7 +125,7 @@ function finishAppearance(event) {
 }
 
 watch(reducedMotion, (reduce) => {
-  if (reduce) underlay.value = null;
+  if (reduce && loadedPhotoUrl.value === visiblePhoto.value.url) underlay.value = null;
 });
 
 function rememberPhoto(photo) {
@@ -152,7 +167,7 @@ watch(
     const manual = !initial && refresh !== previous[2];
     const lastId = initial ? initialPhotoId : visiblePhoto.value.id;
     if (initial) rememberPhoto(visiblePhoto.value);
-    if (!initial && mode !== previous[0]) fallback.value = nextFallback(mode);
+    if (!initial && mode !== previous[0]) desiredFallback.value = nextFallback(mode);
     if ((currentPhoto.value?.sensitive && !allowSensitive)
       || (currentPhoto.value?.pool === "approved" && !initial && revision !== previous[3])) {
       setRemotePhoto(null);
@@ -160,18 +175,20 @@ watch(
 
     const controller = new AbortController();
     onCleanup(() => controller.abort());
-    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(2_600)]);
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(14_000)]);
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = sampleSize;
     const context = canvas.getContext("2d", { willReadFrequently: true });
     loading.value = true;
 
     if (context) {
-      const candidates = await wallpaperCandidates("approved", orientation, lastId, signal, allowSensitive);
+      const catalogueSignal = AbortSignal.any([signal, AbortSignal.timeout(4_000)]);
+      const candidates = await wallpaperCandidates("approved", orientation, lastId, catalogueSignal, allowSensitive);
       for (const candidate of candidates) {
         if (signal.aborted) break;
-        const image = await fetchWallpaper(candidate, context, signal).catch(() => undefined);
-        if (!image || signal.aborted) continue;
+        const imageSignal = AbortSignal.any([signal, AbortSignal.timeout(8_000)]);
+        const image = await fetchWallpaper(candidate, context, imageSignal).catch(() => undefined);
+        if (!image || imageSignal.aborted) continue;
         const { blob, ...metadata } = image;
         const photo = { ...metadata, url: URL.createObjectURL(blob) };
         setRemotePhoto(photo);
@@ -182,9 +199,8 @@ watch(
     }
 
     if (controller.signal.aborted) return;
-    if (manual) {
-      fallback.value = nextFallback(mode, lastId);
-      setRemotePhoto(null);
+    if (manual && !currentPhoto.value) {
+      desiredFallback.value = nextFallback(mode, lastId);
     }
     rememberPhoto(visiblePhoto.value);
     loading.value = false;
@@ -221,7 +237,10 @@ onBeforeUnmount(() => {
 
 .bg-loaded {
   opacity: 1;
-  animation: wallpaper-appear var(--xigua-motion-wallpaper) ease-out both;
+}
+
+.bg-enter.bg-loaded {
+  animation: wallpaper-appear var(--xigua-motion-wallpaper) var(--xigua-ease-out, ease-out) both;
 }
 
 @keyframes wallpaper-appear {
@@ -230,13 +249,18 @@ onBeforeUnmount(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bg-loaded { animation: none; }
+  .bg-enter.bg-loaded { animation: none; }
 }
 
 .scrim {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(to bottom, #080e18bf, #080e1840 13rem, #080e1810 23rem);
+  background: linear-gradient(90deg, #10232ed6, #182f3a5e 46%, transparent 76%),
+    linear-gradient(0deg, #0c202a66, transparent 40%);
+}
+
+@media (width < 1024px) {
+  .scrim { background: linear-gradient(175deg, #102631b3, #19374788 46%, #152b3640); }
 }
 </style>

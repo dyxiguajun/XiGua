@@ -58,7 +58,7 @@
 
 <script setup>
 import { computed, nextTick, ref, watch } from "vue";
-import { useColorMode, useElementSize, useEventListener, useIntersectionObserver, useMediaQuery } from "@vueuse/core";
+import { useColorMode, useElementSize, useEventListener, useIntersectionObserver, useBreakpoints } from "@vueuse/core";
 import { Icon } from "@vicons/utils";
 import { BookOpen, Heartbeat, Leaf } from "@vicons/fa";
 import MainLeft from "@/views/Main/Left.vue";
@@ -77,7 +77,7 @@ const wallpaperRefresh = ref(0);
 const wallpaperRevision = ref(0);
 const theme = useColorMode({ storageKey: "xigua-theme", initialValue: "auto", emitAuto: true });
 const activeMode = theme.state;
-const desktop = useMediaQuery("(min-width: 801px)");
+const desktop = useBreakpoints({ desktop: 1024 }).greaterOrEqual("desktop");
 const searchStart = ref(null);
 const searchRail = ref(null);
 const profilePane = ref(null);
@@ -155,14 +155,14 @@ watch(activeMode, (mode) => {
 .all {
   position: relative;
   display: grid;
-  width: min(100%, 1200px);
+  width: min(100%, 82rem);
   height: 100%;
   min-height: 0;
   margin-inline: auto;
   grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
   grid-template-rows: minmax(0, 1fr);
   grid-template-areas: "profile modules";
-  column-gap: clamp(2.25rem, 6vw, 6rem);
+  column-gap: clamp(2rem, 4vw, 4.25rem);
   row-gap: var(--xigua-gap);
 }
 
@@ -188,7 +188,7 @@ watch(activeMode, (mode) => {
 
 .profile-scroll {
   grid-area: profile;
-  align-self: center;
+  align-self: start;
 }
 
 .module-scroll {
@@ -225,7 +225,7 @@ watch(activeMode, (mode) => {
   --dock-shadow: var(--card-shadow);
 }
 
-@media (min-width: 801px) {
+@media (min-width: 1024px) {
   .profile-scroll {
     // Keep the avatar shadow inside the scrollport without shifting the profile.
     --shadow-clearance: 1.5rem;
@@ -235,7 +235,7 @@ watch(activeMode, (mode) => {
   }
 }
 
-@media (max-width: 800px) {
+@media (width < 1024px) {
   :global(html) {
     scroll-padding-block-end: calc(4.5rem + env(safe-area-inset-bottom));
   }
@@ -250,7 +250,7 @@ watch(activeMode, (mode) => {
     height: auto;
     min-height: 100vh;
     min-height: 100svh;
-    max-width: 42rem;
+    max-width: 46rem;
     padding-block: max(1rem, env(safe-area-inset-top)) calc(5.5rem + env(safe-area-inset-bottom));
     overflow: visible;
     margin-inline: auto;
@@ -288,7 +288,7 @@ watch(activeMode, (mode) => {
   }
 }
 
-@media (max-height: 640px) and (min-width: 801px) {
+@media (max-height: 640px) and (min-width: 1024px) {
   .container {
     padding-top: 1rem;
   }
