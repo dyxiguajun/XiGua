@@ -17,10 +17,11 @@
       >
         <SearchPanel :searxng="homeModules.search.searxng" />
       </div>
-      <div class="column-scroll profile-scroll" :tabindex="desktop ? 0 : undefined" role="region" aria-label="个人介绍与文章">
+      <div ref="profilePane" class="column-scroll profile-scroll" :tabindex="desktop ? 0 : undefined" role="region" aria-label="个人介绍与文章">
         <MainLeft />
       </div>
       <div
+        ref="modulePane"
         class="column-scroll module-scroll"
         :tabindex="desktop ? 0 : undefined"
         role="region"
@@ -57,7 +58,7 @@
 
 <script setup>
 import { computed, ref, watch } from "vue";
-import { useColorMode, useElementSize, useIntersectionObserver, useMediaQuery } from "@vueuse/core";
+import { useColorMode, useElementSize, useEventListener, useIntersectionObserver, useMediaQuery } from "@vueuse/core";
 import { Icon } from "@vicons/utils";
 import { BookOpen, Heartbeat, Leaf } from "@vicons/fa";
 import MainLeft from "@/views/Main/Left.vue";
@@ -79,6 +80,8 @@ const activeMode = theme.state;
 const desktop = useMediaQuery("(min-width: 801px)");
 const searchStart = ref(null);
 const searchRail = ref(null);
+const profilePane = ref(null);
+const modulePane = ref(null);
 const moduleScrolled = ref(false);
 const documentScrolled = ref(false);
 const { height: searchHeight } = useElementSize(searchRail, undefined, { box: "border-box" });
@@ -90,6 +93,34 @@ useIntersectionObserver(searchStart, ([entry]) => {
 watch([desktop, searchHeight], ([wide, height]) => {
   document.documentElement.style.setProperty("--home-search-height", wide ? "0px" : `${height}px`);
 }, { immediate: true });
+
+// Preserve each history entry on both normal back navigation and bfcache restores.
+useEventListener("pagehide", () => {
+  history.replaceState({
+    ...history.state,
+    xiguaHomeScroll: {
+      desktop: desktop.value,
+      page: window.scrollY,
+      profile: profilePane.value?.scrollTop ?? 0,
+      modules: modulePane.value?.scrollTop ?? 0,
+    },
+  }, "");
+});
+
+useEventListener("pageshow", (event) => {
+  if (!event.persisted && performance.getEntriesByType("navigation")[0]?.type !== "back_forward") return;
+  const position = history.state?.xiguaHomeScroll;
+  if (!position || position.desktop !== desktop.value) return;
+  // Apply after the browser's own scroll and fragment restoration.
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (desktop.value) {
+      profilePane.value?.scrollTo({ top: position.profile });
+      modulePane.value?.scrollTo({ top: position.modules });
+    } else {
+      window.scrollTo({ top: position.page });
+    }
+  }));
+});
 
 watch(activeMode, (mode) => {
   document.querySelector('meta[name="theme-color"]')
@@ -197,8 +228,11 @@ watch(activeMode, (mode) => {
 
 @media (max-width: 800px) {
   :global(html) {
-    scroll-padding-block-start: calc(var(--home-search-height, 0px) + max(0.5rem, env(safe-area-inset-top)) + 0.7rem);
     scroll-padding-block-end: calc(4.5rem + env(safe-area-inset-bottom));
+  }
+
+  :is(.profile-scroll, .module-scroll) :deep(:where([id], a, input, select, button, summary, [tabindex])) {
+    scroll-margin-block-start: calc(var(--home-search-height, 0px) + max(0.5rem, env(safe-area-inset-top)) + 0.7rem);
   }
 
   .container {
