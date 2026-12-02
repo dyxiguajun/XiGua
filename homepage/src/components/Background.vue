@@ -1,7 +1,7 @@
 <template>
   <div class="cover" aria-hidden="true">
     <img
-      v-if="underlay"
+      v-if="underlay && !underlay.sensitive"
       :src="underlay.url"
       :style="{ objectPosition: underlay.position }"
       class="bg bg-underlay"
@@ -13,7 +13,8 @@
       :data-source="visiblePhoto.pool"
       :data-wallpaper-id="visiblePhoto.id"
       :style="{ objectPosition: visiblePhoto.position }"
-      :class="{ 'bg-loaded': loadedPhotoUrl === visiblePhoto.url }"
+      :class="{ 'bg-loaded': loadedPhotoUrl === visiblePhoto.url, 'bg-enter': !!underlay }"
+      @error="photoFailed"
       @load="photoLoaded"
       @animationend="finishAppearance"
       class="bg"
@@ -26,7 +27,9 @@
 
 <script setup>
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
-import { useMediaQuery } from "@vueuse/core";
+import { useImage, useMediaQuery } from "@vueuse/core";
+import "open-props/easings.min.css";
+import coast from "../../../static/assets/cannon-beach-dusk.webp";
 import day from "../../../static/assets/whale-day.webp";
 import night from "../../../static/assets/whale-night.webp";
 import { decodeWallpaper, wallpaperCandidates, wallpaperDigest } from "@/wallpapers.js";
@@ -51,9 +54,16 @@ const fallbackWallpapers = [
 const storageKey = "xigua-last-public-wallpaper";
 const sampleSize = 32;
 
+const coastalPhoto = {
+  id: "cannon-beach-dusk", url: coast, pool: "local", title: "坎农海滩 · 暮光",
+  position: "57% 51%", author: "Toshio Suzuki / U.S. Fish and Wildlife Service",
+  source: "https://commons.wikimedia.org/wiki/File:Oregon_coast_sunset_(54085851406).jpg",
+  license: "Public domain", licenseUrl: "https://creativecommons.org/publicdomain/mark/1.0/",
+};
 function nextFallback(mode, lastId) {
-  const themed = fallbackWallpapers.find(({ theme }) => theme === mode) ?? fallbackWallpapers[0];
-  return themed.id !== lastId ? themed : fallbackWallpapers.find(({ id }) => id !== lastId);
+  const illustration = fallbackWallpapers.find(photo => photo.theme === mode) ?? fallbackWallpapers[0];
+  const pair = mode === "dark" ? [illustration, coastalPhoto] : [coastalPhoto, illustration];
+  return pair.find(photo => photo.id !== lastId);
 }
 
 function readLastPublicPhoto() {
@@ -65,7 +75,7 @@ function readLastPublicPhoto() {
 }
 
 const initialPhotoId = readLastPublicPhoto();
-const fallback = shallowRef(nextFallback(props.mode, initialPhotoId));
+const fallback = shallowRef(nextFallback(props.mode));
 const currentPhoto = shallowRef(null);
 const loadedPhotoUrl = ref(null);
 const underlay = shallowRef(null);
@@ -78,14 +88,31 @@ const visiblePhoto = computed(() =>
     : fallback.value,
 );
 
+// Keep the painted image while VueUse preloads the next local composition.
+const desiredLocal = shallowRef(fallback.value);
+const { state: readyLocal } = useImage(computed(() => ({ src: desiredLocal.value.url, decoding: "async" })));
+watch(readyLocal, image => {
+  if (image?.getAttribute("src") === desiredLocal.value.url) fallback.value = desiredLocal.value;
+});
+const failedLocalUrls = new Set();
+function photoFailed(event) {
+  if (event.currentTarget.getAttribute("src") !== visiblePhoto.value.url) return;
+  if (visiblePhoto.value.pool === "local") failedLocalUrls.add(visiblePhoto.value.url);
+  const safe = underlay.value ?? [nextFallback(props.mode, visiblePhoto.value.id), coastalPhoto]
+    .find(photo => !failedLocalUrls.has(photo.url));
+  if (!safe) return;
+  if (safe.pool === "local") fallback.value = safe;
+  setRemotePhoto(safe.pool === "approved" ? safe : null);
+}
+
 function setRemotePhoto(photo) {
-  if (photo) objectUrls.add(photo.url);
+  if (photo?.url.startsWith("blob:")) objectUrls.add(photo.url);
   currentPhoto.value = photo;
 }
 
 watch(visiblePhoto, (_, previous) => {
   // An approved sensitive image must disappear as soon as access changes.
-  if (previous.sensitive || reducedMotion.value) underlay.value = null;
+  if (previous.sensitive) underlay.value = null;
   else if (loadedPhotoUrl.value === previous.url) underlay.value = previous;
   loadedPhotoUrl.value = null;
 }, { flush: "sync" });
@@ -152,7 +179,7 @@ watch(
     const manual = !initial && refresh !== previous[2];
     const lastId = initial ? initialPhotoId : visiblePhoto.value.id;
     if (initial) rememberPhoto(visiblePhoto.value);
-    if (!initial && mode !== previous[0]) fallback.value = nextFallback(mode);
+    if (!initial && mode !== previous[0]) desiredLocal.value = nextFallback(mode);
     if ((currentPhoto.value?.sensitive && !allowSensitive)
       || (currentPhoto.value?.pool === "approved" && !initial && revision !== previous[3])) {
       setRemotePhoto(null);
@@ -160,17 +187,17 @@ watch(
 
     const controller = new AbortController();
     onCleanup(() => controller.abort());
-    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(2_600)]);
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(14_000)]);
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = sampleSize;
     const context = canvas.getContext("2d", { willReadFrequently: true });
     loading.value = true;
 
     if (context) {
-      const candidates = await wallpaperCandidates("approved", orientation, lastId, signal, allowSensitive);
+      const candidates = await wallpaperCandidates("approved", orientation, lastId, AbortSignal.any([signal, AbortSignal.timeout(4_000)]), allowSensitive);
       for (const candidate of candidates) {
         if (signal.aborted) break;
-        const image = await fetchWallpaper(candidate, context, signal).catch(() => undefined);
+        const image = await fetchWallpaper(candidate, context, AbortSignal.any([signal, AbortSignal.timeout(8_000)])).catch(() => undefined);
         if (!image || signal.aborted) continue;
         const { blob, ...metadata } = image;
         const photo = { ...metadata, url: URL.createObjectURL(blob) };
@@ -182,9 +209,8 @@ watch(
     }
 
     if (controller.signal.aborted) return;
-    if (manual) {
-      fallback.value = nextFallback(mode, lastId);
-      setRemotePhoto(null);
+    if (manual && !currentPhoto.value) {
+      desiredLocal.value = nextFallback(mode, lastId);
     }
     rememberPhoto(visiblePhoto.value);
     loading.value = false;
@@ -221,7 +247,9 @@ onBeforeUnmount(() => {
 
 .bg-loaded {
   opacity: 1;
-  animation: wallpaper-appear var(--xigua-motion-wallpaper) ease-out both;
+}
+.bg-enter.bg-loaded {
+  animation: wallpaper-appear var(--xigua-motion-wallpaper) var(--ease-out-3) both;
 }
 
 @keyframes wallpaper-appear {
@@ -230,13 +258,17 @@ onBeforeUnmount(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bg-loaded { animation: none; }
+  .bg-enter.bg-loaded { animation: none; }
 }
 
 .scrim {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(to bottom, #080e18bf, #080e1840 13rem, #080e1810 23rem);
+  background: linear-gradient(90deg, #10232ed6, #182f3a5e 46%, transparent 76%),
+    linear-gradient(0deg, #0c202a66, transparent 40%);
+}
+@media (width < 1024px) {
+  .scrim { background: linear-gradient(175deg, #102631b3, #19374788 46%, #152b3640); }
 }
 </style>
