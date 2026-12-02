@@ -3,6 +3,8 @@ import { statfs } from "node:fs/promises";
 import { createServer } from "node:http";
 import { cpus, freemem, totalmem } from "node:os";
 import { createInterface } from "node:readline";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const port = Number(process.env.FARM_BRIDGE_PORT ?? 18771);
 const ttl = 60_000;
@@ -22,7 +24,7 @@ function cpuUsed() {
   return total === oldTotal ? null : Math.round(100 * (1 - (idle - oldIdle) / (total - oldTotal)));
 }
 
-function readCodex() {
+export function readCodex() {
   return new Promise((resolve, reject) => {
     const child = spawn("codex", ["app-server", "--listen", "stdio://"], {
       stdio: ["pipe", "pipe", "ignore"],
@@ -93,7 +95,7 @@ async function hostData() {
   };
 }
 
-createServer(async (req, res) => {
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) createServer(async (req, res) => {
   const host = req.headers.host;
   let code = 200;
   let data;

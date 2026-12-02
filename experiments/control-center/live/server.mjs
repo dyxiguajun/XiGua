@@ -1,0 +1,150 @@
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { createSources, gatewayModels, portValue } from "./sources.mjs";
+import { openStore, RequestError } from "./store.mjs";
+import { createTimeline } from "./timeline.mjs";
+
+const env = process.env;
+const port = portValue(env.FARM_CENTER_PORT, 18774);
+const address = "127.0.0.1:" + port;
+const origin = "http://" + address;
+const directory = env.FARM_CENTER_DATA ?? join(env.LOCALAPPDATA ?? join(homedir(), ".local", "share"), "XiGua", "ai-farm-center");
+const store = openStore(directory);
+const sources = createSources(env, store);
+const timeline = await createTimeline(env.FARM_PROGRESS_ENGINE, store);
+const assets = {
+  "/": ["index.html", "text/html; charset=utf-8"], "/farm.css": ["farm.css", "text/css; charset=utf-8"],
+  "/farm.js": ["farm.js", "text/javascript; charset=utf-8"],
+};
+const health = (result) => ({ status: result.status, observedAt: result.observedAt ?? null });
+let probeStarted = 0;
+let probing = false;
+
+function respond(res, code, body, type = "application/json; charset=utf-8") {
+  res.writeHead(code, { "Content-Type": type, "Cache-Control": "private, no-store",
+    "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+    "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer",
+    "Cross-Origin-Resource-Policy": "same-origin" });
+  res.end(type.startsWith("application/json") ? JSON.stringify(body) : body);
+}
+
+async function readBody(req) {
+  if (!req.headers["content-type"]?.startsWith("application/json"))
+    throw new RequestError(415, "仅接受 JSON");
+  const limit = 512_000;
+  if (Number(req.headers["content-length"]) > limit) throw new RequestError(413, "文件太大");
+  const buffers = [];
+  let size = 0;
+  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
+    size += chunk.byteLength;
+    if (size > limit) throw new RequestError(413, "文件太大");
+    buffers.push(chunk);
+  }
+  try { return JSON.parse(Buffer.concat(buffers).toString("utf8")); }
+  catch { throw new RequestError(422, "JSON 格式有误"); }
+}
+
+async function dashboard() {
+  const [codex, paseo, progress, vikunja] = await Promise.all([
+    sources.codex(), sources.paseo(), sources.progress(), sources.vikunja(),
+  ]);
+  const local = timeline.events(new Date());
+  const resources = store.resources();
+  const windows = progress.data?.windows ?? [];
+  const events = [
+    ...windows.filter((window) => window.resetsAt).map((window) => ({
+      id: window.id, title: window.group, kind: "AI 额度重置", at: window.resetsAt, source: "Codex · Progress",
+      verification: progress.status === "connected" && Date.parse(window.resetsAt) > Date.now() ? null : "stale",
+    })),
+    ...local.events,
+    ...(vikunja.data ?? []).map((event) => ({ ...event, verification: vikunja.status === "stale" ? "stale" : null })),
+    ...resources.filter((resource) => resource.expires).map((resource) => ({
+      id: resource.id, title: resource.name, kind: "资源到期", day: resource.expires, source: "数字能源",
+      verification: "declared",
+    })),
+  ];
+  return {
+    sources: { codex: health(codex), paseo: health(paseo), progress: health(progress), vikunja: health(vikunja),
+      lifecycle: { status: local.status } },
+    sessions: [...(paseo.data ?? []), ...(codex.data ?? [])],
+    windows, quotaObservedAt: progress.data?.measurement ?? null, events, resources,
+    gatewayConfigured: Boolean(env.FARM_GATEWAY_PORT),
+  };
+}
+
+async function probe(id) {
+  const before = store.getResource(id);
+  if (before.connection !== "gateway" || !env.FARM_GATEWAY_PORT)
+    throw new RequestError(409, "资源未绑定本机网关");
+  if (before.status === "paused") throw new RequestError(409, "请恢复资源后再检查");
+  if (probing || Date.now() - probeStarted < 60_000)
+    throw new RequestError(429, "同一网关每分钟可检查一次");
+  probing = true;
+  probeStarted = Date.now();
+  try {
+    const models = await gatewayModels(env);
+    const current = store.getResource(id);
+    return store.updateResource({ ...current, models, checkedAt: new Date().toISOString(), health: models.length ? "listed" : "empty" });
+  } catch {
+    const current = store.getResource(id);
+    return store.updateResource({ ...current, checkedAt: new Date().toISOString(), health: "unavailable" });
+  } finally { probing = false; }
+}
+
+function changeResource(id, action) {
+  const resource = store.getResource(id);
+  if (action === "pause") return store.updateResource({ ...resource, status: "paused" });
+  if (action === "resume") return store.updateResource({ ...resource, status: "pending" });
+  if (resource.expires && resource.expires < new Intl.DateTimeFormat("en-CA").format(new Date()))
+    throw new RequestError(409, "该资源已到期");
+  if (resource.connection === "gateway" && (resource.health !== "listed" ||
+    Date.now() - Date.parse(resource.checkedAt) > 24 * 60 * 60 * 1000))
+    throw new RequestError(409, "请先完成近期模型列表检查");
+  if (resource.status !== "pending") throw new RequestError(409, "请先将资源恢复为待确认");
+  return store.updateResource({ ...resource, status: "active" });
+}
+
+const server = createServer(async (req, res) => {
+  try {
+    if (req.headers.host !== address || req.headers["sec-fetch-site"] === "cross-site")
+      throw new RequestError(403, "此预览仅接受本机同源请求");
+    const url = new URL(req.url, origin);
+    const path = url.pathname;
+    if (req.method === "GET" && Object.hasOwn(assets, path)) {
+      const [asset, type] = assets[path];
+      return respond(res, 200, await readFile(new URL("./public/" + asset, import.meta.url)), type);
+    }
+    if (path === "/health" && req.method === "GET") return respond(res, 200, { ok: true });
+    if (!path.startsWith("/api/")) throw new RequestError(404, "页面不存在");
+    if (req.headers["x-xigua-farm"] !== "v1" || (req.method !== "GET" && req.headers.origin !== origin))
+      throw new RequestError(403, "请求来源无效");
+
+    if (req.method === "GET" && path === "/api/dashboard") return respond(res, 200, await dashboard());
+    if (req.method === "GET" && path === "/api/catalog") {
+      const supplier = url.searchParams.get("provider");
+      const catalog = await sources.catalog();
+      if (!catalog.data) throw new RequestError(503, "Models.dev 暂不可用");
+      const provider = supplier && Object.hasOwn(catalog.data, supplier) ? catalog.data[supplier] : null;
+      if (!provider) return respond(res, 200, { provider: null, models: [] });
+      const models = Object.values(provider.models ?? {}).slice(0, 40).map((model) => ({
+        id: model.id, name: model.name, tools: model.tool_call === true, input: model.modalities?.input ?? [],
+      }));
+      return respond(res, 200, { provider: provider.name, models, stale: catalog.status === "stale" });
+    }
+    if (req.method === "POST" && path === "/api/resources") return respond(res, 201, store.register(await readBody(req)));
+    if (req.method === "POST" && path === "/api/progress/import") return respond(res, 200, timeline.import(await readBody(req)));
+    const action = /^\/api\/resources\/([a-f0-9-]{36})\/(probe|activate|pause|resume)$/.exec(path);
+    if (req.method === "POST" && action)
+      return respond(res, 200, action[2] === "probe" ? await probe(action[1]) : changeResource(action[1], action[2]));
+    throw new RequestError(404, "接口不存在");
+  } catch (error) {
+    respond(res, error.status ?? 503, { error: error.status ? error.message : "数据暂不可用，请重试" });
+  }
+});
+
+server.requestTimeout = 15_000;
+server.listen(port, "127.0.0.1", () => console.log("AI Farm " + origin + "/"));
+const sampling = setInterval(() => void sources.progress(), 120_000);
+sampling.unref();

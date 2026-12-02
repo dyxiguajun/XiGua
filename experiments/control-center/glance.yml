@@ -66,6 +66,8 @@ pages:
             title: 工作入口
             groups:
               - links:
+                  - title: AI Farm 本机工作台
+                    url: http://127.0.0.1:18774/
                   - title: AI Farm 企划
                     url: https://home.dyxiguajun.dpdns.org/ai-farm/plan.html
                   - title: Progress

@@ -1,0 +1,89 @@
+import { randomUUID } from "node:crypto";
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+
+export class RequestError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export const resourceKinds = new Set(["api", "subscription", "trial", "license", "compute"]);
+const providerId = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+
+export function openStore(directory) {
+  mkdirSync(directory, { recursive: true, mode: 0o700 });
+  const db = new DatabaseSync(join(directory, "center.sqlite"));
+  db.exec("PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL;");
+  db.exec([
+    "CREATE TABLE IF NOT EXISTS quota (account TEXT, window TEXT, observed TEXT, reset TEXT, used REAL, PRIMARY KEY (account, window, observed))",
+    "CREATE INDEX IF NOT EXISTS quota_time ON quota(observed)",
+    "CREATE TABLE IF NOT EXISTS resource (id TEXT PRIMARY KEY, fingerprint TEXT UNIQUE NOT NULL, value TEXT NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS imports (id TEXT PRIMARY KEY, document TEXT NOT NULL)",
+  ].join(";"));
+  const sample = db.prepare("INSERT OR IGNORE INTO quota VALUES (?, ?, ?, ?, ?)");
+  const history = db.prepare("SELECT observed AS at, reset AS resetsAt, used FROM quota WHERE account=? AND window=? ORDER BY observed DESC LIMIT 48");
+  const prune = db.prepare("DELETE FROM quota WHERE observed < ?");
+  const resources = db.prepare("SELECT value FROM resource ORDER BY rowid DESC");
+  const boundGateway = db.prepare("SELECT id FROM resource WHERE json_extract(value, '$.connection') = 'gateway' LIMIT 1");
+  const getResource = db.prepare("SELECT value FROM resource WHERE id=?");
+  const insertResource = db.prepare("INSERT OR IGNORE INTO resource VALUES (?, ?, ?)");
+  const updateResource = db.prepare("UPDATE resource SET value=? WHERE id=?");
+  const saveImport = db.prepare("INSERT INTO imports VALUES ('progress', ?) ON CONFLICT(id) DO UPDATE SET document=excluded.document");
+  const getImport = db.prepare("SELECT document FROM imports WHERE id='progress'");
+
+  return {
+    recordQuota({ account, measurement, windows }) {
+      db.exec("BEGIN IMMEDIATE");
+      try {
+        for (const window of windows) sample.run(account, window.id, measurement, window.resetsAt, window.used);
+        prune.run(new Date(Date.now() - 30 * 86_400_000).toISOString());
+        db.exec("COMMIT");
+      } catch (cause) {
+        db.exec("ROLLBACK");
+        throw cause;
+      }
+    },
+    quotaHistory(account, window) { return history.all(account, window).reverse(); },
+    resources() { return resources.all().map(({ value }) => JSON.parse(value)); },
+    getResource(id) {
+      const row = getResource.get(id);
+      if (!row) throw new RequestError(404, "找不到资源");
+      return JSON.parse(row.value);
+    },
+    register(body) {
+      const name = typeof body?.name === "string" ? body.name.trim() : "";
+      const provider = typeof body?.provider === "string" ? body.provider.trim().toLowerCase() : "";
+      const kind = body?.kind;
+      const expires = body?.expires || null;
+      const connection = kind === "api" && body?.connection === "gateway" ? "gateway" : "record";
+      if (!name || name.length > 100 || !providerId.test(provider) || !resourceKinds.has(kind) || body?.authorized !== true ||
+        (expires !== null && !validDay(expires))) throw new RequestError(422, "请核对名称、供应商标识、日期及使用授权");
+      const fingerprint = JSON.stringify([kind, provider, name.toLowerCase()]);
+      if (connection === "gateway" && boundGateway.get()) throw new RequestError(409, "本机网关已绑定一项资源");
+      const value = { id: randomUUID(), name, provider, kind, expires, connection, status: "pending",
+        models: [], checkedAt: null, health: "unchecked", createdAt: new Date().toISOString() };
+      if (!insertResource.run(value.id, fingerprint, JSON.stringify(value)).changes)
+        throw new RequestError(409, "该资源已登记");
+      return value;
+    },
+    updateResource(value) {
+      updateResource.run(JSON.stringify(value), value.id);
+      return value;
+    },
+    saveProgress(document) { saveImport.run(JSON.stringify(document)); },
+    progressImport() {
+      const row = getImport.get();
+      return row ? JSON.parse(row.document) : null;
+    },
+    close() { db.close(); },
+  };
+}
+
+function validDay(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value + "T00:00:00Z");
+  return Number.isFinite(date.getTime()) && date.toISOString().startsWith(value + "T");
+}

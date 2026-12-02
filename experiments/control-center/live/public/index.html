@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>AI Farm · XiGua</title>
+  <link rel="stylesheet" href="/farm.css">
+  <script type="module" src="/farm.js"></script>
+</head>
+<body>
+  <header class="page-nav wrap">
+    <a class="brand" href="/">XiGua<span></span>AI Farm</a>
+    <nav aria-label="AI Farm 功能">
+      <a href="#overview" data-view="overview" aria-current="page">工作台</a>
+      <a href="#timeline" data-view="timeline">时间线</a>
+      <a href="#energy" data-view="energy">数字能源</a>
+    </nav>
+    <button id="refresh" type="button">刷新</button>
+  </header>
+  <main class="wrap">
+    <div id="connection" role="status" class="connection">正在连接本机数据源…</div>
+    <section id="overview" class="view" aria-labelledby="overview-title">
+      <div class="intro">
+        <div><p class="eyebrow">本机工作台</p><h1 id="overview-title">AI Farm</h1><p>查看正在运行的 Agent、最近会话和 Codex 额度。</p></div>
+        <div class="metrics" id="metrics"></div>
+      </div>
+      <section class="section" aria-labelledby="quota-title">
+        <div class="section-title">
+          <h2 id="quota-title">Codex 额度</h2><span id="quota-at" class="meta"></span>
+        </div>
+        <div id="quota" class="quota-grid"></div>
+      </section>
+      <section class="panel section" aria-labelledby="session-title">
+        <div class="section-title">
+          <h2 id="session-title">Agent 与会话</h2>
+          <label>状态 <select id="session-filter"><option value="all">全部</option><option value="running">运行中</option><option value="recent">暂不运行</option></select></label>
+        </div>
+        <div id="sessions" class="table-wrap"></div>
+      </section>
+    </section>
+    <section id="timeline" class="view" aria-labelledby="timeline-title" hidden>
+      <div class="intro"><div><p class="eyebrow">Progress</p><h1 id="timeline-title">时间线</h1><p>在一处查看额度重置、续期、到期和项目任务。</p></div></div>
+      <section class="panel section">
+        <div class="section-title">
+          <h2>时间事件</h2>
+          <div class="toolbar"><label>范围 <select id="event-filter"><option value="30">未来 30 天</option><option value="90">未来 90 天</option><option value="past">已到期</option><option value="all">全部</option></select></label>
+            <button id="import" type="button">导入 Progress 文件</button>
+          </div>
+        </div>
+        <input id="progress-file" type="file" accept=".json,application/json" hidden>
+        <p id="timeline-state" class="meta"></p><div id="events"></div>
+      </section>
+    </section>
+    <section id="energy" class="view" aria-labelledby="energy-title" hidden>
+      <div class="intro"><div><p class="eyebrow">资源管理</p><h1 id="energy-title">数字能源</h1><p>登记资源、查看供应商模型目录和本地网关状态。</p></div></div>
+      <div class="energy-grid section">
+        <section class="panel" aria-labelledby="register-title">
+          <h2 id="register-title">登记资源</h2><p class="meta">填写资源资料，凭据由本地网关管理。</p>
+          <form id="register">
+            <label>资源名称<input name="name" required maxlength="100" autocomplete="off"></label>
+            <label>供应商标识<input name="provider" required pattern="[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}" placeholder="openai、deepseek 或内部标识" maxlength="64" autocomplete="off"></label>
+            <label>资源类型<select name="kind"><option value="api">API</option><option value="subscription">订阅</option><option value="trial">免费资源或试用</option><option value="license">软件许可</option><option value="compute">算力</option></select></label>
+            <label>到期日期<input type="date" name="expires"></label>
+            <label id="gateway-field">连接方式<select name="connection"><option value="record">仅登记</option><option value="gateway">已配置的本地网关</option></select></label>
+            <label class="checkbox"><input name="authorized" type="checkbox" required>我有权使用此资源</label>
+            <button type="submit" class="primary">保存资源</button>
+          </form>
+        </section>
+        <section class="panel" aria-labelledby="resources-title">
+          <div class="section-title"><h2 id="resources-title">资源库</h2><span class="meta" id="gateway-state"></span></div>
+          <div id="resources"></div>
+        </section>
+      </div>
+      <section class="panel section" aria-labelledby="catalog-title" id="catalog-panel" hidden>
+        <div class="section-title"><h2 id="catalog-title">供应商目录</h2><button id="close-catalog" type="button">关闭</button></div>
+        <div id="catalog"></div>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

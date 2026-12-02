@@ -18,3 +18,37 @@ Glance 和 Windows 数据服务使用回环地址。默认端口写在实验配�
 - [能力与验证矩阵](FEATURE_MATRIX.md)
 - [许可证核对](LICENSE_REVIEW.md)
 - [数字能源研究](ENERGY_RESOURCE_RESEARCH.md) · [跨项目缺陷矩阵](CROSS_PROJECT_DEFECT_MATRIX.md) · [模型与资源评估](RESOURCE_EVALUATION_RESEARCH.md) · [上游回归验证](UPSTREAM_REGRESSION_TESTS.md)
+
+## AI Farm 私有工作台
+
+在 Node.js 22.13+ 上运行 Node 服务，然后打开本机工作台。HTTP 监听固定在回环地址，供当前电脑私有预览使用。
+
+    node experiments/control-center/live/server.mjs
+    http://127.0.0.1:18774/
+
+已有 Progress 本机版可以继续使用。工作台定期读取它的 Codex 额度，历史采样按账户和额度窗口分开存储，采集保留 30 天。重置倒计时到达后会等待 Progress 刷新。Codex 会话列表提供标题、状态和工作目录名称。独立 App Server 读取到的历史会话显示为历史记录，正在运行的状态取自实际报告。Paseo 可接入同机的独立 daemon，工作台只使用只读的 `paseo ls -g --json`。
+
+| 可选环境变量 | 设置 |
+| --- | --- |
+| FARM_CENTER_PORT | 私有工作台端口，默认 18774 |
+| FARM_CENTER_DATA | SQLite 存放目录，默认位于当前用户 LocalAppData 或用户数据目录 |
+| PROGRESS_PORT | Progress 本机端口，默认 5180 |
+| FARM_PASEO_CLI / FARM_PASEO_PORT | Paseo v0.18.2 的 Node CLI 入口与本机 daemon 端口，默认 6767 |
+| FARM_VIKUNJA_TOKEN / FARM_VIKUNJA_PORT | 当前账号的只读任务令牌和 Vikunja 端口，默认 18773。读取前 150 条任务中有日期的未完成事项 |
+| FARM_PROGRESS_ENGINE | Progress lifecycle-manager 分支编译后的只读周期引擎的绝对路径 |
+| FARM_GATEWAY_PORT / FARM_GATEWAY_TOKEN | 本机 OpenAI 兼容网关端口及可选令牌 |
+| FARM_DEVICE_LABEL | 界面显示的本机设备标签 |
+
+### Progress 周期与数字能源
+
+可在 Progress 的控制面板导出 `progress/lifecycle-items/v1` 文件，再从工作台的时间线选择导入。每次导入更新本机快照。工作台使用原有 Progress 时间规则展开未来 90 天，并保留验证级别和时区。付款、关闭等处理历史仍以 Progress 为准。可从包含 `codex/lifecycle-manager` 最新本地跟踪引用的 Progress 仓库，用其已有 TypeScript 依赖编译源文件：
+
+    $engineHome = Join-Path $env:LOCALAPPDATA 'XiGua/ai-farm-center'
+    New-Item -ItemType Directory -Force $engineHome | Out-Null
+    git show origin/codex/lifecycle-manager:src/core/lifecycle.ts | Set-Content -Encoding utf8 (Join-Path $engineHome 'progress-lifecycle.ts')
+    node --input-type=module -e 'import ts from "typescript"; import {readFileSync,writeFileSync} from "node:fs"; writeFileSync(process.argv[2],ts.transpileModule(readFileSync(process.argv[1],"utf8"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText)' (Join-Path $engineHome 'progress-lifecycle.ts') (Join-Path $engineHome 'progress-lifecycle.mjs')
+    $env:FARM_PROGRESS_ENGINE = Join-Path $engineHome 'progress-lifecycle.mjs'
+
+数字能源的授权确认、启用和停用只管理本机登记状态。密钥留在已配置的网关和进程环境。查询供应商目录时，后端下载 Models.dev 的公开目录，只在本机按供应商匹配。手动检查本机网关只请求 `GET /v1/models`，每分钟最多一次。目录声明、网关报告、模型身份和实测能力分别解释。首版未连接自动路由或生成探针。
+
+    node --test experiments/control-center/live/center.test.mjs

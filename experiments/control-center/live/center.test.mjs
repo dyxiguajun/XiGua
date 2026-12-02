@@ -1,0 +1,117 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { mkdtemp, rm } from "node:fs/promises";
+import { createServer } from "node:http";
+import { once } from "node:events";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { normalizeQuota } from "./sources.mjs";
+
+const window = { usedPercent: 7, windowDurationMins: 300, resetsAt: 1_900_000_000 };
+const group = { limitId: "codex", primary: window, secondary: { ...window, windowDurationMins: 10_080 } };
+const quota = { account: { key: "synthetic-account" }, observedAt: "2026-01-02T12:00:00Z",
+  limits: { rateLimits: group, rateLimitsByLimitId: { codex: group, another: { ...group, limitId: "another", secondary: null } } } };
+
+test("quota keeps explicit groups separate and does not double-count the fallback group", () => {
+  const result = normalizeQuota(quota);
+  assert.equal(result.windows.length, 3);
+  assert.equal(new Set(result.windows.map(({ id }) => id)).size, 3);
+  assert.throws(() => normalizeQuota({ ...quota, account: null }));
+  const newer = { ...group, windows: [{ ...window, id: "hour" }, { ...window, id: "week" }] };
+  assert.equal(normalizeQuota({ ...quota, limits: { rateLimits: newer } }).windows.length, 2);
+});
+
+async function listen(handler) {
+  const server = createServer(handler);
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  return server;
+}
+
+test("local sources, resource states, quota sampling and Progress import", { timeout: 30_000 }, async () => {
+  const directory = await mkdtemp(join(tmpdir(), "xigua-farm-test-"));
+  const listener = await listen();
+  const port = listener.address().port;
+  listener.close();
+  let gatewayRequests = 0;
+  const fixture = await listen((req, res) => {
+    res.setHeader("Content-Type", "application/json");
+    if (req.url === "/api/codex/usage" && req.headers["x-progress-client"] === "usage-v1") {
+      res.end(JSON.stringify({ ...quota, observedAt: new Date().toISOString() }));
+    } else if (req.url === "/v1/models" && req.headers.authorization === "Bearer synthetic") {
+      gatewayRequests++;
+      res.end(JSON.stringify({ data: [{ id: "fake/model" }, { id: "fake/model" }] }));
+    } else if (req.url.startsWith("/api/v1/tasks?") && req.headers.authorization === "Bearer synthetic") {
+      res.end(JSON.stringify([{ id: 1, due_date: new Date(Date.now() + 86_400_000).toISOString(), title: "合成项目任务" },
+        { id: 2, due_date: "0001-01-01T00:00:00Z", title: "未安排" }]));
+    } else { res.statusCode = 404; res.end("{}"); }
+  });
+  const fixturePort = String(fixture.address().port);
+  const child = spawn(process.execPath, [fileURLToPath(new URL("./server.mjs", import.meta.url))], {
+    env: { ...process.env, FARM_CENTER_DATA: directory, FARM_CENTER_PORT: String(port), PROGRESS_PORT: fixturePort,
+      FARM_CODEX_DISABLED: "1", FARM_PASEO_CLI: "", FARM_GATEWAY_PORT: fixturePort, FARM_GATEWAY_TOKEN: "synthetic",
+      FARM_VIKUNJA_PORT: fixturePort, FARM_VIKUNJA_TOKEN: "synthetic" },
+    windowsHide: true, stdio: "ignore",
+  });
+  const base = "http://127.0.0.1:" + port;
+
+  async function api(path, input, origin = base) {
+    const headers = { "X-XiGua-Farm": "v1", Origin: origin, "Content-Type": "application/json" };
+    const response = await fetch(base + path, { headers, method: input === undefined ? "GET" : "POST",
+      body: input === undefined ? undefined : JSON.stringify(input) });
+    return { code: response.status, body: await response.json() };
+  }
+
+  try {
+    for (let attempt = 0; ; attempt++) {
+      try { if ((await fetch(base + "/health")).ok) break; }
+      catch (error) { if (attempt === 50 || child.exitCode !== null) throw error; }
+      await delay(100);
+    }
+    const rejected = await fetch(base + "/api/dashboard");
+    assert.equal(rejected.status, 403);
+    const first = (await api("/api/dashboard")).body;
+    assert.equal(first.windows.length, 3);
+    assert.equal(first.windows[0].history.length, 1);
+    assert.equal(first.events.filter((event) => event.source === "Vikunja").length, 1);
+    assert.equal(first.account, undefined);
+    const record = { name: "样例资源", kind: "api", provider: "openai", connection: "gateway", authorized: true };
+    assert.equal((await api("/api/resources", record, "https://other.example")).code, 403);
+    const saved = await api("/api/resources", record);
+    assert.equal(saved.code, 201);
+    assert.equal((await api("/api/resources", record)).code, 409);
+    const prefix = "/api/resources/" + saved.body.id;
+    assert.equal((await api(prefix + "/activate", {})).code, 409);
+    const result = await api(prefix + "/probe", {});
+    assert.deepEqual(result.body.models, ["fake/model"]);
+    assert.equal((await api(prefix + "/probe", {})).code, 429);
+    assert.equal(gatewayRequests, 1);
+    assert.equal((await api(prefix + "/activate", {})).body.status, "active");
+    assert.equal((await api(prefix + "/pause", {})).body.status, "paused");
+    assert.equal((await api(prefix + "/resume", {})).body.status, "pending");
+
+    if (process.env.FARM_PROGRESS_ENGINE) {
+      const { newLifecycleItem } = await import(pathToFileURL(process.env.FARM_PROGRESS_ENGINE));
+      const item = { ...newLifecycleItem("fixture-life"), name: "合成周期项", verification: "verified",
+        recurrence: { mode: "months", interval: 1, windowDays: null } };
+      item.dates.due = new Date(Date.now() + 86_400_000 * 2).toISOString().slice(0, 10);
+      const payload = { format: "progress/lifecycle-items/v1", items: [item] };
+      assert.equal((await api("/api/progress/import", payload)).body.count, 1);
+      assert.equal((await api("/api/progress/import", payload)).body.count, 1);
+      const imported = (await api("/api/dashboard")).body.events.filter((event) => event.source === "Progress 导出");
+      assert.ok(imported.length >= 2 && imported.length <= 4);
+      assert.equal(new Set(imported.map(({ id }) => id)).size, imported.length);
+    }
+  } finally {
+    if (child.exitCode === null) {
+      const ended = once(child, "exit");
+      child.kill();
+      await ended;
+    }
+    fixture.close();
+    await rm(directory, { recursive: true, force: true });
+  }
+});

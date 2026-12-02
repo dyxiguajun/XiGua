@@ -1,0 +1,317 @@
+const get = (id) => document.getElementById(id);
+const el = (tag, text, className) => {
+  const node = document.createElement(tag);
+  if (text != null) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+};
+const line = (text) => el("p", text, "empty");
+const sourceLabels = { connected: "已连接", stale: "上次快照", unavailable: "暂不可用", disabled: "未配置", ready: "待导入" };
+const sessionLabels = { active: "运行中", running: "运行中", idle: "空闲", notLoaded: "历史记录", error: "异常",
+  systemError: "异常", loading: "载入中", closed: "已关闭", unknown: "未知" };
+const kindLabels = { api: "API", subscription: "订阅", trial: "免费资源或试用", license: "软件许可", compute: "算力" };
+const resourceLabels = { pending: "待确认", active: "已启用", paused: "已停用" };
+const healthLabels = { unchecked: "未检查", listed: "已取得模型列表", empty: "模型列表为空", unavailable: "网关不可用" };
+const verificationLabels = { stale: "待来源刷新", historical: "历史资料", partial: "部分核实", unverified: "待核实", declared: "登记日期" };
+const fmtDate = new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" });
+const fmtDay = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" });
+const fmtNumber = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 2 });
+const dateTime = (value) => value ? fmtDate.format(new Date(value)) : "未知";
+const percent = (n) => fmtNumber.format(n) + "%";
+const active = (session) => ["running", "active"].includes(session.status);
+const tag = (state, good) => el("span", state, "state" + (good ? " good" : ""));
+let snapshot;
+let loading;
+let notice;
+let catalogRequest = 0;
+
+async function request(path, body) {
+  const options = { headers: { "X-XiGua-Farm": "v1" } };
+  if (body !== undefined) {
+    options.method = "POST";
+    options.headers["Content-Type"] = "application/json";
+    options.body = JSON.stringify(body);
+  }
+  const response = await fetch(path, options);
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error ?? "请求失败");
+  return result;
+}
+
+function note(text) {
+  notice = text;
+  renderSources();
+}
+
+function renderSources() {
+  if (!snapshot) {
+    get("connection").textContent = notice || "正在连接本机数据源…";
+    return;
+  }
+  const sources = [["Codex", "codex"], ["Paseo", "paseo"], ["额度", "progress"], ["Vikunja", "vikunja"]];
+  const summary = sources.map(([name, key]) => name + " " + sourceLabels[snapshot.sources[key].status]).join(" · ");
+  get("connection").textContent = notice ? notice + "　·　" + summary : summary;
+}
+
+function renderView() {
+  const key = location.hash.slice(1);
+  const selected = ["overview", "timeline", "energy"].includes(key) ? key : "overview";
+  for (const view of document.querySelectorAll(".view")) view.hidden = view.id !== selected;
+  for (const link of document.querySelectorAll("[data-view]")) {
+    if (link.dataset.view === selected) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+}
+
+function quotaCard(window, expanded) {
+  const remaining = 100 - window.used;
+  const title = window.minutes ? window.group + " · " + (window.minutes % 60 ? window.minutes + " 分钟" : window.minutes / 60 + " 小时") : window.group;
+  const card = el("article", null, "quota-card");
+  const meter = el("meter");
+  meter.min = 0;
+  meter.max = 100;
+  meter.value = remaining;
+  meter.setAttribute("aria-label", title + "剩余额度");
+  const details = el("p", null, "details");
+  if (window.resetsAt) {
+    const time = el("time");
+    time.dateTime = window.resetsAt;
+    time.dataset.countdown = "";
+    details.append("重置于 " + dateTime(window.resetsAt) + " · ", time);
+  } else details.textContent = "重置时间未知";
+  card.append(el("h3", title), el("strong", percent(remaining) + " 剩余", "quota-value"), meter, details);
+  if (window.history.length) {
+    const list = el("ul", null, "history");
+    window.history.slice().reverse().forEach((point) => {
+      const cycle = point.resetsAt !== window.resetsAt ? " · 先前窗口" : "";
+      list.append(el("li", dateTime(point.at) + " · 已用 " + percent(point.used) + cycle));
+    });
+    const history = el("details");
+    history.dataset.window = window.id;
+    history.open = expanded.has(window.id);
+    history.append(el("summary", "本机历史采样（" + window.history.length + "）"), list);
+    card.append(history);
+  }
+  return card;
+}
+
+function tick() {
+  for (const time of document.querySelectorAll("time[data-countdown]")) {
+    const s = Math.ceil((Date.parse(time.dateTime) - Date.now()) / 1000);
+    if (s <= 0) {
+      time.textContent = "等待来源更新";
+      continue;
+    }
+    const days = Math.floor(s / 86400);
+    time.textContent = [days ? days + " 天 " : "", Math.floor(s / 3600) % 24 + " 时 ",
+      Math.floor(s / 60) % 60 + " 分 ", s % 60 + " 秒"].join("");
+  }
+}
+
+function renderSessions() {
+  if (!snapshot) return;
+  const filter = get("session-filter").value;
+  const data = snapshot.sessions.filter((entry) => filter === "all" || (filter === "running") === active(entry));
+  const container = get("sessions");
+  if (!data.length) {
+    container.replaceChildren(line(filter === "running" ? "当前数据源未报告运行中的会话。" : "没有匹配的会话。"));
+    return;
+  }
+  const table = el("table");
+  const head = table.createTHead().insertRow();
+  for (const label of ["会话", "状态", "设备 / 项目", "最近更新"]) {
+    const cell = el("th", label);
+    cell.scope = "col";
+    head.append(cell);
+  }
+  const body = table.createTBody();
+  for (const session of data) {
+    const row = body.insertRow();
+    const label = row.insertCell();
+    label.append(el("strong", session.name), el("div", session.source === session.provider ? session.provider : session.source + " · " + session.provider, "meta"));
+    const status = row.insertCell();
+    status.append(tag(sessionLabels[session.status] ?? session.status, active(session)));
+    row.insertCell().textContent = session.device + " / " + session.project;
+    row.insertCell().textContent = dateTime(session.updatedAt);
+  }
+  container.replaceChildren(table);
+}
+
+function calendarDay(value, timezone) {
+  if (!timezone) return fmtDay.format(value);
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(value);
+}
+
+function renderEvents() {
+  if (!snapshot) return;
+  const now = new Date();
+  const range = get("event-filter").value;
+  const through = new Date(now);
+  through.setDate(now.getDate() + Number(range));
+  const events = snapshot.events.filter((event) => {
+    if (range === "all") return true;
+    if (event.at) return range === "past" ? Date.parse(event.at) < now : Date.parse(event.at) >= now && Date.parse(event.at) <= through;
+    const today = calendarDay(now, event.timezone);
+    return range === "past" ? event.day < today : event.day >= today && event.day <= calendarDay(through, event.timezone);
+  });
+  events.sort((a, b) => (a.day || a.at).localeCompare(b.day || b.at));
+  get("events").replaceChildren(...(events.length ? events.map((event) => {
+    const row = el("article", null, "event");
+    const copy = el("div");
+    copy.append(el("h3", event.title), el("p", [event.kind, event.source, verificationLabels[event.verification]].filter(Boolean).join(" · "), "meta"));
+    const time = el("time", event.day || dateTime(event.at));
+    time.dateTime = event.day || event.at;
+    if (event.timezone) time.title = event.timezone;
+    row.append(copy, time);
+    return row;
+  }) : [line("此范围内没有时间事件。")]));
+  get("timeline-state").textContent = "Progress " + sourceLabels[snapshot.sources.lifecycle.status] +
+    " · Vikunja " + sourceLabels[snapshot.sources.vikunja.status] + " · 导入文件提供事项计划，处理历史在 Progress 查看";
+  get("import").disabled = snapshot.sources.lifecycle.status === "disabled";
+}
+
+function actionButton(label, handler) {
+  const button = el("button", label);
+  button.type = "button";
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    try { await handler(); }
+    catch (error) { note(error.message); }
+    finally { button.disabled = false; }
+  });
+  return button;
+}
+
+async function showCatalog(provider) {
+  const panel = get("catalog-panel");
+  panel.hidden = false;
+  const catalog = get("catalog");
+  catalog.replaceChildren(line("正在查询 Models.dev…"));
+  const id = ++catalogRequest;
+  panel.scrollIntoView({ block: "nearest" });
+  try {
+    const result = await request("/api/catalog?provider=" + encodeURIComponent(provider));
+    if (catalogRequest !== id) return;
+    if (!result.provider) {
+      catalog.replaceChildren(line("Models.dev 没有此供应商标识。"));
+      return;
+    }
+    const list = el("ul");
+    result.models.forEach((model) => list.append(el("li", (model.name || model.id) + " · " + model.id +
+      (model.tools ? " · 目录标注支持工具" : ""))));
+    catalog.replaceChildren(el("h3", result.provider), el("p", "Models.dev " + (result.stale ? "缓存目录" : "公开目录") +
+      " · 这些是供应商目录声明，实际能力待验证。", "meta"), list);
+  } catch (error) {
+    if (catalogRequest === id) catalog.replaceChildren(line(error.message));
+  }
+}
+
+function renderResources() {
+  const container = get("resources");
+  if (!snapshot.resources.length) container.replaceChildren(line("还没有登记资源。"));
+  else container.replaceChildren(...snapshot.resources.map((resource) => {
+    const item = el("article", null, "resource");
+    const header = el("div", null, "section-title");
+    header.append(el("h3", resource.name), tag(resourceLabels[resource.status], resource.status === "active"));
+    const info = [kindLabels[resource.kind], resource.provider, resource.expires ? resource.expires + " 到期" : null];
+    if (resource.connection === "gateway") info.push(healthLabels[resource.health]);
+    item.append(header, el("p", info.filter(Boolean).join(" · "), "meta"));
+    if (resource.checkedAt) item.append(el("p", "最近检查 " + dateTime(resource.checkedAt), "meta"));
+    if (resource.models.length) item.append(el("p", "网关报告（渠道归属未核验） " + resource.models.join("、"), "details"));
+    const toolbar = el("div", null, "status-tools");
+    const run = async (action) => {
+      await request("/api/resources/" + resource.id + "/" + action, {});
+      await refresh();
+      renderResources();
+      note(action === "probe" ? "模型列表检查完成。" : "资源状态已更新。");
+    };
+    toolbar.append(actionButton("目录", () => showCatalog(resource.provider)));
+    if (resource.connection === "gateway" && resource.status !== "paused" && snapshot.gatewayConfigured)
+      toolbar.append(actionButton("检查模型列表", () => run("probe")));
+    if (resource.status === "pending") toolbar.append(actionButton("标记启用", () => run("activate")));
+    if (resource.status === "paused") toolbar.append(actionButton("恢复待确认", () => run("resume")));
+    else toolbar.append(actionButton("停用", () => run("pause")));
+    item.append(toolbar);
+    return item;
+  }));
+  get("gateway-state").textContent = snapshot.gatewayConfigured ? "本地网关已配置" : "本地网关未配置";
+  get("register").elements.connection.options[1].disabled = !snapshot.gatewayConfigured;
+}
+
+async function refresh() {
+  if (loading) return loading;
+  get("refresh").disabled = true;
+  loading = (async () => {
+    try {
+      snapshot = await request("/api/dashboard");
+      renderSources();
+      const counts = [[snapshot.sessions.filter(active).length, "运行中"], [snapshot.sessions.length, "已读取会话"],
+        [snapshot.resources.filter((r) => r.status === "active").length, "已启用资源"]];
+      get("metrics").replaceChildren(...counts.map(([value, label]) => {
+        const metric = el("div", null, "metric");
+        metric.append(el("strong", value), el("span", label));
+        return metric;
+      }));
+      get("quota-at").textContent = snapshot.quotaObservedAt ? "采样 " + dateTime(snapshot.quotaObservedAt) : "";
+      const expanded = new Set([...document.querySelectorAll("#quota details[open]")].map((node) => node.dataset.window));
+      get("quota").replaceChildren(...(snapshot.windows.length ? snapshot.windows.map((window) => quotaCard(window, expanded)) :
+        [line("当前无法读取额度。请检查本机 Progress 与 Codex 登录。")]));
+      renderSessions();
+      renderEvents();
+      if (!get("resources").contains(document.activeElement)) renderResources();
+      tick();
+    } catch (error) {
+      note(error.message);
+    } finally {
+      loading = null;
+      get("refresh").disabled = false;
+    }
+  })();
+  return loading;
+}
+
+get("register").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const body = Object.fromEntries(new FormData(form));
+  body.authorized = form.elements.authorized.checked;
+  const submit = form.querySelector("button");
+  submit.disabled = true;
+  try {
+    await request("/api/resources", body);
+    form.reset();
+    get("gateway-field").hidden = false;
+    await refresh();
+    note("资源已登记，等待确认。");
+  } catch (error) { note(error.message); }
+  finally { submit.disabled = false; }
+});
+get("register").elements.kind.addEventListener("change", (event) => {
+  get("gateway-field").hidden = event.target.value !== "api";
+});
+get("import").addEventListener("click", () => get("progress-file").click());
+get("progress-file").addEventListener("change", async (event) => {
+  const file = event.target.files[0];
+  if (!file) return;
+  try {
+    if (file.size > 512_000) throw new Error("文件太大。");
+    const result = await request("/api/progress/import", JSON.parse(await file.text()));
+    await refresh();
+    note("已读取 " + result.count + " 项 Progress 事项。");
+  } catch (error) { note(error.message); }
+  finally { event.target.value = ""; }
+});
+get("close-catalog").addEventListener("click", () => {
+  ++catalogRequest;
+  get("catalog-panel").hidden = true;
+});
+get("refresh").addEventListener("click", () => { notice = null; void refresh(); });
+get("session-filter").addEventListener("change", renderSessions);
+get("event-filter").addEventListener("change", renderEvents);
+window.addEventListener("hashchange", renderView);
+renderView();
+void refresh();
+setInterval(() => { if (!document.hidden) void refresh(); }, 60_000);
+setInterval(tick, 1000);
