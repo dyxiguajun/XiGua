@@ -120,18 +120,20 @@ watch(
       setRemotePhoto(null);
     }
 
+    const sources = publicWallpaperSources(lastId);
+    const sourceTimeout = 2_600;
     const controller = new AbortController();
     onCleanup(() => controller.abort());
-    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(8_000)]);
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(sourceTimeout * sources.length)]);
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = sampleSize;
     const context = canvas.getContext("2d", { willReadFrequently: true });
     loading.value = true;
 
     if (context) {
-      for (const source of publicWallpaperSources) {
+      for (const source of sources) {
         if (signal.aborted) break;
-        const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(2_600)]);
+        const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(sourceTimeout)]);
         try {
           const candidates = await wallpaperCandidates(source, orientation, mode, lastId, requestSignal, allowSensitive);
           for (const candidate of candidates) {

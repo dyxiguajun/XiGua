@@ -69,7 +69,7 @@ NAS 版使用 Gatus 定时探测公开服务，目标写在 [gatus.yaml](deploy/
 | 首页随机格言 | [maxims.json](homepage/src/assets/maxims.json) |
 | 首页文章、搜索与天气模块 | [homeModules.json](homepage/src/assets/homeModules.json)。文章读取现成的搜索索引。搜索可设为 false，或在 search.searxng 指定自托管 HTTPS 搜索地址（例如 https://search.example.com/search）。天气可设为 false，或配置城市坐标 |
 | 首页项目卡片和社交链接 | [siteLinks.json](homepage/src/assets/siteLinks.json) 和 [socialLinks.json](homepage/src/assets/socialLinks.json) |
-| 首页背景 | [轮换逻辑](homepage/src/wallpapers.js) 优先请求审核目录与作者发布的「望海」日夜壁纸清单。相同标签页刷新与设置中的「换一张」都会避开上一张。远端不可用时轮换两张本地海岸照片，署名和来源可在设置中查看。 [壁纸署名](homepage/public/licenses/wallpapers.txt) |
+| 首页背景 | [轮换逻辑](homepage/src/wallpapers.js) 优先使用审核目录。没有可用审核图时，交替从 Wikimedia Commons 和 Openverse 取景，再尝试作者发布的「望海」日夜壁纸。远端不可用时轮换本地海岸照片，署名和来源可在设置中查看。 [壁纸署名](homepage/public/licenses/wallpapers.txt) |
 | 博客配置、个人资料和项目列表 | [xigua.toml](xigua.toml) |
 | 文章 | [posts/](posts/) |
 

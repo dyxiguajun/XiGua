@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { coastalPhotos, publicWallpaperSources, wallpaperCandidates, wallpaperDigest, whaleWallpapers } from "../src/wallpapers.js";
+import { commonsPhotos, openversePhotos, publicWallpaperSources, wallpaperCandidates, wallpaperDigest, whaleWallpapers } from "../src/wallpapers.js";
 
 const byTheme = {
   author: "stushansusu",
@@ -22,8 +22,10 @@ function commonsPhoto(pageid, width, height, license = "CC BY-SA 4.0") {
   }] };
 }
 
-test("only reviewed or pinned wallpaper sources enter the public rotation", () => {
-  assert.deepEqual(publicWallpaperSources, ["approved", "deepseek"]);
+test("approved wallpapers come first, and fallback rotation changes provider after Commons", () => {
+  assert.deepEqual(publicWallpaperSources(), ["approved", "commons", "openverse", "deepseek"]);
+  assert.deepEqual(publicWallpaperSources("commons-1"), ["approved", "openverse", "commons", "deepseek"]);
+  assert.deepEqual(publicWallpaperSources("openverse-1"), publicWallpaperSources());
 });
 
 test("reviewed wallpaper bytes have a stable digest and a changed response has a different digest", async () => {
@@ -62,11 +64,58 @@ test("author manifest supplies real scene variants and excludes the current imag
 test("Commons filters for dimensions, orientation and attributable photography", () => {
   const data = { query: { pages: [commonsPhoto(1, 1600, 900), commonsPhoto(2, 1080, 1920),
     commonsPhoto(3, 400, 800), commonsPhoto(4, 2000, 1200, "Unknown")] } };
-  const [landscape] = coastalPhotos(data, "pc");
+  const [landscape] = commonsPhotos(data, "pc");
   assert.equal(landscape.id, "commons-1");
   assert.equal(landscape.nativeLayout, true);
   assert.equal(landscape.author, "Photographer");
   assert.equal(landscape.url, "https://thumb.wikimedia.org/oregon.jpg");
-  assert.deepEqual(coastalPhotos(data, "pc", landscape.id), []);
-  assert.deepEqual(coastalPhotos(data, "pe").map((photo) => photo.nativeLayout), [false, true]);
+  assert.deepEqual(commonsPhotos(data, "pc", landscape.id), []);
+  assert.deepEqual(commonsPhotos(data, "pe").map((photo) => photo.nativeLayout), [false, true]);
+});
+
+const flickrPhoto = {
+  id: "lake", title: "Mountain lake", creator: "Photographer", mature: false,
+  width: 1024, height: 683,
+  url: "https://live.staticflickr.com/100/1000_abcd_b.jpg",
+  foreign_landing_url: "https://www.flickr.com/photos/photographer/1000/",
+  license: "by", license_version: "2.0", license_url: "https://creativecommons.org/licenses/by/2.0/",
+};
+
+test("Openverse filters unsuitable results and keeps original attribution", () => {
+  const results = [
+    flickrPhoto,
+    { ...flickrPhoto, id: "portrait", width: 683, height: 1024 },
+    { ...flickrPhoto, id: "mature", mature: true },
+    { ...flickrPhoto, id: "reported", unstable__sensitivity: ["mature"] },
+    { ...flickrPhoto, id: "missing-credit", creator: "" },
+    { ...flickrPhoto, id: "restricted", license: "by-nc" },
+    { ...flickrPhoto, id: "wrong-license-link", license_url: "https://creativecommons.org/licenses/by-sa/2.0/" },
+    { ...flickrPhoto, id: "unknown-origin", url: "https://example.org/image.jpg" },
+  ];
+  const [photo] = openversePhotos({ results }, "pc");
+  assert.equal(photo.id, "openverse-lake");
+  assert.equal(photo.source, flickrPhoto.foreign_landing_url);
+  assert.equal(photo.author, flickrPhoto.creator);
+  assert.equal(photo.license, "CC BY 2.0");
+  assert.deepEqual(openversePhotos({ results }, "pc", photo.id), []);
+  assert.deepEqual(openversePhotos({ results }, "pe").map(({ nativeLayout }) => nativeLayout), [false, true]);
+});
+
+test("both backup APIs return candidates and fail closed on HTTP errors", async t => {
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    const endpoint = new URL(url);
+    calls.push({ endpoint, options });
+    if (endpoint.host === "commons.wikimedia.org") {
+      return Response.json({ query: { pages: [commonsPhoto(1, 1600, 900)] } });
+    }
+    if (calls.length === 2) return Response.json({ results: [flickrPhoto] });
+    return new Response(null, { status: 429 });
+  });
+  const get = (pool) => wallpaperCandidates(pool, "pc", "light");
+  assert.deepEqual((await get("commons")).map(({ pool, id }) => [pool, id]), [["commons", "commons-1"]]);
+  assert.deepEqual((await get("openverse")).map(({ pool, id }) => [pool, id]), [["openverse", "openverse-lake"]]);
+  assert.deepEqual(await get("openverse"), []);
+  assert.equal(calls[1].endpoint.searchParams.get("mature"), "false");
+  assert.equal(calls[1].options.credentials, "omit");
 });

@@ -45,7 +45,9 @@ Unsplash 和 Pexels 有长期维护的官方接口，均需完成各自授权和
 
 ## NAS 壁纸审核
 
-公开主页优先轮换已审核的图片与固定版本的「望海」，远端没有可用替换图时使用两张本地海岸照片。实时 API 的候选先在「设置 → 壁纸审核」中预览。管理员确认内容、构图和逐图展出许可后，可批准公开或标为敏感，也可以从已审核列表撤下。
+公开主页优先轮换已审核的图片。2026-12-02 新增两个公开备用来源，Wikimedia Commons 的海景、山湖和瀑布分类，以及 Openverse 索引的 Flickr 风景照片。页面选中 Commons 后，下次优先尝试 Openverse。响应失败、超时或找不到合适图片时，继续尝试其他来源，包括固定版本的「望海」和两张本地海岸照片。
+
+两个备用来源保留作者、原图页和许可。Openverse 仅查询预设风景主题，过滤敏感结果，并接受带署名和许可链接的 CC BY、CC BY-SA 或 CC0 图片。管理员仍可在「设置 → 壁纸审核」预览候选，确认内容、构图和逐图展出许可后加入审核库。
 
 - 刷新会记住本标签页上一张公开壁纸，手动「换一张」也会排除当前图。远端不可用时，俄勒冈海岸和坎农海滩日落可离线轮换，设置会显示来源。[坎农海滩日落原图](https://commons.wikimedia.org/wiki/File:Oregon_coast_sunset_(54085851406).jpg)
 - Wikimedia Commons 的候选保留作者、原图页和许可，审核记录保存当时预览内容的 SHA-256。首页加载候选后比对摘要，原图或缩略图改动时回退到其他壁纸。
@@ -64,4 +66,4 @@ curl -fsSL -G 'https://api.openverse.org/v1/images/' --data-urlencode 'q=city sk
 curl -fsSL -G 'https://commons.wikimedia.org/w/api.php' --data-urlencode 'action=query' --data-urlencode 'generator=categorymembers' --data-urlencode 'gcmtitle=Category:Seascapes of Oregon' --data-urlencode 'gcmtype=file' --data-urlencode 'gcmlimit=5' --data-urlencode 'prop=imageinfo' --data-urlencode 'iiprop=url|size|extmetadata' --data-urlencode 'iiextmetadatafilter=Artist|LicenseShortName|LicenseUrl' --data-urlencode 'iiurlwidth=1280' --data-urlencode 'origin=*' --data-urlencode 'format=json' --data-urlencode 'formatversion=2' | jq '.query.pages | length'
 ```
 
-记录每张候选图的 `source_page`、`image_url`、`author`、`license_url`、`width`、`height`、`tags`、`artwork_kind`、`checked_at`。至少检查最终 GET 状态、类型、图片域名 CORS、浏览器加载、横竖屏裁切和失败回退。静态作者清单使用固定提交并记录核验日期。按 [首页壁纸审核](#nas-壁纸审核) 通过审核后再进入背景轮换。
+记录每张候选图的 `source_page`、`image_url`、`author`、`license_url`、`width`、`height`、`tags`、`artwork_kind`、`checked_at`。至少检查最终 GET 状态、类型、图片域名 CORS、浏览器加载、横竖屏裁切和失败回退。静态作者清单使用固定提交并记录核验日期。手动入库使用 [首页壁纸审核](#nas-壁纸审核)。
