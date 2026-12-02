@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="vendor/open-props.min.css" />
     <link rel="stylesheet" href="lab.css" />
     <script defer src="vendor/fuse.min.js"></script>
+    <script defer src="vendor/embla.min.js"></script>
     <script defer src="lab.js"></script>
   </head>
   <body>
@@ -40,12 +41,15 @@
         <div id="cards"></div>
       </section>
     </main>
-    <dialog id="detail" aria-labelledby="name">
+    <dialog id="detail" aria-label="作品导览">
       <form method="dialog"><button aria-label="关闭详情">关闭 ×</button></form>
-      <small id="category"></small>
-      <h2 id="name"></h2>
-      <p id="note"></p>
-      <a id="source" target="_blank" rel="noopener">查看上游源码 ↗</a>
+      <div id="viewport"><div id="slides"></div></div>
+      <p><a id="source" target="_blank" rel="noopener">查看上游源码 ↗</a></p>
+      <nav class="row" aria-label="切换作品">
+        <button id="prev">← 上一件</button
+        ><output id="position" aria-live="polite"></output
+        ><button id="next">下一件 →</button>
+      </nav>
     </dialog>
     <footer>
       海岸摄影 · Toshio Suzuki / U.S. Fish and Wildlife Service ·

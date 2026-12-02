@@ -195,6 +195,39 @@ dialog {
   border-radius: var(--radius-3);
   box-shadow: var(--shadow-4);
 }
+#viewport {
+  overflow: hidden;
+}
+#slides {
+  display: flex;
+  touch-action: pan-y pinch-zoom;
+}
+#slides article {
+  flex: 0 0 100%;
+  min-width: 0;
+  padding: 12px 4px;
+}
+dialog nav {
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+dialog nav output {
+  text-align: center;
+  font-size: 13px;
+}
+dialog nav button {
+  white-space: nowrap;
+  padding-inline: 10px;
+}
+dialog button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+html:has(dialog[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
 dialog[open] {
   animation: enter 0.22s var(--ease-3);
 }

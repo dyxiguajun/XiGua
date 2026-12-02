@@ -81,13 +81,55 @@ const fuse = new Fuse(works, {
   ignoreLocation: true,
 });
 let group = "全部";
-function openWork(work) {
-  byId("name").textContent = work.name;
-  byId("category").textContent = work.group;
-  byId("note").textContent = work.note;
-  byId("source").href = `https://github.com/${work.repo}`;
+let carousel;
+let opener;
+function openWork(results, startIndex, trigger) {
+  opener = trigger;
+  const slides = results.map((work) => {
+    const slide = document.createElement("article");
+    for (const [tag, value] of [
+      ["small", work.group],
+      ["h2", work.name],
+      ["p", work.note],
+    ]) {
+      const part = document.createElement(tag);
+      part.textContent = value;
+      slide.append(part);
+    }
+    return slide;
+  });
+  byId("slides").replaceChildren(...slides);
   detail.showModal();
+  carousel = EmblaCarousel(byId("viewport"), {
+    startIndex,
+    loop: false,
+    breakpoints: { "(prefers-reduced-motion: reduce)": { duration: 0 } },
+  });
+  function update() {
+    const index = carousel.selectedScrollSnap();
+    slides.forEach((slide, i) => (slide.inert = i !== index));
+    byId("source").href = `https://github.com/${results[index].repo}`;
+    byId("position").textContent =
+      `${index + 1} / ${results.length} · ${results[index].name}`;
+    byId("prev").disabled = !carousel.canScrollPrev();
+    byId("next").disabled = !carousel.canScrollNext();
+  }
+  carousel.on("select", update);
+  update();
 }
+byId("prev").onclick = () => carousel.scrollPrev();
+byId("next").onclick = () => carousel.scrollNext();
+detail.addEventListener("keydown", (event) => {
+  if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+    event.preventDefault();
+    if (event.key === "ArrowLeft") carousel.scrollPrev();
+    else carousel.scrollNext();
+  }
+});
+detail.addEventListener("close", () => {
+  carousel.destroy();
+  opener.focus({ preventScroll: true });
+});
 function render() {
   const text = query.value.trim();
   const matches = text ? fuse.search(text).map((hit) => hit.item) : works;
@@ -108,7 +150,7 @@ function render() {
         part.textContent = value;
         card.append(part);
       }
-      card.onclick = () => openWork(work);
+      card.onclick = () => openWork(results, results.indexOf(work), card);
       return card;
     }),
   );
