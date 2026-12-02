@@ -6,7 +6,7 @@ body {
   min-height: 100vh;
   min-height: 100svh;
   padding: clamp(1rem, 3vw, 2.5rem);
-  padding-bottom: 7rem; /* room for the floating nav */
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
 }
 
 .page { max-width: 1080px; margin: 0 auto; }
@@ -70,10 +70,10 @@ body {
 .svc .dots i.down { background: var(--danger); }
 .svc .dots i.unknown { background: var(--ink-faint); opacity: 0.5; }
 
-/* Theme toggle */
-.theme-toggle { position: fixed; top: max(1rem, env(safe-area-inset-top)); right: max(1rem, env(safe-area-inset-right)); z-index: 30; width: 2.9rem; height: 2.9rem; padding: 0; border-radius: 50%; display: grid; place-items: center; }
-.theme-toggle svg { transition: transform var(--dur-med) var(--ease-spring); }
-.theme-toggle:hover svg { transform: rotate(24deg) scale(1.1); }
+/* Appearance settings */
+.appearance-button { position: fixed; top: max(1rem, env(safe-area-inset-top)); right: max(1rem, env(safe-area-inset-right)); z-index: 30; width: 2.9rem; height: 2.9rem; padding: 0; border-radius: 50%; display: grid; place-items: center; }
+.appearance-button svg { transition: transform var(--dur-med) var(--ease-spring); }
+.appearance-button:hover svg { transform: rotate(24deg) scale(1.1); }
 
 /* Entrance */
 .card, .hero { animation: rise 0.55s var(--ease-out) backwards; }
@@ -147,8 +147,7 @@ dialog::backdrop { background: #121a336e; }
   .actions > button { padding-inline: .8rem; min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bar > i, .float-nav a.active::after { animation: none; }
-  .theme-toggle svg, .float-nav a, .float-nav button, .capsule { transition: none; }
-  .theme-toggle:hover svg, .float-nav a:hover, .float-nav button:hover,
-  .float-nav a:active, .float-nav button:active, .capsule:active { transform: none; }
+  .bar > i { animation: none; }
+  .appearance-button svg, .capsule { transition: none; }
+  .appearance-button:hover svg, .capsule:active { transform: none; }
 }

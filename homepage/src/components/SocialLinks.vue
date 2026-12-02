@@ -19,7 +19,7 @@ const socialIcon = { Github, Bilibili: BilibiliLogo };
 .social {
   display: flex;
   gap: 0.4rem;
-  margin-top: 0.15rem;
+  margin-top: 0.75rem;
 
   a {
     display: grid;
@@ -27,11 +27,12 @@ const socialIcon = { Github, Bilibili: BilibiliLogo };
     width: 2.8rem;
     height: 2.8rem;
     border-radius: 50%;
-    color: inherit;
+    background: var(--card-bg);
+    color: var(--link-icon-ink);
 
     &:hover,
     &:focus-visible {
-      background: #ffffff25;
+      background: var(--social-hover);
     }
   }
 }

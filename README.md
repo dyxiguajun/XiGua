@@ -96,7 +96,7 @@ cp -R homepage/dist/. dist/
 
 首页基于 [imsyy/home](https://github.com/imsyy/home)。[模板 MIT 许可](homepage/public/licenses/imsyy-home.txt) · [Pacifico 字体许可](homepage/public/licenses/pacifico.txt)
 
-博客与首页复用基础图标和控件变量。首页采用 AI Farm 的四区栅格、玻璃面板和底部胶囊导航。壁纸保留本色，页面顶部使用中性暗化以提高标题和时钟的可读性。系统启用「减少动态效果」时禁用过渡。[首页主题样式](homepage/src/style/style.scss)
+博客与首页复用基础图标和控件变量。首页保留独立滚动的双栏布局，窄屏按原顺序堆叠。玻璃卡片、圆角、控件和底部胶囊沿用 AI Farm 的视觉语言。壁纸保留本色，顶部使用中性暗化。系统启用「减少动态效果」时禁用过渡。[首页主题样式](homepage/src/style/style.scss)
 
 博客的图标集和首页的 B 站图标使用 Font Awesome Free 6.7.2。[图标署名与许可](homepage/public/licenses/font-awesome-bilibili.txt)
 

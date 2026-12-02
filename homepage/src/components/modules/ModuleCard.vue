@@ -22,7 +22,7 @@ defineProps({
 </script>
 
 <style scoped>
-.module-card { padding: var(--module-padding, 0.9rem 1rem); }
+.module-card { padding: 0.9rem 1rem; }
 .module-header {
   display: flex;
   flex-wrap: wrap;

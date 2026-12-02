@@ -2,7 +2,6 @@
 
 const root = document.documentElement;
 const themePicker = document.getElementById("theme");
-const themeToggle = document.getElementById("theme-toggle");
 const settings = document.getElementById("settings-dialog");
 const systemTheme = matchMedia("(prefers-color-scheme: dark)");
 const themeKey = "aifarm-theme";
@@ -18,7 +17,6 @@ try {
 function applyTheme() {
   const dark = themePicker.value === "dark" || (themePicker.value === "auto" && systemTheme.matches);
   root.dataset.theme = dark ? "dark" : "light";
-  themeToggle.setAttribute("aria-pressed", String(dark));
 }
 
 function chooseTheme(value) {
@@ -32,7 +30,6 @@ function chooseTheme(value) {
 }
 
 themePicker.addEventListener("change", () => chooseTheme(themePicker.value));
-themeToggle.addEventListener("click", () => chooseTheme(root.dataset.theme === "dark" ? "light" : "dark"));
 systemTheme.addEventListener("change", applyTheme);
 document.getElementById("open-settings").addEventListener("click", () => settings.showModal());
 applyTheme();
@@ -53,26 +50,17 @@ function updateClock() {
 updateClock();
 setInterval(updateClock, 1000);
 
-const links = [...document.querySelectorAll(".float-nav a")];
 const planLink = document.querySelector(".plan-link");
 const planAnchors = ["#title", "#architecture", "#roadmap"];
 
-function markLocation() {
-  if (planAnchors.includes(window.location.hash)) {
-    const planSection = new URL(planLink.href);
-    planSection.hash = window.location.hash;
-    window.location.replace(planSection);
-    return;
-  }
-  const matchingLink = links.find((link) => link.hash === window.location.hash) ?? links[0];
-  for (const link of links) {
-    link.classList.toggle("active", link === matchingLink);
-    if (link === matchingLink) link.setAttribute("aria-current", "location");
-    else link.removeAttribute("aria-current");
-  }
+function followOldPlanLink() {
+  if (!planAnchors.includes(window.location.hash)) return;
+  const planSection = new URL(planLink.href);
+  planSection.hash = window.location.hash;
+  window.location.replace(planSection);
 }
-window.addEventListener("hashchange", markLocation);
-markLocation();
+window.addEventListener("hashchange", followOldPlanLink);
+followOldPlanLink();
 
 const taskFilter = document.getElementById("task-filter");
 const tasks = [...document.querySelectorAll(".task")];
