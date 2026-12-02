@@ -1,3 +1,5 @@
+import { radarUI } from "./radar-ui.js";
+
 const get = (id) => document.getElementById(id);
 const el = (tag, text, className) => {
   const node = document.createElement(tag);
@@ -10,7 +12,7 @@ const sourceLabels = { connected: "已连接", stale: "上次快照", unavailabl
 const sessionLabels = { active: "运行中", running: "运行中", idle: "空闲", notLoaded: "历史记录", error: "异常",
   systemError: "异常", loading: "载入中", closed: "已关闭", unknown: "未知" };
 const kindLabels = { api: "API", subscription: "订阅", trial: "免费资源或试用", license: "软件许可", compute: "算力" };
-const resourceLabels = { pending: "待确认", active: "已启用", paused: "已停用" };
+const resourceLabels = { pending: "已获取", active: "已激活", paused: "已停用" };
 const healthLabels = { unchecked: "未检查", listed: "已取得模型列表", empty: "模型列表为空", unavailable: "网关不可用" };
 const verificationLabels = { stale: "待来源刷新", historical: "历史资料", partial: "部分核实", unverified: "待核实", declared: "登记日期" };
 const fmtDate = new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" });
@@ -62,6 +64,7 @@ function renderView() {
   const key = location.hash.slice(1);
   const selected = ["overview", "timeline", "energy"].includes(key) ? key : "overview";
   for (const view of document.querySelectorAll(".view")) view.hidden = view.id !== selected;
+  if (selected === "energy") void radar.load().catch((error) => note(error.message));
   for (const link of document.querySelectorAll("[data-view]")) {
     if (link.dataset.view === selected) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
@@ -263,6 +266,61 @@ async function showCatalog(provider) {
   }
 }
 
+function setRegistration(candidate) {
+  const form = get("register");
+  form.elements.radarId.value = candidate?.id ?? "";
+  form.elements.acquired.checked = false;
+  form.elements.acquired.required = Boolean(candidate);
+  get("radar-registration").hidden = !candidate;
+  if (!candidate) return;
+  get("radar-origin").textContent = "来自候选目录 · " + candidate.name + "。到期日请按实际取得的资源填写。";
+  form.elements.name.value = candidate.name;
+  form.elements.provider.value = candidate.provider.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 64);
+  form.elements.kind.value = ({ "llm-api": "api", "cloud-compute": "compute", license: "license" })[candidate.category] ?? "subscription";
+  form.elements.expires.value = "";
+  form.elements.connection.value = "record";
+  form.elements.authorized.checked = false;
+  get("gateway-field").hidden = form.elements.kind.value !== "api";
+  form.elements.name.focus();
+}
+
+const radar = radarUI({ get, el, line, request, actionButton, note,
+  registered: () => snapshot?.resources ?? [], prepareRegistration: setRegistration });
+
+function capabilityForm(resource) {
+  const form = el("form");
+  const model = el("select");
+  for (const name of resource.models) {
+    const option = el("option", name);
+    option.value = name;
+    model.add(option);
+  }
+  const modelLabel = el("label", "验证模型");
+  modelLabel.append(model);
+  const confirmation = el("input");
+  confirmation.type = "checkbox";
+  confirmation.required = true;
+  const label = el("label", null, "checkbox");
+  label.append(confirmation, "允许 1 次短文本请求，可能消耗额度");
+  const submit = el("button", "验证文本调用");
+  submit.type = "submit";
+  form.append(modelLabel, label, submit);
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    submit.disabled = true;
+    try {
+      const result = await request("/api/resources/" + resource.id + "/capability", {
+        model: model.value, acknowledgeCost: confirmation.checked,
+      });
+      await refresh();
+      renderResources();
+      note(result.capability.outcome === "pass" ? "已通过该模型的短文本调用验证。" : "文本调用未通过。");
+    } catch (error) { note(error.message); }
+    finally { submit.disabled = false; }
+  });
+  return form;
+}
+
 function renderResources() {
   const container = get("resources");
   if (!snapshot.resources.length) container.replaceChildren(line("还没有登记资源。"));
@@ -271,7 +329,9 @@ function renderResources() {
     const header = el("div", null, "section-title");
     header.append(el("h3", resource.name), tag(resourceLabels[resource.status], resource.status === "active"));
     const info = [kindLabels[resource.kind], resource.provider, resource.expires ? resource.expires + " 到期" : null];
-    if (resource.connection === "gateway") info.push(healthLabels[resource.health]);
+    if (resource.radarId) info.push("来自 Radar");
+    if (resource.kind === "api") info.push(resource.verified ? "已验证模型发现" : healthLabels[resource.health]);
+    if (resource.callable) info.push("文本实际可调用");
     item.append(header, el("p", info.filter(Boolean).join(" · "), "meta"));
     if (resource.checkedAt) item.append(el("p", "最近检查 " + dateTime(resource.checkedAt), "meta"));
     if (resource.models.length) item.append(el("p", "网关报告（渠道归属未核验） " + resource.models.join("、"), "details"));
@@ -289,6 +349,10 @@ function renderResources() {
     if (resource.status === "paused") toolbar.append(actionButton("恢复待确认", () => run("resume")));
     else toolbar.append(actionButton("停用", () => run("pause")));
     item.append(toolbar);
+    if (resource.capability) item.append(el("p", "文本实测 · " + resource.capability.model + " · " +
+      (resource.capability.outcome === "pass" ? "通过" : "未通过") + " · " + dateTime(resource.capability.at), "meta"));
+    if (snapshot.gatewayConfigured && resource.connection === "gateway" && resource.status === "active" && resource.verified)
+      item.append(capabilityForm(resource));
     return item;
   }));
   get("gateway-state").textContent = snapshot.gatewayConfigured ? "本地网关已配置" : "本地网关未配置";
@@ -334,17 +398,22 @@ get("register").addEventListener("submit", async (event) => {
   const form = event.currentTarget;
   const body = Object.fromEntries(new FormData(form));
   body.authorized = form.elements.authorized.checked;
+  if (body.radarId) body.acquired = form.elements.acquired.checked;
+  else delete body.radarId;
   const submit = form.querySelector("button");
   submit.disabled = true;
   try {
     await request("/api/resources", body);
     form.reset();
+    setRegistration(null);
     get("gateway-field").hidden = false;
     await refresh();
-    note("资源已登记，等待确认。");
+    radar.render();
+    note("已记录取得的资源。");
   } catch (error) { note(error.message); }
   finally { submit.disabled = false; }
 });
+get("radar-detach").addEventListener("click", () => setRegistration(null));
 get("register").elements.kind.addEventListener("change", (event) => {
   get("gateway-field").hidden = event.target.value !== "api";
 });

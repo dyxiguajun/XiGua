@@ -2,9 +2,10 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { createSources, gatewayModels, portValue } from "./sources.mjs";
+import { createSources, gatewayModels, gatewayTextCheck, portValue } from "./sources.mjs";
 import { openStore, RequestError } from "./store.mjs";
 import { createTimeline } from "./timeline.mjs";
+import { createRadar } from "./radar.mjs";
 import { createReceiver, previewPolicy, startPublisher } from "./collector.mjs";
 
 const env = process.env;
@@ -15,16 +16,19 @@ const origin = preview?.url.origin ?? "http://" + address;
 const directory = env.FARM_CENTER_DATA ?? join(env.LOCALAPPDATA ?? join(homedir(), ".local", "share"), "XiGua", "ai-farm-center");
 const store = openStore(directory);
 const sources = createSources(env, store);
+const radar = createRadar(env, store);
 if (env.FARM_COLLECTOR_KEY_DIR && !preview) throw new Error("Collector receiver requires a private HTTPS preview");
 const receiver = await createReceiver(env.FARM_COLLECTOR_KEY_DIR, store);
 const timeline = await createTimeline(env.FARM_PROGRESS_ENGINE, store);
 const assets = {
   "/": ["index.html", "text/html; charset=utf-8"], "/farm.css": ["farm.css", "text/css; charset=utf-8"],
   "/farm.js": ["farm.js", "text/javascript; charset=utf-8"],
+  "/radar-ui.js": ["radar-ui.js", "text/javascript; charset=utf-8"],
 };
 const health = (result) => ({ status: result.status, observedAt: result.observedAt ?? null });
 let probeStarted = 0;
 let probing = false;
+let capabilityStarted = 0;
 
 function respond(res, code, body, type = "application/json; charset=utf-8") {
   res.writeHead(code, { "Content-Type": type, "Cache-Control": "private, no-store",
@@ -50,12 +54,24 @@ async function readBody(req) {
   catch { throw new RequestError(422, "JSON 格式有误"); }
 }
 
+const evidenceTtl = 24 * 60 * 60 * 1000;
+const expired = (resource) => Boolean(resource.expires && resource.expires < new Intl.DateTimeFormat("en-CA").format(new Date()));
+const verified = (resource) => resource.health === "listed" && Date.now() - Date.parse(resource.checkedAt) <= evidenceTtl;
+const resourceView = (resource) => {
+  const api = resource.kind === "api";
+  const isVerified = api && verified(resource);
+  const callable = isVerified && resource.status === "active" && !expired(resource) &&
+    resource.capability?.outcome === "pass" && resource.models.includes(resource.capability.model) &&
+    Date.now() - Date.parse(resource.capability.at) <= evidenceTtl;
+  return { ...resource, verified: isVerified, callable };
+};
+
 async function dashboard() {
   const [codex, paseo, progress, vikunja] = await Promise.all([
     sources.codex(), sources.paseo(), sources.progress(), sources.vikunja(),
   ]);
   const local = timeline.events(new Date());
-  const resources = store.resources();
+  const resources = store.resources().map(resourceView);
   const remote = receiver.dashboard();
   const windows = [...(progress.data?.windows ?? []), ...remote.windows];
   const events = [
@@ -98,14 +114,30 @@ async function probe(id) {
   } finally { probing = false; }
 }
 
+async function testCapability(id, body) {
+  const resource = store.getResource(id);
+  if (body?.acknowledgeCost !== true) throw new RequestError(422, "请明确确认单次模型验证可能消耗额度");
+  if (!env.FARM_GATEWAY_PORT || resource.status !== "active" || resource.connection !== "gateway" ||
+      expired(resource) || !verified(resource) || !resource.models.includes(body.model))
+    throw new RequestError(409, "请先检查网关模型、启用资源并选中已发现的模型");
+  if (probing || Date.now() - capabilityStarted < 60_000) throw new RequestError(429, "请等待上一次检查或限制周期结束");
+  probing = true;
+  capabilityStarted = Date.now();
+  try {
+    const passed = await gatewayTextCheck(env, body.model).catch(() => false);
+    return store.updateResource({ ...store.getResource(id), capability: {
+      model: body.model, outcome: passed ? "pass" : "failed", at: new Date().toISOString(), type: "text-pong",
+    } });
+  } finally { probing = false; }
+}
+
 function changeResource(id, action) {
   const resource = store.getResource(id);
   if (action === "pause") return store.updateResource({ ...resource, status: "paused" });
   if (action === "resume") return store.updateResource({ ...resource, status: "pending" });
-  if (resource.expires && resource.expires < new Intl.DateTimeFormat("en-CA").format(new Date()))
+  if (expired(resource))
     throw new RequestError(409, "该资源已到期");
-  if (resource.connection === "gateway" && (resource.health !== "listed" ||
-    Date.now() - Date.parse(resource.checkedAt) > 24 * 60 * 60 * 1000))
+  if (resource.connection === "gateway" && !verified(resource))
     throw new RequestError(409, "请先完成近期模型列表检查");
   if (resource.status !== "pending") throw new RequestError(409, "请先将资源恢复为待确认");
   return store.updateResource({ ...resource, status: "active" });
@@ -136,6 +168,8 @@ const server = createServer(async (req, res) => {
       throw new RequestError(403, "请求来源无效");
 
     if (req.method === "GET" && path === "/api/dashboard") return respond(res, 200, await dashboard());
+    if (req.method === "GET" && path === "/api/radar") return respond(res, 200, await radar.view());
+    if (req.method === "POST" && path === "/api/radar/queue") return respond(res, 200, await radar.save(await readBody(req)));
     if (req.method === "GET" && path === "/api/catalog") {
       const supplier = url.searchParams.get("provider");
       const catalog = await sources.catalog();
@@ -149,9 +183,10 @@ const server = createServer(async (req, res) => {
     }
     if (req.method === "POST" && path === "/api/resources") return respond(res, 201, store.register(await readBody(req)));
     if (req.method === "POST" && path === "/api/progress/import") return respond(res, 200, timeline.import(await readBody(req)));
-    const action = /^\/api\/resources\/([a-f0-9-]{36})\/(probe|activate|pause|resume)$/.exec(path);
+    const action = /^\/api\/resources\/([a-f0-9-]{36})\/(probe|activate|pause|resume|capability)$/.exec(path);
     if (req.method === "POST" && action)
-      return respond(res, 200, action[2] === "probe" ? await probe(action[1]) : changeResource(action[1], action[2]));
+      return respond(res, 200, action[2] === "probe" ? await probe(action[1]) :
+        action[2] === "capability" ? await testCapability(action[1], await readBody(req)) : changeResource(action[1], action[2]));
     throw new RequestError(404, "接口不存在");
   } catch (error) {
     respond(res, error.status ?? 503, { error: error.status ? error.message : "数据暂不可用，请重试" });

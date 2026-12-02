@@ -73,6 +73,14 @@ table { width:100%; border-collapse:collapse; text-align:start; }
 th, td { text-align:start; padding:.6rem .6rem .6rem 0; border-bottom:1px solid var(--farm-border); min-width:5rem; overflow-wrap:anywhere; }
 th { font-weight:600; font-size:.88rem; color:var(--farm-muted); }
 tr:last-child td { border-bottom:0; }
+.radar-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:1rem; margin-top:.8rem; }
+.radar-row { display:flex; align-items:center; justify-content:space-between; gap:.6rem; }
+.radar-row button { flex:none; }
+.radar-filter { margin-top:.6rem; }
+.radar-detail { padding:.7rem; border:1px solid var(--farm-border); border-radius:.9rem; margin-bottom:.7rem; overflow-wrap:anywhere; }
+.radar-facts { display:grid; grid-template-columns:minmax(6rem,auto) 1fr; gap:.35rem .6rem; margin:.6rem 0; }
+.radar-facts dt { font-weight:650; }
+.radar-facts dd { margin:0; }
 .energy-grid { display:grid; grid-template-columns:minmax(16rem,.9fr) minmax(0,1.65fr); gap:.85rem; align-items:start; }
 form { display:grid; gap:.7rem; margin-top:.8rem; }
 form label { display:grid; gap:.25rem; }
@@ -91,6 +99,6 @@ form .checkbox { display:flex; align-items:center; gap:.5rem; }
   .page-nav { flex-wrap:wrap; padding-block:.65rem; gap:.55rem; }
   .page-nav nav { order:3; width:100%; }
   .intro { align-items:stretch; flex-direction:column; padding-top:1rem; }
-  .energy-grid { grid-template-columns:1fr; }
+  .energy-grid,.radar-layout { grid-template-columns:1fr; }
   .panel,.quota-card { padding:.8rem; }
 }

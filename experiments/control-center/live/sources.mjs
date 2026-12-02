@@ -151,11 +151,23 @@ export function createSources(env, store) {
   return { progress, codex, paseo, vikunja, catalog, exportQuota };
 }
 
-export async function gatewayModels(env) {
+async function gatewayRequest(env, route, body) {
   if (!env.FARM_GATEWAY_PORT) throw new Error("未配置本地网关");
   const port = portValue(env.FARM_GATEWAY_PORT);
   const headers = env.FARM_GATEWAY_TOKEN ? { Authorization: "Bearer " + env.FARM_GATEWAY_TOKEN } : {};
-  const result = await readJson(localUrl(port, "/v1/models"), { headers });
+  return readJson(localUrl(port, route), body ? { method: "POST", headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify(body) } : { headers });
+}
+
+export async function gatewayModels(env) {
+  const result = await gatewayRequest(env, "/v1/models");
   if (!Array.isArray(result?.data)) throw new Error("网关未返回模型列表");
-  return [...new Set(result.data.map(({ id } = {}) => short(id, null)).filter(Boolean))].slice(0, 50);
+  return [...new Set(result.data.map((model) => short(model?.id, null)).filter(Boolean))].slice(0, 50);
+}
+
+export async function gatewayTextCheck(env, model) {
+  const result = await gatewayRequest(env, "/v1/chat/completions", {
+    model, messages: [{ role: "user", content: "Reply with exactly the word PONG." }], max_tokens: 16, stream: false,
+  });
+  return result?.choices?.[0]?.message?.content?.trim?.() === "PONG";
 }

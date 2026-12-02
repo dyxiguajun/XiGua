@@ -57,11 +57,40 @@
       </section>
     </section>
     <section id="energy" class="view" aria-labelledby="energy-title" hidden>
-      <div class="intro"><div><p class="eyebrow">资源管理</p><h1 id="energy-title">数字能源</h1><p>登记资源、查看供应商模型目录和本地网关状态。</p></div></div>
+      <div class="intro"><div><p class="eyebrow">资源管理</p><h1 id="energy-title">数字能源</h1><p>从 Resource Radar 找候选，登记已取得的资源，并核验可用性。</p></div></div>
+      <section class="panel section" aria-labelledby="radar-title">
+        <div class="section-title"><h2 id="radar-title">Resource Radar</h2><button type="button" id="radar-refresh">刷新目录</button></div>
+        <p id="radar-status" class="meta" role="status">打开后读取候选目录。</p>
+        <div class="radar-layout">
+          <div>
+            <div class="toolbar radar-filter">
+              <label>查找资源 <input id="radar-search" type="search" placeholder="名称或供应商"></label>
+              <label>分类 <select id="radar-category"><option value="">全部分类</option></select></label>
+            </div>
+            <div id="radar-items"></div>
+            <div class="toolbar radar-filter">
+              <button id="radar-prev" type="button" disabled>上一页</button><span id="radar-page" class="meta"></span>
+              <button id="radar-next" type="button" disabled>下一页</button>
+            </div>
+          </div>
+          <div>
+            <section id="radar-detail" class="radar-detail" aria-label="候选详情" tabindex="-1" hidden></section>
+            <section aria-labelledby="radar-queue-title">
+              <h3 id="radar-queue-title">待获取与待验证</h3><div id="radar-queue"></div>
+            </section>
+          </div>
+        </div>
+      </section>
       <div class="energy-grid section">
         <section class="panel" aria-labelledby="register-title">
           <h2 id="register-title">登记资源</h2><p class="meta">填写资源资料，凭据由本地网关管理。</p>
           <form id="register">
+            <input name="radarId" type="hidden">
+            <div id="radar-registration" class="radar-detail" hidden>
+              <p class="meta" id="radar-origin"></p>
+              <label class="checkbox"><input name="acquired" type="checkbox">我已通过官方途径获得该资源</label>
+              <button id="radar-detach" type="button">改为手动登记</button>
+            </div>
             <label>资源名称<input name="name" required maxlength="100" autocomplete="off"></label>
             <label>供应商标识<input name="provider" required pattern="[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}" placeholder="openai、deepseek 或内部标识" maxlength="64" autocomplete="off"></label>
             <label>资源类型<select name="kind"><option value="api">API</option><option value="subscription">订阅</option><option value="trial">免费资源或试用</option><option value="license">软件许可</option><option value="compute">算力</option></select></label>

@@ -26,3 +26,11 @@ AI Farm 的 NAS 工作台运行在独立的 Compose 项目。前端通过 Tailsc
     node --env-file="$env:LOCALAPPDATA/XiGua/ai-farm-center/publisher.env" experiments/control-center/live/publisher.mjs --once
 
 在设备卡确认最后成功采样时间推进，并等待下一个 60 秒周期确认持续上报。重新启动 NAS 预览无需重新创建 Windows 任务。
+
+## Resource Radar 与资源登记
+
+设置 `FARM_RADAR_URL` 指向已验证的 Resource Radar v1 JSON feed。数字能源页面按稳定候选 ID 读取目录，沿用 feed 的官方链接、核验日期、有效期和限制。待获取与待验证队列属于个人待办，候选目录和队列均不会进入库存。队列保存所选候选的快照。刷新发现条款变化时，页面会提示重新核对。登记需要本人确认已获得并有权使用，实际到期日由本人填写。
+
+启用本地网关后，模型发现只检查已配置网关的模型列表。Models.dev 仍提供独立的供应商目录。激活后，可以明确确认并对已发现的模型发送一次固定短文本请求，最多请求 16 个输出 token。返回精确的 PONG 时，登记一项近期文本验证。该结果仅代表此时此网关路径上的文本调用。两次文本检查至少间隔 60 秒。测试不发送用户内容且不自动重试。NAS 尚未绑定真实的模型网关。
+
+自动测试用合成网关验证发现与文本调用状态、候选去重、领取确认及待办不进入库存。实际预览从现有 Resource Radar 消费候选数据，复用本机的 Windows 与 macOS 上报。

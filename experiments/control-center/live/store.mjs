@@ -23,6 +23,8 @@ export function openStore(directory) {
     "CREATE TABLE IF NOT EXISTS resource (id TEXT PRIMARY KEY, fingerprint TEXT UNIQUE NOT NULL, value TEXT NOT NULL)",
     "CREATE TABLE IF NOT EXISTS imports (id TEXT PRIMARY KEY, document TEXT NOT NULL)",
     "CREATE TABLE IF NOT EXISTS collector_snapshot (device TEXT PRIMARY KEY, document TEXT NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS radar_queue (id TEXT PRIMARY KEY, state TEXT NOT NULL, candidate TEXT NOT NULL, updated TEXT NOT NULL)",
+    "CREATE UNIQUE INDEX IF NOT EXISTS resource_radar ON resource(json_extract(value, '$.radarId'))",
   ].join(";"));
   const sample = db.prepare("INSERT OR IGNORE INTO quota VALUES (?, ?, ?, ?, ?)");
   const history = db.prepare("SELECT observed AS at, reset AS resetsAt, used FROM quota WHERE account=? AND window=? ORDER BY observed DESC LIMIT 48");
@@ -38,7 +40,21 @@ export function openStore(directory) {
   const saveSnapshot = db.prepare("INSERT INTO collector_snapshot VALUES (?, ?) ON CONFLICT(device) DO UPDATE SET document=excluded.document");
   const getSnapshot = db.prepare("SELECT document FROM collector_snapshot WHERE device=?");
 
+  const radarQueue = db.prepare("SELECT id,state,candidate,updated FROM radar_queue ORDER BY updated DESC");
+  const radarGet = db.prepare("SELECT id,state,candidate,updated FROM radar_queue WHERE id=?");
+  const radarSave = db.prepare("INSERT INTO radar_queue VALUES (?,?,?,?) ON CONFLICT(id) DO UPDATE SET state=excluded.state,candidate=excluded.candidate,updated=excluded.updated");
+  const radarRemove = db.prepare("DELETE FROM radar_queue WHERE id=?");
+  const radarDecode = (row) => row ? { ...row, candidate: JSON.parse(row.candidate) } : null;
+
   return {
+    radarQueue() { return radarQueue.all().map(radarDecode); },
+    getRadar(id) { return radarDecode(radarGet.get(id)); },
+    saveRadar(candidate, state) {
+      const updated = new Date().toISOString();
+      radarSave.run(candidate.id, state, JSON.stringify(candidate), updated);
+      return { id: candidate.id, state, candidate, updated };
+    },
+    removeRadar(id) { return { removed: Boolean(radarRemove.run(id).changes) }; },
     saveCollectorSnapshot(device, snapshot) { saveSnapshot.run(device, JSON.stringify(snapshot)); },
     collectorSnapshot(device) {
       const row = getSnapshot.get(device);
@@ -70,10 +86,14 @@ export function openStore(directory) {
       const connection = kind === "api" && body?.connection === "gateway" ? "gateway" : "record";
       if (!name || name.length > 100 || !providerId.test(provider) || !resourceKinds.has(kind) || body?.authorized !== true ||
         (expires !== null && !validDay(expires))) throw new RequestError(422, "请核对名称、供应商标识、日期及使用授权");
+      const radar = typeof body.radarId === "string" ? radarDecode(radarGet.get(body.radarId)) : null;
+      if (body.radarId != null && (!radar || body.acquired !== true))
+        throw new RequestError(422, "请先加入待办，并确认已正式取得候选资源");
       const fingerprint = JSON.stringify([kind, provider, name.toLowerCase()]);
       if (connection === "gateway" && boundGateway.get()) throw new RequestError(409, "本机网关已绑定一项资源");
       const value = { id: randomUUID(), name, provider, kind, expires, connection, status: "pending",
-        models: [], checkedAt: null, health: "unchecked", createdAt: new Date().toISOString() };
+        models: [], checkedAt: null, health: "unchecked", createdAt: new Date().toISOString(),
+        ...(radar ? { radarId: radar.id, origin: { url: radar.candidate.url, name: radar.candidate.name } } : {}) };
       if (!insertResource.run(value.id, fingerprint, JSON.stringify(value)).changes)
         throw new RequestError(409, "该资源已登记");
       return value;
