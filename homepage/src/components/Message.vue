@@ -41,7 +41,7 @@ import avatar from "../../../static/assets/xigua-portrait.webp";
       border: 4px solid var(--logo-border);
       border-radius: 50%;
       background: var(--logo-bg);
-      box-shadow: 0 5px 18px #041c215a;
+      box-shadow: var(--logo-shadow);
     }
 
     .name {
@@ -56,8 +56,11 @@ import avatar from "../../../static/assets/xigua-portrait.webp";
   }
 
   .description {
-    margin-top: clamp(1.4rem, 4vw, 3.5rem);
-    padding: 1.05rem;
+    margin-top: clamp(1.25rem, 3.4vw, 2.75rem);
+    padding: clamp(1.05rem, 2vw, 1.45rem);
+    color: var(--profile-ink);
+    border-color: var(--profile-border);
+    background: var(--profile-surface);
 
     .content {
       display: flex;

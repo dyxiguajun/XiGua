@@ -11,7 +11,8 @@
       :style="photo.position ? { objectPosition: photo.position } : undefined"
       alt=""
     />
-    <div class="gray" />
+    <div class="scrim" />
+    <div class="aurora" />
   </div>
 </template>
 
@@ -163,10 +164,24 @@ onBeforeUnmount(() => {
     animation: fade 0.45s ease-out;
   }
 
-  .gray {
+  .scrim,
+  .aurora {
     position: absolute;
     inset: 0;
-    background: var(--cover-shade);
+    pointer-events: none;
+  }
+
+  .scrim {
+    background: var(--cover-scrim);
+  }
+
+  .aurora {
+    inset: -8%;
+    background:
+      radial-gradient(ellipse at 8% 12%, var(--aurora-teal), transparent 51%),
+      radial-gradient(ellipse at 91% 4%, var(--aurora-blue), transparent 51%),
+      radial-gradient(ellipse at 65% 100%, var(--aurora-lilac), transparent 56%);
+    animation: flowing-light 24s ease-in-out infinite alternate;
   }
 
   &[data-mode="dark"] .light-art {
@@ -174,11 +189,11 @@ onBeforeUnmount(() => {
   }
 }
 
-.random + .gray {
-  background: var(--cover-shade), #ffffff60;
+.random + .scrim {
+  background: linear-gradient(var(--art-scrim), var(--art-scrim)), var(--cover-scrim);
 }
 
-.cover[data-mode="dark"] .random + .gray {
-  background: var(--cover-shade), #0008;
+@keyframes flowing-light {
+  to { transform: translate3d(3%, -2%, 0) scale(1.04); }
 }
 </style>

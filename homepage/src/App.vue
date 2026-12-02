@@ -37,7 +37,7 @@ const activeMode = theme.state;
 
 watch(activeMode, (mode) => {
   document.querySelector('meta[name="theme-color"]')
-    ?.setAttribute("content", mode === "dark" ? "#142322" : "#dfe7ea");
+    ?.setAttribute("content", mode === "dark" ? "#10252a" : "#dbe9e6");
 }, { immediate: true });
 </script>
 

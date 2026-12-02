@@ -96,7 +96,9 @@ cp -R homepage/dist/. dist/
 
 首页基于 [imsyy/home](https://github.com/imsyy/home)。[模板 MIT 许可](homepage/public/licenses/imsyy-home.txt) · [Pacifico 字体许可](homepage/public/licenses/pacifico.txt)
 
-博客与首页共享单色设计变量。博客的图标集和首页的 B 站图标使用 Font Awesome Free 6.7.2。[图标署名与许可](homepage/public/licenses/font-awesome-bilibili.txt)
+博客与首页复用基础图标和控件变量。首页使用流光配色，在原有壁纸上叠加低饱和渐变，浅色与深色各有独立的玻璃卡片配色。系统启用「减少动态效果」时保留静态渐变。[首页主题样式](homepage/src/style/style.scss)
+
+博客的图标集和首页的 B 站图标使用 Font Awesome Free 6.7.2。[图标署名与许可](homepage/public/licenses/font-awesome-bilibili.txt)
 
 首页已复用 imsyy/home 的 Vue 布局与格言结构。私有控制台继续运行上游 gethomepage 镜像，复用其书签、分组和 Custom API 小组件。天气小卡参考并适配 remio-home 的城市、状态和温度布局，数据来自固定城市的 Open-Meteo。 [gethomepage](https://github.com/gethomepage/homepage) · [remio-home 天气组件](https://github.com/kasuie/remio-home/blob/50efedacdbee510fbc1f7181debbc347d11fd8ec/src/components/weather/Weather.tsx) · [MIT 许可](homepage/public/licenses/remio-home.txt)
 

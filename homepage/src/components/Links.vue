@@ -51,10 +51,10 @@ const siteIcon = { Bilibili: BilibiliLogo, BookOpen, ChartLine, ClosedCaptioning
     display: flex;
     align-items: center;
     gap: 0.55rem;
-    min-height: 5.25rem;
+    min-height: 4.55rem;
     height: 100%;
     padding: 0.65rem;
-    border-radius: var(--xigua-control-radius);
+    border-radius: var(--card-radius);
     font-weight: 600;
 
     &:hover,
@@ -83,9 +83,9 @@ const siteIcon = { Bilibili: BilibiliLogo, BookOpen, ChartLine, ClosedCaptioning
     flex: none;
     width: 2.1rem;
     height: 2.1rem;
-    border-radius: 0.5rem;
+    border-radius: 0.75rem;
     color: var(--link-icon-ink);
-    background: color-mix(in srgb, currentColor 8%, transparent);
+    background: var(--tile-tint);
   }
 
   .name {

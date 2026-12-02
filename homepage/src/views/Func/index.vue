@@ -2,7 +2,7 @@
   <div class="function">
     <Hitokoto />
     <div class="right cards" aria-label="访客本地时间">
-      <span class="date">{{ dateFormat.format(now) }}</span>
+      <span class="date"><span>{{ dateFormat.format(now) }}</span><span>{{ weekdayFormat.format(now) }}</span></span>
       <time :datetime="now.toISOString()">{{ timeFormat.format(now) }}</time>
       <span class="time-label">本地时间</span>
     </div>
@@ -18,8 +18,8 @@ const dateFormat = new Intl.DateTimeFormat("zh-CN", {
   year: "numeric",
   month: "long",
   day: "numeric",
-  weekday: "long",
 });
+const weekdayFormat = new Intl.DateTimeFormat("zh-CN", { weekday: "long" });
 const timeFormat = new Intl.DateTimeFormat("zh-CN", {
   hour: "2-digit",
   minute: "2-digit",
@@ -53,9 +53,19 @@ onBeforeUnmount(() => window.clearInterval(timeInterval));
     text-align: center;
     line-height: 1.4;
 
+    .date {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0 0.3em;
+      color: var(--ink-soft);
+
+      span { white-space: nowrap; }
+    }
+
     time {
       font-family: ui-monospace, "SF Mono", Menlo, monospace;
-      font-size: clamp(1.55rem, 3.6vw, 2.65rem);
+      font-size: clamp(1.34rem, 3.6vw, 2.65rem);
       font-weight: 650;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
