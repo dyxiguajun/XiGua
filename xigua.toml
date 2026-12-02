@@ -41,40 +41,51 @@ description = "西瓜的 B 站空间"
 
 [[projects]]
 name = "GuardianCare Wearable"
+group = "参与项目"
 description = "黑客松项目：参与 Arduino 可穿戴设备的焊接与调试，定位传感器连接问题，并协助验证固件修复后的读数。"
 tags = ["Arduino", "Hackathon"]
 year = "2026"
 
 [[projects]]
 name = "GPTCH Search"
+group = "参与项目"
 description = "面向 Bilibili、小红书、知乎和百度贴吧的搜索工具；参与定义搜索范围与登录、归档、检索需求，并测试其中两个平台。"
 tags = ["Python", "Automation"]
 year = "2026"
 
 [[projects]]
 name = "CallRool-App"
+group = "参与项目"
 description = "为 Flutter 考勤应用添加 macOS 支持，配置沙盒权限并修复窗口缩放时的菜单定位问题；相关改动已合入上游 PR #11。"
+source = "https://github.com/dyxiguajun/CallRool-App"
 tags = ["Flutter", "macOS", "Open Source"]
 year = "2026"
 
 [[projects]]
 name = "进度 Progress"
+group = "自制项目"
 description = "进度追踪面板：把关心的事放在同一个面板里查看进展。"
 url = "https://progress.dyxiguajun.dpdns.org/"
+source = "https://github.com/dyxiguajun/Progress"
 tags = ["Web", "Tool"]
 year = "2026"
 
 [[projects]]
 name = "Bili CC Extractor"
+group = "自制项目"
 description = "把 Bilibili 字幕导出为 SRT，支持视频链接和 BV 号。"
 url = "https://bili.dyxiguajun.dpdns.org/"
+source = "https://github.com/dyxiguajun/bili-cc-server"
+aliases = ["B 站字幕提取器", "B站字幕提取器", "Bilibili 字幕"]
 tags = ["Python", "Bilibili"]
 year = "2025"
 
 [[projects]]
 name = "XiGua"
+group = "自制项目"
 description = "这个站点本身：一个用 Python 写的小型静态站点生成器，把一份 TOML 配置和 Markdown 文件变成个人主页与博客。"
 url = "https://github.com/dyxiguajun/XiGua"
+demo = "https://home.dyxiguajun.dpdns.org/"
 tags = ["Python", "Static Site", "Markdown"]
 year = "2026"
 

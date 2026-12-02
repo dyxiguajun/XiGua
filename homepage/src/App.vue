@@ -15,7 +15,7 @@
         class="search-rail"
         :data-pinned="desktop ? moduleScrolled : documentScrolled"
       >
-        <SearchPanel :searxng="homeModules.search.searxng" />
+        <SearchPanel :searxng="homeModules.search.searxng" @project-search="findProjects" />
       </div>
       <div ref="profilePane" class="column-scroll profile-scroll" :tabindex="desktop ? 0 : undefined" role="region" aria-label="个人介绍与文章">
         <MainLeft />
@@ -28,7 +28,7 @@
         aria-label="状态与常用链接"
         @scroll.passive="moduleScrolled = $event.currentTarget.scrollTop > 4"
       >
-        <MainRight :user="homeUser" />
+        <MainRight :user="homeUser" :project-query="projectQuery" @clear-project-search="projectQuery = ''" />
       </div>
     </section>
   </main>
@@ -57,7 +57,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { useColorMode, useElementSize, useEventListener, useIntersectionObserver, useMediaQuery } from "@vueuse/core";
 import { Icon } from "@vicons/utils";
 import { BookOpen, Heartbeat, Leaf } from "@vicons/fa";
@@ -84,7 +84,16 @@ const profilePane = ref(null);
 const modulePane = ref(null);
 const moduleScrolled = ref(false);
 const documentScrolled = ref(false);
+const projectQuery = ref("");
 const { height: searchHeight } = useElementSize(searchRail, undefined, { box: "border-box" });
+
+async function findProjects(query) {
+  projectQuery.value = query;
+  await nextTick();
+  const results = document.getElementById("projects");
+  results?.focus({ preventScroll: true });
+  results?.scrollIntoView({ block: "start", behavior: "instant" });
+}
 
 useIntersectionObserver(searchStart, ([entry]) => {
   documentScrolled.value = entry.boundingClientRect.top < (entry.rootBounds?.top ?? 0);

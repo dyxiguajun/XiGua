@@ -3,6 +3,7 @@
     <Func />
     <WeatherPanel v-if="homeModules.weather" :city="homeModules.weather" />
     <StatusPanel v-if="statusEnabled" :user="user" />
+    <ProjectsPanel :query="projectQuery" @clear-search="emit('clear-project-search')" />
     <Links />
   </div>
 </template>
@@ -12,9 +13,11 @@ import { defineAsyncComponent } from "vue";
 import Func from "@/views/Func/index.vue";
 import homeModules from "@/assets/homeModules.json";
 import WeatherPanel from "@/components/modules/WeatherPanel.vue";
+import ProjectsPanel from "@/components/modules/ProjectsPanel.vue";
 import Links from "@/components/Links.vue";
 
-defineProps({ user: Object });
+defineProps({ user: Object, projectQuery: String });
+const emit = defineEmits(["clear-project-search"]);
 const statusEnabled = import.meta.env.VITE_HOME_STATUS === "true";
 const StatusPanel = defineAsyncComponent(() => import("@/components/StatusPanel.vue"));
 </script>

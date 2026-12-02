@@ -27,6 +27,7 @@ COPY homepage/package.json homepage/package-lock.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
 
 COPY homepage/ ./
+COPY xigua.toml /site/xigua.toml
 COPY xigua/static/ui.css xigua/static/icons.svg /site/xigua/static/
 COPY static/assets/ /site/static/assets/
 ARG SITE_URL

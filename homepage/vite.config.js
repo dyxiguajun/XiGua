@@ -2,6 +2,8 @@ import { fileURLToPath, URL } from "node:url";
 import { readFile } from "node:fs/promises";
 import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vite";
+import { parse } from "smol-toml";
+import { readProjects } from "./src/projects.js";
 import profile from "./src/assets/profile.json" with { type: "json" };
 import siteLinks from "./src/assets/siteLinks.json" with { type: "json" };
 
@@ -43,10 +45,24 @@ const sharedUi = {
   },
 };
 
+const siteConfigPath = fileURLToPath(new URL("../xigua.toml", import.meta.url));
+const projectModuleId = "\0virtual:xigua-projects";
+const projectCatalogue = {
+  name: "xigua-project-catalogue",
+  resolveId(id) {
+    if (id === "virtual:xigua-projects") return projectModuleId;
+  },
+  async load(id) {
+    if (id !== projectModuleId) return;
+    this.addWatchFile(siteConfigPath);
+    const site = parse(await readFile(siteConfigPath, "utf8"));
+    return `export default ${JSON.stringify(readProjects(site.projects))};`;
+  },
+};
 
 export default defineConfig({
   base: "./",
-  plugins: [vue(), homepageSummary, sharedUi],
+  plugins: [vue(), homepageSummary, sharedUi, projectCatalogue],
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),

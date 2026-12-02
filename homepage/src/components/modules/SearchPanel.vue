@@ -19,7 +19,7 @@
         v-model.trim="query"
         class="xigua-control search-field"
         :name="provider.parameter"
-        :placeholder="provider.id === 'blog' ? '搜索站内文章…' : '输入关键词…'"
+        :placeholder="provider.placeholder ?? '输入关键词…'"
         type="search"
         aria-label="搜索关键词"
         aria-keyshortcuts="/"
@@ -43,13 +43,15 @@ import { ChevronDown, Search } from "@vicons/fa";
 import { Icon } from "@vicons/utils";
 
 const props = defineProps({ searxng: String });
+const emit = defineEmits(["project-search"]);
 
 const providers = [
   { id: "duckduckgo", label: "DuckDuckGo", action: "https://duckduckgo.com/", parameter: "q" },
   { id: "google", label: "Google", action: "https://google.com/search", parameter: "q" },
   { id: "github", label: "GitHub", action: "https://github.com/search", parameter: "q" },
   { id: "bilibili", label: "哔哩哔哩", action: "https://search.bilibili.com/all", parameter: "keyword" },
-  { id: "blog", label: "站内文章", action: "./blog/", parameter: "q" },
+  { id: "blog", label: "站内文章", action: "./blog/", parameter: "q", placeholder: "搜索站内文章…" },
+  { id: "projects", label: "站内项目", action: "#projects", parameter: "q", placeholder: "搜索项目或技术标签…" },
 ];
 
 if (props.searxng) {
@@ -81,6 +83,11 @@ function submit(event) {
   const trimmed = field.value.value.trim();
   if (!trimmed) {
     event.preventDefault();
+    return;
+  }
+  if (provider.value.id === "projects") {
+    event.preventDefault();
+    emit("project-search", trimmed);
     return;
   }
   field.value.value = trimmed;
