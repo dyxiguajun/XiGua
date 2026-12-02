@@ -151,7 +151,7 @@ export function createSources(env, store) {
   return { progress, codex, paseo, vikunja, catalog, exportQuota };
 }
 
-async function gatewayRequest(env, route, body) {
+export async function gatewayRequest(env, route, body) {
   if (!env.FARM_GATEWAY_PORT) throw new Error("未配置本地网关");
   const port = portValue(env.FARM_GATEWAY_PORT);
   const headers = env.FARM_GATEWAY_TOKEN ? { Authorization: "Bearer " + env.FARM_GATEWAY_TOKEN } : {};
@@ -161,13 +161,6 @@ async function gatewayRequest(env, route, body) {
 
 export async function gatewayModels(env) {
   const result = await gatewayRequest(env, "/v1/models");
-  if (!Array.isArray(result?.data)) throw new Error("网关未返回模型列表");
+  if (result?.error || !Array.isArray(result?.data)) throw new Error("网关未返回模型列表");
   return [...new Set(result.data.map((model) => short(model?.id, null)).filter(Boolean))].slice(0, 50);
-}
-
-export async function gatewayTextCheck(env, model) {
-  const result = await gatewayRequest(env, "/v1/chat/completions", {
-    model, messages: [{ role: "user", content: "Reply with exactly the word PONG." }], max_tokens: 16, stream: false,
-  });
-  return result?.choices?.[0]?.message?.content?.trim?.() === "PONG";
 }

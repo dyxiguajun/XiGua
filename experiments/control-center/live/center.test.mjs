@@ -53,7 +53,7 @@ test("local sources, resource states, quota sampling and Progress import", { tim
       req.on("data", (part) => parts.push(part));
       req.on("end", () => {
         shadowInput = JSON.parse(Buffer.concat(parts).toString("utf8"));
-        res.end(JSON.stringify({ schemaVersion: 1, mode: "shadow", taskSource: "unconfigured" }));
+        res.end(JSON.stringify({ schemaVersion: 1, mode: "shadow", taskSource: "available", recommendations: [] }));
       });
     } else if (req.url === "/resources.json") {
       res.end(JSON.stringify({ version: 1, resources: [candidate, candidate] }));
@@ -81,7 +81,7 @@ test("local sources, resource states, quota sampling and Progress import", { tim
   const fixturePort = String(fixture.address().port);
   const child = spawn(process.execPath, [fileURLToPath(new URL("./server.mjs", import.meta.url))], {
     env: { ...process.env, FARM_CENTER_DATA: directory, FARM_CENTER_PORT: String(port), PROGRESS_PORT: fixturePort,
-      FARM_CODEX_DISABLED: "1", FARM_PASEO_CLI: "", FARM_GATEWAY_PORT: fixturePort, FARM_GATEWAY_TOKEN: "synthetic",
+      FARM_CODEX_DISABLED: "1", FARM_PASEO_CLI: "", FARM_GATEWAY_PORT: fixturePort, FARM_GATEWAY_TOKEN: "synthetic", FARM_GATEWAY_ZERO_COST_EVAL: "1",
       FARM_VIKUNJA_PORT: fixturePort, FARM_VIKUNJA_TOKEN: "synthetic", FARM_QUOTA_SHADOW_PORT: fixturePort, FARM_RADAR_URL: "http://127.0.0.1:" + fixturePort + "/resources.json" },
     windowsHide: true, stdio: "ignore",
   });
@@ -111,7 +111,7 @@ test("local sources, resource states, quota sampling and Progress import", { tim
     assert.equal(first.windows[0].history.length, 1);
     assert.equal(first.events.filter((event) => event.source === "Vikunja").length, 1);
     assert.equal(first.account, undefined);
-    const record = { name: "样例资源", kind: "api", provider: "openai", connection: "gateway", authorized: true };
+    const record = { name: "样例资源", kind: "api", provider: "openai", connection: "gateway", authorized: true, billing: "prepaid", authorizationScope: "测试网关合成资源" };
     assert.equal((await api("/api/resources", record, "https://other.example")).code, 403);
     const radar = (await api("/api/radar")).body;
     assert.equal(radar.items.length, 1);
@@ -138,16 +138,24 @@ test("local sources, resource states, quota sampling and Progress import", { tim
     assert.equal((await api(prefix + "/activate", {})).body.status, "active");
     assert.equal((await api("/api/dashboard")).body.resources[0].callable, false);
     assert.equal((await api(prefix + "/capability", { model: "fake/model" })).code, 422);
-    assert.equal((await api(prefix + "/capability", { model: "other", acknowledgeCost: true })).code, 409);
+    assert.equal((await api(prefix + "/capability", { model: "other", acknowledgeCost: true, requestLimit: 1, maxCostUsd: 0 })).code, 409);
+    assert.equal((await api(prefix + "/capability", { model: "fake/model", acknowledgeCost: true,
+      requestLimit: 2, maxCostUsd: 0 })).code, 422);
+    assert.equal((await api(prefix + "/capability", { model: "fake/model", acknowledgeCost: true,
+      requestLimit: 1, maxCostUsd: 1 })).code, 422);
     assert.equal(capabilityRequests, 0);
-    const capability = await api(prefix + "/capability", { model: "fake/model", acknowledgeCost: true });
+    const capability = await api(prefix + "/capability", { model: "fake/model", acknowledgeCost: true, requestLimit: 1, maxCostUsd: 0 });
     assert.equal(capability.body.capability.outcome, "pass");
     assert.equal((await api("/api/dashboard")).body.resources[0].callable, true);
-    assert.equal((await api(prefix + "/capability", { model: "fake/model", acknowledgeCost: true })).code, 429);
+    assert.equal((await api(prefix + "/capability", { model: "fake/model", acknowledgeCost: true, requestLimit: 1, maxCostUsd: 0 })).code, 429);
     assert.equal(capabilityRequests, 1);
     assert.equal((await api(prefix + "/pause", {})).body.status, "paused");
     assert.equal((await api("/api/dashboard")).body.resources[0].callable, false);
     assert.equal((await api(prefix + "/resume", {})).body.status, "pending");
+    assert.equal((await api(prefix + "/retire", {})).body.status, "retired");
+    assert.equal((await api(prefix + "/activate", {})).code, 409);
+    assert.equal((await api(prefix + "/revalidate", { confirm: true, billing: "metered" })).body.status, "pending");
+    assert.equal((await api("/api/dashboard")).body.resources[0].callable, false);
 
     if (process.env.FARM_PROGRESS_ENGINE) {
       const { newLifecycleItem } = await import(pathToFileURL(process.env.FARM_PROGRESS_ENGINE));

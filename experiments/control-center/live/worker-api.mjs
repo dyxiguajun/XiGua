@@ -11,7 +11,7 @@ const heartbeatKey = "worker/" + worker.id;
 const leaseTtl = 90_000;
 
 export function matchesWorker(task, binding) {
-  return Boolean(binding && task.project === worker.project && task.deviceId === worker.deviceId &&
+  return Boolean(binding && task.id === binding.taskId && task.project === worker.project && task.deviceId === worker.deviceId &&
     task.poolId === binding.poolId && task.modelTier === binding.modelTier &&
     task.tools.includes("write-worktree") && task.maxCostUsd === 0);
 }
@@ -43,10 +43,11 @@ export async function createWorkerApi(keyDirectory, store, evaluate, now = Date.
     },
     async handle(action, body) {
       if (action === "heartbeat") {
-        if (!poolPattern.test(body?.poolId ?? "") || !["standard", "advanced"].includes(body?.modelTier) ||
+        if (typeof body?.taskId !== "string" || !taskIdPattern.test(body.taskId) ||
+            !poolPattern.test(body?.poolId ?? "") || !["standard", "advanced"].includes(body?.modelTier) ||
             !["idle", "active"].includes(body?.state))
           throw new RequestError(422, "Worker 活动或额度池无效");
-        const binding = { ...worker, poolId: body.poolId, modelTier: body.modelTier, state: body.state,
+        const binding = { ...worker, taskId: body.taskId, poolId: body.poolId, modelTier: body.modelTier, state: body.state,
           scope: "managed-worker", observedAt: new Date(now()).toISOString() };
         store.saveCollectorSnapshot(heartbeatKey, binding);
         return { ok: true };
@@ -57,7 +58,7 @@ export async function createWorkerApi(keyDirectory, store, evaluate, now = Date.
         if (typeof body.requestId !== "string" || !taskIdPattern.test(body.requestId)) throw new RequestError(422, "领取请求 ID 无效");
         const task = store.backlog.get(id);
         const binding = status();
-        if (binding?.state !== "idle" || !matchesWorker(task.spec, binding))
+        if (binding?.state !== "idle" || !matchesWorker({ id, ...task.spec }, binding))
           throw new RequestError(409, "Worker 的项目、模型能力或额度池与任务不匹配");
         const grant = store.backlog.existingGrant(id, body.requestId, worker);
         if (grant) return grant;

@@ -94,6 +94,18 @@ export function createBacklog(db, RequestError, now = Date.now) {
       notBefore: notBefore === null ? null : new Date(notBefore).toISOString() };
   }
 
+  function verifyDependencies(id, dependencies) {
+    const queue = [...dependencies];
+    const visited = new Set();
+    while (queue.length) {
+      const dependency = queue.pop();
+      if (dependency === id) fail(422, "任务依赖会形成循环");
+      if (visited.has(dependency)) continue;
+      visited.add(dependency);
+      queue.push(...fetch(dependency).spec.dependsOn);
+    }
+  }
+
   function save(task, action, actor, detail) {
     task.revision++;
     task.updatedAt = stamp();
@@ -137,7 +149,7 @@ export function createBacklog(db, RequestError, now = Date.now) {
           if (task.createdBy !== actor || digest(task.spec) !== digest(spec)) fail(409, "请求 ID 已被使用");
           return project(task);
         }
-        for (const id of spec.dependsOn) fetch(id);
+        verifyDependencies(id, spec.dependsOn);
         const task = { id, spec, state: "draft", revision: 1,
           createdAt: stamp(), updatedAt: stamp(), createdBy: actor, authorization: null, lease: null, execution: null, handoff: null };
         insert.run(task.id, JSON.stringify(task));
@@ -213,7 +225,7 @@ export function createBacklog(db, RequestError, now = Date.now) {
         task.authorization = null;
         task.startRequestedAt = null;
         task.lease = null;
-        const reason = ["provider_limit", "network", "timeout", "operator_stop", "process_exit", "workspace_check"].includes(body.reason)
+        const reason = ["provider_limit", "network", "timeout", "operator_stop", "process_exit", "workspace_check", "session_missing"].includes(body.reason)
           ? body.reason : null;
         task.execution = { ...task.execution, sessionId: task.execution.sessionId || body.sessionId || null,
           finishedLease: leaseId, verification: pass ? "pass" : "fail",
@@ -229,6 +241,18 @@ export function createBacklog(db, RequestError, now = Date.now) {
         const effective = interrupted ? "interrupted" : task.state;
         let detail;
         switch (action) {
+          case "edit": {
+            requireState(task, ["draft", "paused", "ready"]);
+            if (liveStart(task) || task.lease || task.execution?.sessionId)
+              fail(409, "请暂停启动请求，已建会话的任务需要保留原规格");
+            const updated = fields(body);
+            verifyDependencies(id, updated.dependsOn);
+            task.spec = updated;
+            task.state = "draft";
+            task.authorization = null;
+            task.startRequestedAt = null;
+            break;
+          }
           case "authorize":
             requireState(task, ["draft", "ready"]);
             if (body.confirm !== true) fail(422, "请确认当前任务的指令与授权范围");

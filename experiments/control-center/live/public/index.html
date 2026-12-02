@@ -83,7 +83,7 @@
           <label>完整指令 <textarea name="instructions" rows="4" required maxlength="12000"></textarea></label>
           <label>授权范围 <textarea name="authorizationScope" rows="2" required maxlength="1000"></textarea></label>
           <label>验收条件 <textarea name="acceptance" rows="2" required maxlength="2000"></textarea></label>
-          <button type="submit">保存草稿</button>
+          <div class="toolbar"><button type="submit">保存草稿</button><button id="backlog-cancel-edit" type="button" hidden>取消编辑</button></div>
         </form>
         <p id="backlog-status" class="meta" role="status"></p>
       </section>
@@ -138,6 +138,10 @@
             <label>供应商标识<input name="provider" required pattern="[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}" placeholder="openai、deepseek 或内部标识" maxlength="64" autocomplete="off"></label>
             <label>资源类型<select name="kind"><option value="api">API</option><option value="subscription">订阅</option><option value="trial">免费资源或试用</option><option value="license">软件许可</option><option value="compute">算力</option></select></label>
             <label>到期日期<input type="date" name="expires"></label>
+            <label>API 协议<select name="protocol"><option value="auto">待识别</option><option value="chat">Chat Completions</option><option value="responses">Responses</option><option value="messages">Messages</option></select></label>
+            <label>费用方式<select name="billing"><option value="unknown">待确认</option><option value="prepaid">预付或无额外费用</option><option value="metered">按量计费</option></select></label>
+            <label>使用授权范围<input name="authorizationScope" maxlength="600" autocomplete="off"></label>
+            <label>额度与条件<input name="quotaNote" maxlength="600" autocomplete="off"></label>
             <label id="gateway-field">连接方式<select name="connection"><option value="record">仅登记</option><option value="gateway">已配置的本地网关</option></select></label>
             <label class="checkbox"><input name="authorized" type="checkbox" required>我有权使用此资源</label>
             <button type="submit" class="primary">保存资源</button>

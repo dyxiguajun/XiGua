@@ -1,6 +1,6 @@
 import { execFile, spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { readFile, realpath, lstat } from "node:fs/promises";
 import { dirname, isAbsolute, join, resolve, sep } from "node:path";
 import { createInterface } from "node:readline";
@@ -47,6 +47,20 @@ function readableJournal(path) {
   }
 }
 
+function hasRollout(home, sessionId) {
+  if (!taskIdPattern.test(sessionId ?? "")) return false;
+  const epoch = sessionId[14] === "7" ? Number.parseInt(sessionId.replaceAll("-", "").slice(0, 12), 16) : Date.now();
+  for (const offset of [-86_400_000, 0, 86_400_000]) {
+    const day = new Date(epoch + offset).toISOString().slice(0, 10).split("-");
+    const directory = join(home, "sessions", ...day);
+    try {
+      const report = readdirSync(directory).find((name) => name.endsWith(sessionId + ".jsonl"));
+      if (report && statSync(join(directory, report)).size > 0) return true;
+    } catch (error) { if (error.code !== "ENOENT") throw error; }
+  }
+  return false;
+}
+
 function scopedPath(root, name) {
   const path = resolve(root, name);
   if (!path.startsWith(root + sep)) throw new Error("Workspace outside approved root");
@@ -76,12 +90,25 @@ function childEnvironment(config) {
   };
 }
 
-async function runCodex(config, worktree, grant, journal, checkpoint, save) {
+function codexArguments(config, worktree) {
   const args = ["-a", "never", "-s", "workspace-write", "-C", worktree,
     "-c", "model_provider=\"openai\"", "-c", "sandbox_workspace_write.network_access=false",
     "-c", "shell_environment_policy.inherit=\"none\"", "--disable", "plugins", "--disable", "hooks"];
-  for (const name of config.mcpServers) args.push("-c", "mcp_servers." + JSON.stringify(name) + ".enabled=false");
-  args.push("exec");
+  for (const name of config.mcpServers) args.push("-c", "mcp_servers." + name + ".enabled=false");
+  return args;
+}
+
+async function checkRuntime(config, repo) {
+  const args = [...codexArguments(config, repo), "mcp", "list", "--json"];
+  const { stdout } = await execute(config.codex, args, { cwd: repo, env: childEnvironment(config),
+    timeout: 5000, maxBuffer: 100_000 });
+  const servers = JSON.parse(stdout);
+  if (!Array.isArray(servers) || servers.some((server) => server.enabled !== false))
+    throw new Error("The isolated runtime still has an enabled MCP server");
+}
+
+async function runCodex(config, worktree, grant, journal, checkpoint, save) {
+  const args = [...codexArguments(config, worktree), "exec"];
   if (grant.resumeSession) args.push("resume");
   args.push("--json");
   if (grant.resumeSession) args.push(grant.resumeSession);
@@ -89,6 +116,7 @@ async function runCodex(config, worktree, grant, journal, checkpoint, save) {
   const child = spawn(config.codex, args, { cwd: worktree, env: childEnvironment(config),
     detached: true, stdio: ["pipe", "pipe", "pipe"] });
   let reason = null;
+  let threadId = grant.resumeSession;
   let busy;
   let killTimer;
   const stop = (why) => {
@@ -102,7 +130,14 @@ async function runCodex(config, worktree, grant, journal, checkpoint, save) {
   const interrupt = () => stop("operator_stop");
   process.on("SIGTERM", interrupt);
   process.on("SIGINT", interrupt);
+  const persistThread = () => {
+    if (threadId && !journal.sessionId && hasRollout(config.codexHome, threadId)) {
+      journal.sessionId = threadId;
+      save();
+    }
+  };
   const send = () => {
+    try { persistThread(); } catch { stop("process_exit"); }
     busy ??= checkpoint(journal.sessionId).then((state) => {
       if (state.stop) stop("operator_stop");
     }).catch(() => stop("network")).finally(() => { busy = null; });
@@ -110,22 +145,35 @@ async function runCodex(config, worktree, grant, journal, checkpoint, save) {
   };
   const heartbeat = setInterval(send, 7000);
   const deadline = setTimeout(() => stop("timeout"), Math.max(1, Date.parse(grant.lease.deadlineAt) - Date.now() - 1000));
+  const diagnostics = [];
+  const stderr = createInterface({ input: child.stderr });
+  const diagnostic = (text) => {
+    if (typeof text !== "string" || diagnostics.length >= 6) return;
+    diagnostics.push(text.replace(/(?:Bearer [^\s]+|(?:sk|acs)[-_][A-Za-z0-9_-]{12,})/gi, "[redacted]").slice(0, 240));
+  };
+  stderr.on("line", (line) => { if (/error|failed|invalid|untrusted|denied|sandbox/i.test(line)) diagnostic(line); });
   const events = createInterface({ input: child.stdout });
   events.on("line", (line) => {
     try {
       const event = JSON.parse(line);
       if (event.type === "thread.started" && taskIdPattern.test(event.thread_id)) {
         if (journal.sessionId && event.thread_id !== journal.sessionId) { stop("process_exit"); return; }
-        journal.sessionId = event.thread_id;
-        save();
+        threadId = event.thread_id;
         void send();
       }
-      if ((event.type === "error" || event.type === "turn.failed") &&
-          usageLimit.test(String(event.message ?? event.error?.message ?? ""))) stop("provider_limit");
+      if (event.type === "turn.started" || event.type === "item.completed") {
+        const hadSession = Boolean(journal.sessionId);
+        persistThread();
+        if (!hadSession && journal.sessionId) void send();
+      }
+      if (event.type === "error" || event.type === "turn.failed") {
+        const text = event.message ?? event.error?.message;
+        diagnostic(text);
+        if (usageLimit.test(String(text ?? ""))) stop("provider_limit");
+      }
     } catch { stop("process_exit"); }
   });
   child.on("error", () => { reason ??= "process_exit"; });
-  child.stderr.resume();
   child.stdin.on("error", () => { reason ??= "process_exit"; });
   child.stdin.end(grant.resumeSession
     ? "Resume the same authorized task in this isolated worktree. " + grant.spec.instructions
@@ -135,6 +183,11 @@ async function runCodex(config, worktree, grant, journal, checkpoint, save) {
   clearTimeout(deadline);
   clearTimeout(killTimer);
   if (busy) await busy;
+  persistThread();
+  if (code !== 0 && diagnostics.length) {
+    journal.diagnostics = diagnostics;
+    save();
+  }
   process.off("SIGTERM", interrupt);
   process.off("SIGINT", interrupt);
   return reason ?? (code === 0 ? null : "process_exit");
@@ -157,7 +210,7 @@ export async function workerMain(configPath, taskId, reportOnly = false) {
       !hex.test(config.token) || !taskIdPattern.test(taskId ?? "") ||
       ![config.codexHome, config.collectorModule, config.codex, config.root, config.repository].every(isAbsolute) ||
       taskId !== config.allowedTaskId || !Array.isArray(config.mcpServers) ||
-      config.mcpServers.some((name) => typeof name !== "string" || !/^[a-zA-Z0-9_.-]{1,80}$/.test(name)) ||
+      config.mcpServers.some((name) => typeof name !== "string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(name)) ||
       !/^[0-9a-f]{40}$/.test(config.baseRevision))
     throw new Error("Local Worker configuration or task binding invalid");
   const root = await realpath(config.root);
@@ -173,9 +226,10 @@ export async function workerMain(configPath, taskId, reportOnly = false) {
     const path = scopedPath(root, taskId + ".json");
     const journal = readableJournal(path) ?? {};
     const save = () => writeJournal(path, journal);
+    await checkRuntime(config, repo);
     const localPool = await verifiedPool(config);
     if (localPool !== config.poolId) throw new Error("Local Codex instance no longer matches the approved pool");
-    const heartbeat = (state) => call("heartbeat", { poolId: localPool, modelTier: "standard", state });
+    const heartbeat = (state) => call("heartbeat", { taskId, poolId: localPool, modelTier: "standard", state });
     await heartbeat("idle");
     if (reportOnly) return;
     if (journal.undelivered) {
@@ -200,8 +254,11 @@ export async function workerMain(configPath, taskId, reportOnly = false) {
           digest(spec.instructions) !== config.instructionsHash) throw new Error("Unexpected task grant");
       const worktree = scopedPath(root, "worktrees/" + taskId);
       if (grant.resumeSession) {
-        if (journal.sessionId !== grant.resumeSession || await realpath(worktree) !== worktree)
-          throw new Error("Resume requires the same local session and worktree");
+        if (journal.sessionId !== grant.resumeSession || await realpath(worktree) !== worktree ||
+            !hasRollout(config.codexHome, grant.resumeSession)) {
+          reason = "session_missing";
+          throw new Error("Resume requires the same durable session and worktree");
+        }
       } else {
         if (journal.sessionId || journal.starting) throw new Error("Previous runtime cannot be silently repeated");
         await execute("/usr/bin/git", ["-C", repo, "worktree", "add", "--detach", worktree, config.baseRevision],

@@ -2,10 +2,11 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { createSources, gatewayModels, gatewayTextCheck, portValue, readJson } from "./sources.mjs";
+import { createSources, gatewayModels, portValue, readJson } from "./sources.mjs";
 import { openStore, RequestError } from "./store.mjs";
 import { taskIdPattern } from "./backlog.mjs";
 import { createWorkerApi, matchesWorker } from "./worker-api.mjs";
+import { assessmentPlan, runAssessment } from "./resource-eval.mjs";
 import { createTimeline } from "./timeline.mjs";
 import { createRadar } from "./radar.mjs";
 import { createReceiver, previewPolicy, startPublisher } from "./collector.mjs";
@@ -36,10 +37,16 @@ async function evaluateShadow() {
     ...task, requireWorker: workers.enabled,
     workerVerified: matchesWorker(task, binding),
   }));
-  return readJson(shadowUrl, {
+  const result = await readJson(shadowUrl, {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ dashboard: { windows: shadowWindows, devices }, userActivity, agentActivity, tasks }),
   });
+  const candidates = store.resources().map(resourceView).flatMap((resource) =>
+    resource.qualifiedModels.map((item) => ({ ...item, resourceId: resource.id, resourceName: resource.name })));
+  return { ...result, recommendations: result.recommendations.map((item) => ({
+    ...item, resourceMatches: candidates.filter((model) => item.modelTier === "advanced" ? model.structured && model.toolShape : model.text)
+      .slice(0, 12),
+  })) };
 }
 const assets = {
   "/": ["index.html", "text/html; charset=utf-8"], "/farm.css": ["farm.css", "text/css; charset=utf-8"],
@@ -78,15 +85,33 @@ async function readBody(req) {
 }
 
 const evidenceTtl = 24 * 60 * 60 * 1000;
-const expired = (resource) => Boolean(resource.expires && resource.expires < new Intl.DateTimeFormat("en-CA").format(new Date()));
+const dayFormatter = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" });
+const expired = (resource) => Boolean(resource.expires && resource.expires < dayFormatter.format(new Date()));
 const verified = (resource) => resource.health === "listed" && Date.now() - Date.parse(resource.checkedAt) <= evidenceTtl;
 const resourceView = (resource) => {
-  const api = resource.kind === "api";
-  const isVerified = api && verified(resource);
-  const callable = isVerified && resource.status === "active" && !expired(resource) &&
-    resource.capability?.outcome === "pass" && resource.models.includes(resource.capability.model) &&
-    Date.now() - Date.parse(resource.capability.at) <= evidenceTtl;
-  return { ...resource, verified: isVerified, callable };
+  const isExpired = expired(resource);
+  const isVerified = resource.kind === "api" && verified(resource) && !isExpired && resource.status !== "retired";
+  const evidence = resource.evidence ?? (resource.capability ? [resource.capability] : []);
+  const models = new Map();
+  if (isVerified && resource.status === "active" && resource.billing === "prepaid") {
+    for (const check of evidence) {
+      if (check.outcome !== "pass" || !resource.models.includes(check.model) || Date.now() - Date.parse(check.at) > evidenceTtl ||
+          (resource.validationStartedAt && check.at <= resource.validationStartedAt)) continue;
+      const protocol = check.protocol ?? "chat";
+      const key = JSON.stringify([check.model, protocol]);
+      const model = models.get(key) ?? { model: check.model, protocol, text: false, structured: false, toolShape: false };
+      if (check.type === "text-pong") model.text = true;
+      if (check.type === "structured-json") model.structured = true;
+      if (check.type === "tool-shape") model.toolShape = true;
+      models.set(key, model);
+    }
+  }
+  const observedProtocols = [...new Set(evidence.filter((item) =>
+    item.protocol && ["assertion_passed", "assertion_failed"].includes(item.reason) &&
+    Date.now() - Date.parse(item.at) <= evidenceTtl &&
+    (!resource.validationStartedAt || item.at > resource.validationStartedAt)).map((item) => item.protocol))];
+  return { ...resource, evidence, observedProtocols, qualifiedModels: [...models.values()], expired: isExpired, verified: isVerified,
+    callable: [...models.values()].some((model) => model.text) };
 };
 
 async function dashboard() {
@@ -115,6 +140,7 @@ async function dashboard() {
     sessions: [...remote.sessions, ...(paseo.data ?? []), ...(codex.data ?? [])],
     devices: remote.devices, serverTime: Date.now(), windows, quotaObservedAt: progress.data?.measurement ?? null, events, resources,
     gatewayConfigured: Boolean(env.FARM_GATEWAY_PORT),
+    gatewayEvaluationEnabled: Boolean(env.FARM_GATEWAY_PORT && env.FARM_GATEWAY_ZERO_COST_EVAL === "1"),
   };
 }
 
@@ -122,7 +148,8 @@ async function probe(id) {
   const before = store.getResource(id);
   if (before.connection !== "gateway" || !env.FARM_GATEWAY_PORT)
     throw new RequestError(409, "资源未绑定本机网关");
-  if (before.status === "paused") throw new RequestError(409, "请恢复资源后再检查");
+  if (before.status === "paused" || before.status === "retired" || expired(before))
+    throw new RequestError(409, "请确认资源有效并恢复后再检查");
   if (probing || Date.now() - probeStarted < 60_000)
     throw new RequestError(429, "同一网关每分钟可检查一次");
   probing = true;
@@ -130,6 +157,7 @@ async function probe(id) {
   try {
     const models = await gatewayModels(env);
     const current = store.getResource(id);
+    if (current.validationStartedAt !== before.validationStartedAt || current.status !== before.status) return current;
     return store.updateResource({ ...current, models, checkedAt: new Date().toISOString(), health: models.length ? "listed" : "empty" });
   } catch {
     const current = store.getResource(id);
@@ -139,27 +167,33 @@ async function probe(id) {
 
 async function testCapability(id, body) {
   const resource = store.getResource(id);
-  if (body?.acknowledgeCost !== true) throw new RequestError(422, "请明确确认单次模型验证可能消耗额度");
   if (!env.FARM_GATEWAY_PORT || resource.status !== "active" || resource.connection !== "gateway" ||
-      expired(resource) || !verified(resource) || !resource.models.includes(body.model))
-    throw new RequestError(409, "请先检查网关模型、启用资源并选中已发现的模型");
+      expired(resource) || !verified(resource))
+    throw new RequestError(body?.acknowledgeCost === true ? 409 : 422, "请先授权单次测试、检查网关模型并启用资源");
+  const plan = assessmentPlan(body, resource);
+  if (env.FARM_GATEWAY_ZERO_COST_EVAL !== "1") throw new RequestError(409, "网关尚未由管理员启用零额外费用鉴定");
   if (probing || Date.now() - capabilityStarted < 60_000) throw new RequestError(429, "请等待上一次检查或限制周期结束");
   probing = true;
   capabilityStarted = Date.now();
   try {
-    const passed = await gatewayTextCheck(env, body.model).catch(() => false);
-    return store.updateResource({ ...store.getResource(id), capability: {
-      model: body.model, outcome: passed ? "pass" : "failed", at: new Date().toISOString(), type: "text-pong",
-    } });
+    const capability = await runAssessment(env, plan);
+    const current = store.getResource(id);
+    if (current.status !== resource.status || current.validationStartedAt !== resource.validationStartedAt)
+      throw new RequestError(409, "资源已变更，旧验证结果未生效");
+    const previous = (current.evidence ?? []).filter((item) =>
+      item.model !== capability.model || item.protocol !== capability.protocol || item.type !== capability.type);
+    return store.updateResource({ ...current, capability, evidence: [capability, ...previous].slice(0, 60) });
   } finally { probing = false; }
 }
 
-function changeResource(id, action) {
+function changeResource(id, action, body) {
   const resource = store.getResource(id);
+  if (action === "retire") return store.updateResource({ ...resource, status: "retired", retiredAt: new Date().toISOString() });
+  if (action === "revalidate") return store.revalidateResource(id, body);
+  if (resource.status === "retired" || expired(resource))
+    throw new RequestError(409, "请重新验证已退役或到期的资源");
   if (action === "pause") return store.updateResource({ ...resource, status: "paused" });
-  if (action === "resume") return store.updateResource({ ...resource, status: "pending" });
-  if (expired(resource))
-    throw new RequestError(409, "该资源已到期");
+  if (action === "resume") return store.revalidateResource(id, { confirm: true });
   if (resource.connection === "gateway" && !verified(resource))
     throw new RequestError(409, "请先完成近期模型列表检查");
   if (resource.status !== "pending") throw new RequestError(409, "请先将资源恢复为待确认");
@@ -228,12 +262,17 @@ const server = createServer(async (req, res) => {
       }));
       return respond(res, 200, { provider: provider.name, models, stale: catalog.status === "stale" });
     }
+    if (req.method === "GET" && path === "/api/resources") return respond(res, 200, {
+      schemaVersion: 1, resources: store.resources().map(resourceView),
+      gatewayConfigured: Boolean(env.FARM_GATEWAY_PORT),
+      gatewayEvaluationEnabled: Boolean(env.FARM_GATEWAY_PORT && env.FARM_GATEWAY_ZERO_COST_EVAL === "1"),
+    });
     if (req.method === "POST" && path === "/api/resources") return respond(res, 201, store.register(await readBody(req)));
     if (req.method === "POST" && path === "/api/progress/import") return respond(res, 200, timeline.import(await readBody(req)));
-    const action = /^\/api\/resources\/([a-f0-9-]{36})\/(probe|activate|pause|resume|capability)$/.exec(path);
+    const action = /^\/api\/resources\/([a-f0-9-]{36})\/(probe|activate|pause|resume|capability|retire|revalidate)$/.exec(path);
     if (req.method === "POST" && action)
       return respond(res, 200, action[2] === "probe" ? await probe(action[1]) :
-        action[2] === "capability" ? await testCapability(action[1], await readBody(req)) : changeResource(action[1], action[2]));
+        action[2] === "capability" ? await testCapability(action[1], await readBody(req)) : changeResource(action[1], action[2], action[2] === "revalidate" ? await readBody(req) : null));
     throw new RequestError(404, "接口不存在");
   } catch (error) {
     respond(res, error.status ?? 503, { error: error.status ? error.message : "数据暂不可用，请重试" });

@@ -2,7 +2,7 @@ import { reasons } from "./quota-shadow-ui.js";
 
 const states = { draft: "草稿", ready: "已授权", running: "执行中", pausing: "正在暂停",
   paused: "已暂停", interrupted: "已中断", review: "待验收", accepted: "已验收", archived: "已归档" };
-const events = { created: "创建", authorize: "授权", pause: "暂停", resume: "准备恢复", handoff: "交接",
+const events = { created: "创建", edit: "修改规格", start: "请求启动", session_checkpoint: "保存会话", authorize: "授权", pause: "暂停", resume: "准备恢复", handoff: "交接",
   accept: "通过验收", reject: "退回", archive: "归档", claim: "领取", submitted: "提交成果", interrupted: "执行中断" };
 const decisions = { allow: "建议派发", wait: "等待", reserve: "保留额度", reject: "拒绝派发" };
 
@@ -11,6 +11,33 @@ export function backlogUI({ get, el, request, dateTime }) {
   const message = (text) => { get("backlog-status").textContent = text; };
   let pending;
   let requestId = crypto.randomUUID();
+  let editing = null;
+  const submit = form.querySelector("button[type=submit]");
+  const reset = () => {
+    editing = null;
+    requestId = crypto.randomUUID();
+    form.reset();
+    get("backlog-cancel-edit").hidden = true;
+    submit.textContent = "保存草稿";
+  };
+  const edit = (task) => {
+    editing = { id: task.id, revision: task.revision };
+    for (const [key, value] of Object.entries(task.spec)) {
+      const field = form.elements[key];
+      if (field && !["dependsOn", "notBefore", "interruptible"].includes(key))
+        field.value = value ?? "";
+    }
+    form.elements.dependsOn.value = task.spec.dependsOn.join(", ");
+    form.elements.interruptible.checked = task.spec.interruptible;
+    form.elements.write.checked = task.spec.tools.includes("write-worktree");
+    if (task.spec.notBefore) {
+      const time = new Date(task.spec.notBefore);
+      form.elements.notBefore.value = new Date(time.getTime() - time.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+    } else form.elements.notBefore.value = "";
+    get("backlog-cancel-edit").hidden = false;
+    submit.textContent = "保存规格";
+    form.elements.title.focus();
+  };
 
   function card(task, suggestion, executionEnabled) {
     const item = el("article", null, "quota-card");
@@ -18,6 +45,8 @@ export function backlogUI({ get, el, request, dateTime }) {
     heading.append(el("h3", task.spec.title), el("span", states[task.state] ?? task.state, "state"));
     item.append(heading, el("p", task.spec.project + " · " + task.id, "meta"));
     if (suggestion) item.append(el("p", decisions[suggestion.decision] + " · " + suggestion.reasons.map((reason) => reasons[reason] ?? reason).join("、"), "details"));
+    if (suggestion?.resourceMatches?.length) item.append(el("p", "符合所需能力的资源 · " +
+      suggestion.resourceMatches.map((item) => item.resourceName + " / " + item.model).join("、"), "details"));
     if (task.blockedBy.length) item.append(el("p", "等待 " + task.blockedBy.length + " 项依赖验收", "details"));
     const detail = el("details");
     detail.append(el("summary", "任务说明与历史"),
@@ -51,6 +80,12 @@ export function backlogUI({ get, el, request, dateTime }) {
       });
       actions.append(button);
     };
+    if (["draft", "paused", "ready"].includes(task.state) && !task.startRequestedAt && !task.execution?.sessionId) {
+      const button = el("button", "编辑规格");
+      button.type = "button";
+      button.onclick = () => edit(task);
+      actions.append(button);
+    }
     if (task.state === "draft") {
       const label = el("label", "确认完整指令、权限与预算");
       const confirm = el("input");
@@ -109,7 +144,6 @@ export function backlogUI({ get, el, request, dateTime }) {
   }
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const submit = form.querySelector("button[type=submit]");
     submit.disabled = true;
     try {
       const data = Object.fromEntries(new FormData(form));
@@ -120,15 +154,15 @@ export function backlogUI({ get, el, request, dateTime }) {
       data.dependsOn = data.dependsOn.split(",").map((id) => id.trim()).filter(Boolean);
       data.tools = data.write ? ["git", "write-worktree"] : [];
       data.interruptible = form.elements.interruptible.checked;
-      data.requestId = requestId;
-      await request("/api/backlog", data);
-      requestId = crypto.randomUUID();
-      form.reset();
-      message("草稿已保存");
+      if (editing) await request("/api/backlog/" + editing.id + "/edit", { ...data, revision: editing.revision });
+      else await request("/api/backlog", { ...data, requestId });
+      message(editing ? "规格已保存，等待重新授权。" : "草稿已保存");
+      reset();
       await load();
     } catch (error) { message(error.message); }
     finally { submit.disabled = false; }
   });
+  get("backlog-cancel-edit").addEventListener("click", reset);
   get("backlog-refresh").addEventListener("click", () => void load());
   return { load };
 }

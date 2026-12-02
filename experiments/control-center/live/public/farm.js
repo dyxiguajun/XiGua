@@ -14,7 +14,7 @@ const sourceLabels = { connected: "已连接", stale: "上次快照", unavailabl
 const sessionLabels = { active: "运行中", running: "运行中", idle: "空闲", notLoaded: "历史记录", error: "异常",
   systemError: "异常", loading: "载入中", closed: "已关闭", unknown: "未知" };
 const kindLabels = { api: "API", subscription: "订阅", trial: "免费资源或试用", license: "软件许可", compute: "算力" };
-const resourceLabels = { pending: "已获取", active: "已激活", paused: "已停用" };
+const resourceLabels = { pending: "已获取", active: "已激活", paused: "已停用", retired: "已退役" };
 const healthLabels = { unchecked: "未检查", listed: "已取得模型列表", empty: "模型列表为空", unavailable: "网关不可用" };
 const verificationLabels = { stale: "待来源刷新", historical: "历史资料", partial: "部分核实", unverified: "待核实", declared: "登记日期" };
 const fmtDate = new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" });
@@ -326,6 +326,10 @@ function setRegistration(candidate) {
   form.elements.expires.value = "";
   form.elements.connection.value = "record";
   form.elements.authorized.checked = false;
+  form.elements.protocol.value = "auto";
+  form.elements.billing.value = "unknown";
+  form.elements.authorizationScope.value = "";
+  form.elements.quotaNote.value = "";
   get("gateway-field").hidden = form.elements.kind.value !== "api";
   form.elements.name.focus();
 }
@@ -335,6 +339,10 @@ const shadow = quotaShadowUI({ get, el, request, dateTime, percent, tag });
 
 const radar = radarUI({ get, el, line, request, actionButton, note,
   registered: () => snapshot?.resources ?? [], prepareRegistration: setRegistration });
+
+const protocolNames = { auto: "协议待识别", chat: "Chat Completions", responses: "Responses", messages: "Messages" };
+const suiteNames = { "text-pong": "文本调用", "structured-json": "结构化 JSON", "tool-shape": "工具调用格式" };
+const billingNames = { unknown: "费用待确认", prepaid: "预付或无额外费用", metered: "按量计费" };
 
 function capabilityForm(resource) {
   const form = el("form");
@@ -346,27 +354,71 @@ function capabilityForm(resource) {
   }
   const modelLabel = el("label", "验证模型");
   modelLabel.append(model);
+  const protocol = el("select");
+  for (const name of resource.protocol && resource.protocol !== "auto" ? [resource.protocol] : ["chat", "responses", "messages"])
+    protocol.add(new Option(protocolNames[name], name));
+  const protocolLabel = el("label", "调用协议");
+  protocolLabel.append(protocol);
+  const suite = el("select");
+  for (const [name, text] of Object.entries(suiteNames)) suite.add(new Option(text, name));
+  const suiteLabel = el("label", "验证能力");
+  suiteLabel.append(suite);
   const confirmation = el("input");
   confirmation.type = "checkbox";
   confirmation.required = true;
   const label = el("label", null, "checkbox");
-  label.append(confirmation, "允许 1 次短文本请求，可能消耗额度");
-  const submit = el("button", "验证文本调用");
+  label.append(confirmation, "允许 1 次请求，额外费用上限 0 美元，可能消耗已授权额度");
+  const submit = el("button", "运行一次能力鉴定");
   submit.type = "submit";
-  form.append(modelLabel, label, submit);
+  form.append(modelLabel, protocolLabel, suiteLabel, label, submit);
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     submit.disabled = true;
     try {
       const result = await request("/api/resources/" + resource.id + "/capability", {
-        model: model.value, acknowledgeCost: confirmation.checked,
+        model: model.value, protocol: protocol.value, suite: suite.value, acknowledgeCost: confirmation.checked, requestLimit: 1, maxCostUsd: 0,
       });
       await refresh();
       renderResources();
-      note(result.capability.outcome === "pass" ? "已通过该模型的短文本调用验证。" : "文本调用未通过。");
+      note(result.capability.outcome === "pass" ? "本次能力鉴定通过。" : "本次能力鉴定未通过。");
     } catch (error) { note(error.message); }
     finally { submit.disabled = false; }
   });
+  return form;
+}
+
+function revalidationForm(resource, run) {
+  const form = el("form");
+  const period = el("input");
+  period.type = "date";
+  period.value = resource.expires ?? "";
+  const periodLabel = el("label", "新的到期日期");
+  periodLabel.append(period);
+  const billing = el("select");
+  for (const [value, name] of Object.entries(billingNames)) billing.add(new Option(name, value));
+  billing.value = resource.billing ?? "unknown";
+  const billingLabel = el("label", "费用方式");
+  billingLabel.append(billing);
+  const scope = el("input");
+  scope.value = resource.authorizationScope ?? "";
+  scope.maxLength = 600;
+  const scopeLabel = el("label", "使用授权范围");
+  scopeLabel.append(scope);
+  const confirm = el("input");
+  confirm.type = "checkbox";
+  confirm.required = true;
+  const check = el("label", "确认有效期、费用和授权");
+  check.prepend(confirm);
+  const submit = el("button", "恢复并重新验证");
+  submit.type = "submit";
+  form.append(periodLabel, billingLabel, scopeLabel, check, submit);
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    submit.disabled = true;
+    try { await run("revalidate", { confirm: confirm.checked, expires: period.value, billing: billing.value, authorizationScope: scope.value }); }
+    catch (error) { note(error.message); }
+    finally { submit.disabled = false; }
+  };
   return form;
 }
 
@@ -376,32 +428,42 @@ function renderResources() {
   else container.replaceChildren(...snapshot.resources.map((resource) => {
     const item = el("article", null, "resource");
     const header = el("div", null, "section-title");
-    header.append(el("h3", resource.name), tag(resourceLabels[resource.status], resource.status === "active"));
+    header.append(el("h3", resource.name), tag(resource.expired ? "已到期" : resourceLabels[resource.status], resource.status === "active" && !resource.expired));
     const info = [kindLabels[resource.kind], resource.provider, resource.expires ? resource.expires + " 到期" : null];
     if (resource.radarId) info.push("来自 Radar");
     if (resource.kind === "api") info.push(resource.verified ? "已验证模型发现" : healthLabels[resource.health]);
     if (resource.callable) info.push("文本实际可调用");
+    if (resource.kind === "api") info.push(protocolNames[resource.protocol ?? "auto"], billingNames[resource.billing ?? "unknown"]);
     item.append(header, el("p", info.filter(Boolean).join(" · "), "meta"));
+    if (resource.quotaNote) item.append(el("p", "额度 · " + resource.quotaNote, "details"));
+    if (resource.authorizationScope) item.append(el("p", "授权 · " + resource.authorizationScope, "details"));
+    if (resource.observedProtocols?.length) item.append(el("p", "已识别协议 · " +
+      resource.observedProtocols.map((value) => protocolNames[value] ?? value).join("、"), "meta"));
     if (resource.checkedAt) item.append(el("p", "最近检查 " + dateTime(resource.checkedAt), "meta"));
     if (resource.models.length) item.append(el("p", "网关报告（渠道归属未核验） " + resource.models.join("、"), "details"));
     const toolbar = el("div", null, "status-tools");
-    const run = async (action) => {
-      await request("/api/resources/" + resource.id + "/" + action, {});
+    const run = async (action, data = {}) => {
+      await request("/api/resources/" + resource.id + "/" + action, data);
       await refresh();
       renderResources();
       note(action === "probe" ? "模型列表检查完成。" : "资源状态已更新。");
     };
     toolbar.append(actionButton("目录", () => showCatalog(resource.provider)));
-    if (resource.connection === "gateway" && resource.status !== "paused" && snapshot.gatewayConfigured)
+    if (resource.connection === "gateway" && !["paused", "retired"].includes(resource.status) && !resource.expired && snapshot.gatewayConfigured)
       toolbar.append(actionButton("检查模型列表", () => run("probe")));
-    if (resource.status === "pending") toolbar.append(actionButton("标记启用", () => run("activate")));
-    if (resource.status === "paused") toolbar.append(actionButton("恢复待确认", () => run("resume")));
-    else toolbar.append(actionButton("停用", () => run("pause")));
+    if (resource.status === "pending" && !resource.expired) toolbar.append(actionButton("标记启用", () => run("activate")));
+    if (resource.status === "active" && !resource.expired) toolbar.append(actionButton("停用", () => run("pause")));
+    if (resource.status !== "retired") toolbar.append(actionButton("退役", () => run("retire")));
     item.append(toolbar);
-    if (resource.capability) item.append(el("p", "文本实测 · " + resource.capability.model + " · " +
-      (resource.capability.outcome === "pass" ? "通过" : "未通过") + " · " + dateTime(resource.capability.at), "meta"));
-    if (snapshot.gatewayConfigured && resource.connection === "gateway" && resource.status === "active" && resource.verified)
-      item.append(capabilityForm(resource));
+    const recheck = el("details");
+    recheck.append(el("summary", "更新授权与重新验证"), revalidationForm(resource, run));
+    item.append(recheck);
+    for (const evidence of resource.evidence ?? []) item.append(el("p",
+      (suiteNames[evidence.type] ?? "能力实测") + " · " + evidence.model + " · " +
+      (evidence.outcome === "pass" ? "通过" : "未通过") + " · " + dateTime(evidence.at) +
+      (evidence.reportedModel ? " · 响应声明 " + evidence.reportedModel + "（身份未核验）" : ""), "meta"));
+    if (snapshot.gatewayEvaluationEnabled && resource.connection === "gateway" && resource.status === "active" && resource.verified &&
+        resource.billing === "prepaid" && resource.authorizationScope) item.append(capabilityForm(resource));
     return item;
   }));
   get("gateway-state").textContent = snapshot.gatewayConfigured ? "本地网关已配置" : "本地网关未配置";

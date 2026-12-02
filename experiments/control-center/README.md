@@ -78,3 +78,15 @@ AI Farm 的任务、授权与历史写在既有私有 `center.sqlite`。ai-crew-
 `pilot-worker.mjs` 是显式指定任务的一次性适配器，执行由原生 Codex CLI 的结构化事件和会话恢复提供。它只接受本机配置中批准的任务 ID、指令摘要、独立仓库和固定绑定的订阅池。浏览器不能指定目录路径或写入设备配置。专用凭据只用于注册状态、领取、续约及提交。启动后在隔离 Worktree 中运行，进程退出现有会话 ID 与结果在设备本地保留。NAS 保存执行检查点、历史和确定性验收结果。断线停止进程，有效租约失效后任务进入中断。原会话恢复需要原 Worker、本机记录、重新授权和新的可用策略判断。
 
 这个私有试点的确定性验收只接受固定的 `RESULT.md` 内容和未变更的 Git 基线。其他项目和 Windows Worker 继续等待验证。
+
+### 资源登记和鉴定
+
+`GET /api/resources` 返回已登记资源、费用及授权范围、网关配置、已观测协议和证据。登记支持 `protocol`、`billing`、`authorizationScope`、`quotaNote` 和 `expires`。返回结果记录声明身份、网关返回的模型标识、确定性检查和实际 token 用量。模型真实身份保持未核验。
+
+`POST /api/resources/{id}/probe` 只读取模型名单。`capability` 支持 Chat Completions、Responses、Messages，分别验证固定短文本、结构化 JSON 或工具调用格式。启用该接口要求管理员已将网关限制在零额外费用资源并设定 `FARM_GATEWAY_ZERO_COST_EVAL=1`，资源本身具备明确的预付范围，而且操作者确认 `requestLimit: 1`、`maxCostUsd: 0`。服务不会自动发送生成请求。工具调用检查只验证模型输出格式。任务推荐仅列出近期通过适用测试的资源。
+
+`retire` 会暂停后续探测与任务匹配。`revalidate` 需重新确认有效期、授权与费用范围，并等待独立网关探测。历史证据保留，恢复前的结果不会重新激活资源。任务规格可通过 `POST /api/backlog/{id}/edit` 更新，带完整规格和当前 `revision`，原授权随之失效。已保存运行会话的任务保留原规格。
+
+本轮继承 Models.dev 的已声明模型目录、Windows 的网关及费用缺陷矩阵和现有授权网关接入。Keycall 提供接口识别参考，Promptfoo 的确定性断言用于能力鉴定设计。Worker 使用本机 Codex CLI，领取与回传沿用 Worker 协议草案的所有权约束。可恢复检查点以本机 Codex 持久会话文件为准，Worker 也会先核实 MCP 已禁用。
+
+参考 [Keycall](https://github.com/shehuphd/keycall) · [Promptfoo 确定性断言](https://www.promptfoo.dev/docs/configuration/expected-outputs/) · [Models.dev](https://models.dev)。

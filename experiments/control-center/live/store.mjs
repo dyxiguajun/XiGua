@@ -47,6 +47,18 @@ export function openStore(directory) {
   const radarRemove = db.prepare("DELETE FROM radar_queue WHERE id=?");
   const radarDecode = (row) => row ? { ...row, candidate: JSON.parse(row.candidate) } : null;
 
+  const metadata = (body, previous = {}) => {
+    const protocol = body.protocol ?? previous.protocol ?? "auto";
+    const billing = body.billing ?? previous.billing ?? "unknown";
+    const authorizationScope = body.authorizationScope ?? previous.authorizationScope ?? "";
+    const quotaNote = body.quotaNote ?? previous.quotaNote ?? "";
+    if (!["auto", "chat", "responses", "messages"].includes(protocol) ||
+        !["unknown", "prepaid", "metered"].includes(billing) ||
+        typeof authorizationScope !== "string" || authorizationScope.length > 600 ||
+        typeof quotaNote !== "string" || quotaNote.length > 600)
+      throw new RequestError(422, "请核对协议、费用方式、授权范围及额度说明");
+    return { protocol, billing, authorizationScope: authorizationScope.trim(), quotaNote: quotaNote.trim() };
+  };
   return {
     backlog: createBacklog(db, RequestError),
     radarQueue() { return radarQueue.all().map(radarDecode); },
@@ -95,9 +107,22 @@ export function openStore(directory) {
       if (connection === "gateway" && boundGateway.get()) throw new RequestError(409, "本机网关已绑定一项资源");
       const value = { id: randomUUID(), name, provider, kind, expires, connection, status: "pending",
         models: [], checkedAt: null, health: "unchecked", createdAt: new Date().toISOString(),
+        ...metadata(body),
         ...(radar ? { radarId: radar.id, origin: { url: radar.candidate.url, name: radar.candidate.name } } : {}) };
       if (!insertResource.run(value.id, fingerprint, JSON.stringify(value)).changes)
         throw new RequestError(409, "该资源已登记");
+      return value;
+    },
+    revalidateResource(id, body) {
+      const row = getResource.get(id);
+      if (!row) throw new RequestError(404, "找不到资源");
+      const current = JSON.parse(row.value);
+      const expires = body?.expires === "" ? null : (body?.expires ?? current.expires);
+      if (body?.confirm !== true || (expires !== null && !validDay(expires)))
+        throw new RequestError(422, "请确认重新验证的授权及有效期");
+      const value = { ...current, ...metadata(body, current), expires, status: "pending",
+        models: [], checkedAt: null, health: "unchecked", capability: null, validationStartedAt: new Date().toISOString() };
+      updateResource.run(JSON.stringify(value), id);
       return value;
     },
     updateResource(value) {

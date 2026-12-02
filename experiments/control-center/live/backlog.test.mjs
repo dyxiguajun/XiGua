@@ -33,6 +33,23 @@ test("backlog retries, authorization revisions, dependencies and durable history
   } finally { db.close(); }
 });
 
+test("editing prevents circular dependencies and invalidates the prior grant", () => {
+  const db = new DatabaseSync(":memory:");
+  try {
+    const b = createBacklog(db, RequestError);
+    const first = b.create(spec, "owner");
+    const second = b.create({ ...spec, dependsOn: [first.id] }, "owner");
+    const granted = b.action(first.id, "authorize", { revision: first.revision, confirm: true }, "owner");
+    assert.throws(() => b.action(first.id, "edit", { ...spec, revision: granted.revision, dependsOn: [second.id] }, "owner"),
+      { status: 422 });
+    assert.ok(b.get(first.id).authorization);
+    const edited = b.action(first.id, "edit", { ...spec, revision: granted.revision, priority: "urgent" }, "owner");
+    assert.equal(edited.state, "draft");
+    assert.equal(edited.authorization, null);
+    assert.equal(edited.spec.priority, "urgent");
+  } finally { db.close(); }
+});
+
 test("ActivityWatch projection exposes a coarse, fresh AFK state", () => {
   const now = Date.parse("2026-12-02T12:00:00Z");
   const event = { timestamp: "2026-12-02T11:47:00Z", duration: 780,
