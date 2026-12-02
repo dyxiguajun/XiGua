@@ -3,6 +3,7 @@ import { access, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { readJson } from "./sources.mjs";
 import { RequestError } from "./store.mjs";
+import { collectUserActivity } from "./report-user-activity.mjs";
 
 const devices = { windows: "Windows", mac: "macOS" };
 export const collectorIntervalMs = 60_000;
@@ -160,6 +161,11 @@ export async function startPublisher(env, readSample, { unref = true, once = fal
   const url = new URL(env.FARM_COLLECTOR_TARGET);
   if (url.protocol !== "https:" || url.pathname !== "/api/collector" || url.username || url.password || url.search || url.hash)
     throw new Error("Invalid collector destination");
+  const activityTarget = new URL(url);
+  activityTarget.pathname += "/activity";
+  const activityPort = env.FARM_ACTIVITYWATCH_PORT ? Number(env.FARM_ACTIVITYWATCH_PORT) : null;
+  if (activityPort !== null && (!Number.isInteger(activityPort) || activityPort < 1024 || activityPort > 65535))
+    throw new Error("Invalid local ActivityWatch port");
   const token = (await readFile(env.FARM_COLLECTOR_TOKEN_FILE, "utf8")).trim();
   if (!/^[\da-f]{64}$/i.test(token)) throw new Error("Invalid collector token");
   let pending = false;
@@ -183,6 +189,13 @@ export async function startPublisher(env, readSample, { unref = true, once = fal
       };
       await readJson(url, { method: "POST", headers: { "Content-Type": "application/json",
         Authorization: "Bearer " + token }, body: JSON.stringify(summary) });
+      if (activityPort !== null) {
+        const sample = await collectUserActivity(activityPort).catch(() => null);
+        if (sample) {
+          await readJson(activityTarget, { method: "POST", headers: { "Content-Type": "application/json",
+            Authorization: "Bearer " + token }, body: JSON.stringify({ schemaVersion: 1, ...sample }) }).catch(() => {});
+        }
+      }
       if (lastResult !== true) console.log("Private NAS collector connected");
       lastResult = true;
       return true;

@@ -57,6 +57,7 @@ export async function createWorkerApi(keyDirectory, store, evaluate, now = Date.
       if (action === "claim") {
         if (typeof body.requestId !== "string" || !taskIdPattern.test(body.requestId)) throw new RequestError(422, "领取请求 ID 无效");
         const task = store.backlog.get(id);
+        if (["accepted", "archived"].includes(task.state)) throw new RequestError(410, "该任务已关闭");
         const binding = status();
         if (binding?.state !== "idle" || !matchesWorker({ id, ...task.spec }, binding))
           throw new RequestError(409, "Worker 的项目、模型能力或额度池与任务不匹配");

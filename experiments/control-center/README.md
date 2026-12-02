@@ -90,3 +90,5 @@ AI Farm 的任务、授权与历史写在既有私有 `center.sqlite`。ai-crew-
 本轮继承 Models.dev 的已声明模型目录、Windows 的网关及费用缺陷矩阵和现有授权网关接入。Keycall 提供接口识别参考，Promptfoo 的确定性断言用于能力鉴定设计。Worker 使用本机 Codex CLI，领取与回传沿用 Worker 协议草案的所有权约束。可恢复检查点以本机 Codex 持久会话文件为准，Worker 也会先核实 MCP 已禁用。
 
 参考 [Keycall](https://github.com/shehuphd/keycall) · [Promptfoo 确定性断言](https://www.promptfoo.dev/docs/configuration/expected-outputs/) · [Models.dev](https://models.dev)。
+
+已配置的本地试点允许用 `pilot-worker.mjs <本地配置> <明确任务 ID> --wait-for-start` 在 Mac 上预备一次。最多等待十分钟，只有网页对同一任务记录了明确启动、策略重新允许且设备绑定复核通过时才执行。默认命令只尝试一次，`--report-only` 只上报设备能力。Windows 现有采集器可在本机 ActivityWatch 已运行时，通过 `FARM_ACTIVITYWATCH_PORT` 启用独立 AFK 状态上报，额度采样的 60 秒间隔和 180 秒过期阈值仍沿用原配置。

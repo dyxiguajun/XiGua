@@ -203,7 +203,24 @@ async function verify(worktree, revision) {
   return stats.isFile() && stats.size === Buffer.byteLength(pilotArtifact) && await readFile(file, "utf8") === pilotArtifact;
 }
 
-export async function workerMain(configPath, taskId, reportOnly = false) {
+export async function requestGrant(claim, refresh, waitForStart, { now = Date.now, pause = delay } = {}) {
+  const expiresAt = now() + 10 * 60_000;
+  while (true) {
+    try { return await claim(); }
+    catch (error) {
+      if (error.message !== "HTTP 409") {
+        if (/^HTTP 4/.test(error.message)) throw error;
+        await pause(500);
+        return claim();
+      }
+      if (!waitForStart || now() >= expiresAt) throw error;
+      await pause(12_000);
+      await refresh();
+    }
+  }
+}
+
+export async function workerMain(configPath, taskId, { reportOnly = false, waitForStart = false } = {}) {
   const config = JSON.parse(await readFile(configPath, "utf8"));
   const url = new URL(config.origin);
   if (url.protocol !== "https:" || !url.hostname.endsWith(".ts.net") || url.origin !== config.origin ||
@@ -239,10 +256,10 @@ export async function workerMain(configPath, taskId, reportOnly = false) {
       save();
     }
     const requestId = randomUUID();
-    const grant = await call("claim", { taskId, requestId }).catch(async () => {
-      await delay(500);
-      return call("claim", { taskId, requestId });
-    });
+    const grant = await requestGrant(() => call("claim", { taskId, requestId }), async () => {
+      if (await verifiedPool(config) !== localPool) throw new Error("The approved subscription binding changed while waiting");
+      await heartbeat("idle");
+    }, waitForStart);
     const leaseId = grant.lease.id;
     const spec = grant.spec;
     const checkpoint = (sessionId) => call("checkpoint", { taskId, leaseId, sessionId });
@@ -285,7 +302,9 @@ export async function workerMain(configPath, taskId, reportOnly = false) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
-  workerMain(process.argv[2], process.argv[3], process.argv[4] === "--report-only").catch((error) => {
+  workerMain(process.argv[2], process.argv[3], {
+    reportOnly: process.argv[4] === "--report-only", waitForStart: process.argv[4] === "--wait-for-start",
+  }).catch((error) => {
     console.error(error.message.startsWith("HTTP ") ? "Private Worker request rejected: " + error.message : error.message);
     process.exitCode = 1;
   });

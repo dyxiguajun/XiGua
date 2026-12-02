@@ -3,6 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { createBacklog } from "./backlog.mjs";
 import { RequestError } from "./store.mjs";
+import { requestGrant } from "./pilot-worker.mjs";
 import { fromActivityWatch } from "./report-user-activity.mjs";
 
 const spec = { title: "检查隔离仓库", instructions: "在隔离项目中更新说明", project: "ai-farm-pilot",
@@ -96,4 +97,23 @@ test("pilot execution fence, checkpoints, operator interruption and same-session
     assert.equal(b.get(draft.id).state, "interrupted");
     assert.throws(() => b.workerFinish(draft.id, resumed.lease.id, mac, { outcome: "finished" }), { status: 409 });
   } finally { db.close(); }
+});
+
+test("local readiness polling is opt-in and waits for an explicitly authorized grant", async () => {
+  let claims = 0;
+  let probes = 0;
+  let time = 0;
+  const claim = async () => {
+    if (++claims < 3) throw new Error("HTTP 409");
+    return { lease: "authorized" };
+  };
+  const refresh = async () => { probes++; };
+  await assert.rejects(requestGrant(claim, refresh, false), { message: "HTTP 409" });
+  assert.equal(probes, 0);
+  const result = await requestGrant(claim, refresh, true, {
+    now: () => time, pause: async (interval) => { time += interval; },
+  });
+  assert.deepEqual(result, { lease: "authorized" });
+  assert.equal(probes, 1);
+  await assert.rejects(requestGrant(async () => { throw new Error("HTTP 401"); }, refresh, true), { message: "HTTP 401" });
 });
