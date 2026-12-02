@@ -50,6 +50,8 @@
             </div>
           </fieldset>
 
+          <EngineSettings />
+
           <section class="wallpaper" aria-labelledby="wallpaper-title">
             <div class="wallpaper-row">
               <h3 id="wallpaper-title">背景</h3>
@@ -62,7 +64,8 @@
               <template v-else-if="wallpaper?.image">
                 <a v-if="wallpaper.image.source" :href="wallpaper.image.source" target="_blank" rel="noopener noreferrer">{{ wallpaper.image.title }}</a>
                 <template v-else>{{ wallpaper.image.title }}</template>
-                <template v-if="wallpaper.image.pool === 'local'"> · 本地备用</template>
+                <template v-if="wallpaper.image.pool === 'local'"> · 当前使用本地备用图</template>
+                <template v-if="wallpaper.image.pool === 'museum-cache'"> · NAS 馆藏缓存</template>
                 <template v-if="wallpaper.image.author"> · {{ wallpaper.image.author }}</template>
                 <template v-if="wallpaper.image.license">
                   · <a :href="wallpaper.image.licenseUrl" target="_blank" rel="noopener noreferrer">{{ wallpaper.image.license }}</a>
@@ -121,6 +124,7 @@ import { useAnimate, useIntervalFn, usePreferredReducedMotion } from "@vueuse/co
 import { Icon } from "@vicons/utils";
 import { ChevronRight, Cog, Desktop, Moon, Sun, Times } from "@vicons/fa";
 
+import EngineSettings from "./EngineSettings.vue";
 import ConsoleLinks from "@/components/ConsoleLinks.vue";
 import WallpaperReview from "@/components/WallpaperReview.vue";
 

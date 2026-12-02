@@ -87,6 +87,23 @@ async function reviewedWallpapers(layout, currentId, signal, allowSensitive) {
   return [...candidates(sensitive), ...candidates(safe)];
 }
 
+// Museum selections are pinned to specific CC0 works and immutable reviewed bytes.
+export async function museumWallpapers(layout, recent, signal) {
+  try {
+    const response = await fetch('./wallpaper-library/catalogue.json', { cache: 'no-cache', signal });
+    if (!response.ok) return [];
+    const { items } = await response.json();
+    const approved = items.filter(item => /^[a-f0-9]{64}$/.test(item.id)
+      && item.audience === 'public' && item.license?.startsWith('CC0')
+      && meetsWallpaperResolution(item.width,item.height)
+      && httpsUrl(item.source, new Set(['www.clevelandart.org'])));
+    const rank = item => (recent.includes(item.id) ? 100 + recent.indexOf(item.id) : 0)
+      + (item.layout === layout ? 0 : 1) + Math.random();
+    return approved.map(item => ({ item, rank: rank(item) })).sort((a,b)=>a.rank-b.rank)
+      .slice(0,3).map(({item})=>({...item,pool:'museum-cache',sensitive:false,url:`./wallpaper-library/${item.id}.jpg` }));
+  } catch { return []; }
+}
+
 function httpsUrl(value, hosts) {
   if (typeof value !== "string") return null;
   try {

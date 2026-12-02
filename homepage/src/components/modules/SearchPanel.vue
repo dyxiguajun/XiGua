@@ -8,12 +8,14 @@
       aria-label="主页搜索"
       @submit="submit"
     >
-      <span class="provider-select">
-        <select class="xigua-control" :value="provider.id" aria-label="搜索引擎" @change="selected = $event.target.value">
-          <option v-for="option in providers" :key="option.id" :value="option.id">{{ option.label }}</option>
-        </select>
-        <Icon class="provider-chevron" size="12" aria-hidden="true"><ChevronDown /></Icon>
-      </span>
+      <DropdownMenuRoot>
+        <DropdownMenuTrigger as-child><button class="xigua-control provider-trigger" type="button" :aria-label="`搜索引擎：${provider.label}`"><img :src="provider.icon" alt=""><span>{{ provider.label }}</span><span aria-hidden="true">⌄</span></button></DropdownMenuTrigger>
+        <DropdownMenuPortal><DropdownMenuContent class="engine-menu" align="start" :side-offset="8" :collision-padding="10" aria-label="搜索引擎">
+          <DropdownMenuRadioGroup v-model="selected"><DropdownMenuRadioItem v-for="engine in enabled" :key="engine.id" :value="engine.id" class="engine-option">
+            <img :src="engine.icon" alt=""><span>{{engine.label}}</span><DropdownMenuItemIndicator>✓</DropdownMenuItemIndicator>
+          </DropdownMenuRadioItem></DropdownMenuRadioGroup>
+        </DropdownMenuContent></DropdownMenuPortal>
+      </DropdownMenuRoot>
       <input
         ref="field"
         v-model.trim="query"
@@ -37,36 +39,15 @@
 
 <script setup>
 // Web provider URLs adapted from Dashy (MIT). See /licenses/dashy.txt.
-import { computed, ref } from "vue";
-import { useEventListener, useStorage } from "@vueuse/core";
-import { ChevronDown, Search } from "@vicons/fa";
+import { ref } from "vue";
+import { useEventListener } from "@vueuse/core";
+import { Search } from "@vicons/fa";
 import { Icon } from "@vicons/utils";
 
-const props = defineProps({ searxng: String });
-const emit = defineEmits(["project-search"]);
-
-const providers = [
-  { id: "duckduckgo", label: "DuckDuckGo", action: "https://duckduckgo.com/", parameter: "q" },
-  { id: "google", label: "Google", action: "https://google.com/search", parameter: "q" },
-  { id: "github", label: "GitHub", action: "https://github.com/search", parameter: "q" },
-  { id: "bilibili", label: "哔哩哔哩", action: "https://search.bilibili.com/all", parameter: "keyword" },
-  { id: "blog", label: "站内文章", action: "./blog/", parameter: "q", placeholder: "搜索站内文章…" },
-  { id: "projects", label: "站内项目", action: "#projects", parameter: "q", placeholder: "搜索项目或技术标签…" },
-];
-
-if (props.searxng) {
-  try {
-    const url = new URL(props.searxng);
-    if (url.protocol === "https:" && !url.username && !url.password && !url.search && !url.hash) {
-      providers.push({ id: "searxng", label: "SearXNG", action: url.href, parameter: "q" });
-    }
-  } catch {
-    // A malformed optional endpoint leaves the built-in providers available.
-  }
-}
-
-const selected = useStorage("xigua-search-provider", providers[0].id);
-const provider = computed(() => providers.find(({ id }) => id === selected.value) ?? providers[0]);
+import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuItemIndicator } from 'reka-ui';
+import { useEngines } from '@/searchEngines.js';
+const emit = defineEmits(['project-search']);
+const {enabled,provider,selected}=useEngines();
 const query = ref("");
 const field = ref(null);
 
@@ -111,7 +92,6 @@ function submit(event) {
   grid-template-columns: max-content minmax(0, 1fr) max-content;
   gap: 0.35rem;
 }
-.provider-select { position: relative; display: flex; min-width: 0; }
 .home-search .xigua-control {
   border: 1px solid var(--card-border);
   color: inherit;
@@ -120,20 +100,13 @@ function submit(event) {
   min-height: var(--xigua-touch-size);
   font-size: 1rem;
 }
-.provider-select select {
-  width: 100%;
-  appearance: none;
-  padding-inline: 0.65rem 1.8rem;
-  cursor: pointer;
-}
-.provider-chevron {
-  position: absolute;
-  inset-inline-end: 0.65rem;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--ink-soft);
-  pointer-events: none;
-}
+.provider-trigger,.engine-option {display:flex;align-items:center;gap:.55rem;cursor:pointer}
+.provider-trigger {padding-inline:.75rem}
+.provider-trigger img,.engine-option img {width:1.35rem;height:1.35rem;object-fit:contain;background:#fff;border-radius:4px;padding:2px}
+.engine-menu {z-index:90;min-width:12rem;max-width:calc(100vw - 20px);max-height:var(--reka-dropdown-menu-content-available-height);overflow-y:auto;padding:.35rem;background:var(--glass-fallback);color:var(--ink);border:1px solid var(--card-border);border-radius:1rem;box-shadow:var(--card-shadow)}
+.engine-option {min-height:40px;padding:.3rem .6rem;border-radius:.65rem;outline:none}
+.engine-option[data-highlighted] {background:var(--highlight-bg);outline:2px solid var(--focus-ring);outline-offset:-2px}
+.engine-option [data-state] {margin-left:auto}
 .search-field { min-width: 0; padding-inline: 0.65rem; }
 .search-field::placeholder { color: var(--ink-soft); }
 .home-search .search-submit {
@@ -149,17 +122,5 @@ function submit(event) {
 .home-search .search-submit:not(:disabled):hover { background: var(--highlight-hover-bg); }
 .home-search .search-submit:disabled { color: var(--ink-soft); background: var(--summary-bg); }
 
-@media (max-width: 480px) {
-  .provider-select { max-width: 7.5rem; }
-  .provider-select select { text-overflow: ellipsis; }
-  .home-search .search-submit { padding-inline: 0.6rem; }
-  .search-submit .xicon { display: none; }
-}
-
-@media (max-width: 340px) {
-  .provider-select { max-width: 6.6rem; }
-  .provider-select select { padding-inline: 0.52rem 1.35rem; }
-  .provider-chevron { inset-inline-end: 0.45rem; }
-  .search-field { padding-inline: 0.45rem; }
-}
+@media(max-width:480px){.provider-trigger span:first-of-type {display:none}.home-search .search-submit{padding-inline:.6rem}}
 </style>

@@ -32,7 +32,7 @@ import "open-props/easings.min.css";
 import coast from "../../../static/assets/cannon-beach-dusk.webp";
 import day from "../../../static/assets/whale-day.webp";
 import night from "../../../static/assets/whale-night.webp";
-import { decodeWallpaper, wallpaperCandidates, wallpaperDigest } from "@/wallpapers.js";
+import { decodeWallpaper, museumWallpapers, wallpaperCandidates, wallpaperDigest } from "@/wallpapers.js";
 
 const props = defineProps({
   mode: { type: String, required: true },
@@ -74,6 +74,10 @@ function readLastPublicPhoto() {
   }
 }
 
+function readRecent() {
+  try { const ids = JSON.parse(sessionStorage.getItem('xigua-recent-wallpapers') || '[]'); return Array.isArray(ids) ? ids.slice(-12) : []; }
+  catch { return []; }
+}
 const initialPhotoId = readLastPublicPhoto();
 const fallback = shallowRef(nextFallback(props.mode));
 const currentPhoto = shallowRef(null);
@@ -102,7 +106,7 @@ function photoFailed(event) {
     .find(photo => !failedLocalUrls.has(photo.url));
   if (!safe) return;
   if (safe.pool === "local") fallback.value = safe;
-  setRemotePhoto(safe.pool === "approved" ? safe : null);
+  setRemotePhoto(safe.pool !== "local" ? safe : null);
 }
 
 function setRemotePhoto(photo) {
@@ -144,6 +148,7 @@ function rememberPhoto(photo) {
   if (photo.sensitive) return;
   try {
     window.sessionStorage.setItem(storageKey, photo.id);
+    if (photo.pool === 'museum-cache') sessionStorage.setItem('xigua-recent-wallpapers', JSON.stringify([...readRecent().filter(id=>id!==photo.id),photo.id].slice(-12)));
   } catch {
     // The current page still avoids repeating its active wallpaper.
   }
@@ -194,7 +199,12 @@ watch(
     loading.value = true;
 
     if (context) {
-      const candidates = await wallpaperCandidates("approved", orientation, lastId, AbortSignal.any([signal, AbortSignal.timeout(4_000)]), allowSensitive);
+      const catalogueSignal = AbortSignal.any([signal, AbortSignal.timeout(4_000)]);
+      const [approved, museum] = await Promise.all([
+        wallpaperCandidates("approved", orientation, lastId, catalogueSignal, allowSensitive),
+        museumWallpapers(orientation, readRecent(), catalogueSignal),
+      ]);
+      const candidates = [...approved, ...museum];
       for (const candidate of candidates) {
         if (signal.aborted) break;
         const image = await fetchWallpaper(candidate, context, AbortSignal.any([signal, AbortSignal.timeout(8_000)])).catch(() => undefined);

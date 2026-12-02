@@ -1,0 +1,78 @@
+"""Refresh a reviewed Cleveland Museum of Art catalogue into an atomic NAS cache.
+
+Usage: python3 deploy/sync_art_wallpapers.py /path/to/wallpaper-library
+Each configured artwork/image pair is curated. A changed image or public-domain
+status requires review. Existing catalogue stays available if refresh fails.
+"""
+import argparse
+import hashlib
+import json
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+import struct
+import subprocess
+import tempfile
+from datetime import datetime, timezone
+
+MAX_BYTES = 6 * 1024 * 1024
+
+
+def fetch(url, limit):
+    return subprocess.check_output(['curl', '--fail', '--silent', '--show-error',
+        '--proto', '=https', '--max-time', '45', '--retry', '2', '--max-filesize', str(limit), url])
+
+
+def jpeg_size(data):
+    if data[:2] != b'\xff\xd8':
+        raise ValueError('Expected JPEG')
+    cursor = 2
+    while cursor + 9 < len(data):
+        marker = data[cursor:cursor + 2]
+        if marker in (b'\xff\xc0', b'\xff\xc1', b'\xff\xc2'):
+            h, w = struct.unpack('>HH', data[cursor+5:cursor+9])
+            return w, h
+        if marker[0] != 255 or marker[1] == 218:
+            break
+        cursor += 2 + int.from_bytes(data[cursor+2:cursor+4], 'big')
+    raise ValueError('Missing JPEG dimensions')
+
+
+def atomic_write(path, data):
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as f:
+        f.write(data)
+        tmp = Path(f.name)
+    tmp.chmod(0o644)
+    tmp.replace(path)
+
+
+def sync(entry, directory):
+    work_id, expected = entry['work'], entry['sha256']
+    api = f'https://openaccess-api.clevelandart.org/api/artworks/{work_id}'
+    art = json.loads(fetch(api, 200000))['data']
+    origin = art['images']['print']['url']
+    if (art['share_license_status'] != 'CC0' or art['id'] != work_id or
+            origin != entry['image'] or not origin.startswith('https://openaccess-cdn.clevelandart.org/')):
+        raise ValueError(f'Approval changed for {work_id}')
+    path = directory / (expected + '.jpg')
+    data = path.read_bytes() if path.exists() else fetch(origin, MAX_BYTES)
+    digest = hashlib.sha256(data).hexdigest()
+    w, h = jpeg_size(data)
+    if digest != expected or min(w,h)<1080 or max(w,h)<1920 or not .35 <= len(data)*8/(w*h) or len(data)>MAX_BYTES:
+        raise ValueError(f'Quality or digest mismatch for {work_id}')
+    if not path.exists():
+        atomic_write(path, data)
+    return dict(id=digest, layout='pc' if w>=h else 'pe', width=w,height=h, title=entry['title'],
+        author=art['creators'][0]['description'],source=f"https://www.clevelandart.org/art/{art['accession_number']}",upstream=origin,
+        license='CC0 · Cleveland Museum of Art',licenseUrl='https://creativecommons.org/publicdomain/zero/1.0/',audience='public')
+
+
+if __name__ == '__main__':
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('directory',type=Path)
+    directory=parser.parse_args().directory
+    directory.mkdir(parents=True,exist_ok=True)
+    entries=json.loads(Path(__file__).with_name('art_wallpaper_approvals.json').read_text())
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        items=list(pool.map(lambda entry: sync(entry,directory),entries))
+    atomic_write(directory/'catalogue.json', json.dumps(dict(updatedAt=datetime.now(timezone.utc).isoformat(),items=items),ensure_ascii=False).encode())
+    print(f'{len(items)} approved artworks synchronized')

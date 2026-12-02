@@ -1,0 +1,4 @@
+Search menu icons distributed through Iconify. Brand marks identify the corresponding service.
+Google, Bing, DuckDuckGo, Brave, YouTube: SVG Logos (CC0), https://github.com/gilbarbara/logos
+Baidu, Bilibili, Wikipedia, SearXNG: Simple Icons (CC0), https://github.com/simple-icons/simple-icons
+GitHub, book-open-page-variant, folder-outline: Material Design Icons (Apache-2.0), https://github.com/Templarian/MaterialDesign

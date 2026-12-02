@@ -1,8 +1,8 @@
 <template>
   <ModuleCard class="status-panel" heading-id="status-title" title="西瓜在干嘛" :icon="Heartbeat">
-    <p v-if="failed" class="secondary xigua-update" role="status">暂时无法读取活动状态</p>
+    <p v-if="failed" class="secondary xigua-update" role="status">{{ snapshot ? "连接中断，暂时保留上次读数" : "暂时无法读取活动状态" }}</p>
     <p v-else-if="!snapshot" class="secondary" role="status">正在读取活动状态</p>
-    <TransitionGroup v-else class="device-list" tag="ul" name="xigua-row" appear>
+    <TransitionGroup v-if="snapshot" class="device-list" tag="ul" name="xigua-row" appear>
       <li v-for="device in snapshot.devices" :key="device.id || device.name" class="device-row">
         <Icon class="device-icon" size="17" aria-hidden="true"><component :is="deviceIcon(device.name)" /></Icon>
         <div class="device-body">
@@ -39,6 +39,7 @@
     </TransitionGroup>
 
     <h3>服务状态 <span v-if="snapshot?.services.some((service) => service.history?.length)" class="history-label">最近 10 次探测</span></h3>
+    <p v-if="lastProbe" class="history-label">最近探测 <time data-sample-clock :datetime="lastProbe">{{ localTime(lastProbe) }}</time> · {{ stale ? "采样延迟" : "每分钟探测" }}</p>
     <ul v-if="snapshot" class="service-list xigua-update">
       <li v-for="service in snapshot.services" :key="service.name" class="service-row">
         <span class="service-name">{{ service.name }}</span>
@@ -132,6 +133,13 @@ const mediaStates = { playing: "正在播放", paused: "已暂停", stopped: "�
 const statusIcons = { up: CheckCircle, down: TimesCircle, recent: CheckCircle, stale: MinusCircle, paused: PauseCircle };
 const historyColors = { up: "var(--status-up)", down: "var(--status-down)" };
 const batteryIcons = [BatteryEmpty, BatteryQuarter, BatteryHalf, BatteryThreeQuarters, BatteryFull];
+const now = ref(Date.now());
+const lastProbe = computed(() => {
+  const stamps = (snapshot.value?.services ?? []).flatMap(service => (service.history ?? []).map(check => Date.parse(check.at))).filter(Number.isFinite);
+  return stamps.length ? new Date(Math.max(...stamps)).toISOString() : null;
+});
+const stale = computed(() => lastProbe.value && now.value - Date.parse(lastProbe.value) > 180000);
+useIntervalFn(() => { now.value = Date.now(); }, 15000);
 let adminRequest = 0;
 let refreshing = false;
 
@@ -193,7 +201,6 @@ async function refresh() {
     snapshot.value = await readStatus("./api/status");
     failed.value = false;
   } catch {
-    snapshot.value = null;
     failed.value = true;
   } finally {
     refreshing = false;

@@ -15,7 +15,7 @@
         class="search-rail"
         :data-pinned="desktop ? moduleScrolled : documentScrolled"
       >
-        <SearchPanel :searxng="homeModules.search.searxng" @project-search="findProjects" />
+        <SearchPanel @project-search="findProjects" />
       </div>
       <div ref="profilePane" class="column-scroll profile-scroll" :tabindex="desktop ? 0 : undefined" role="region" aria-label="个人介绍与文章">
         <MainLeft />
@@ -41,7 +41,7 @@
       <Icon size="15" aria-hidden="true"><BookOpen /></Icon>
       博客
     </a>
-    <a href="./ai-farm/">
+    <a :href="farmUrl">
       <Icon size="15" aria-hidden="true"><Leaf /></Icon>
       AI Farm
     </a>
@@ -68,6 +68,7 @@ import SettingsPanel from "@/components/SettingsPanel.vue";
 import SearchPanel from "@/components/modules/SearchPanel.vue";
 import homeModules from "@/assets/homeModules.json";
 
+const farmUrl = import.meta.env.VITE_PRIVATE_PREVIEW === "true" ? `https://${location.hostname}:9454/` : "./ai-farm/";
 const statusEnabled = import.meta.env.VITE_HOME_STATUS === "true";
 const homeUser = ref(null);
 const sensitiveWallpaper = ref(false);
@@ -168,7 +169,7 @@ watch(activeMode, (mode) => {
 
 .all.has-search {
   grid-template-rows: auto minmax(0, 1fr);
-  grid-template-areas: "profile search" "profile modules";
+  grid-template-areas: "search search" "profile modules";
 }
 
 .search-start {
@@ -181,6 +182,8 @@ watch(activeMode, (mode) => {
 
 .search-rail {
   grid-area: search;
+  justify-self: center;
+  width: min(100%, 48rem);
   align-self: start;
   min-width: 0;
   z-index: 7;
