@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Personal AI Farm 项目策划、阶段规划与流光工作台原型。">
+  <title>AI Farm · 项目策划</title>
+  <link rel="stylesheet" href="preview/flow.css">
+  <link rel="stylesheet" href="plan.css">
+</head>
+<body>
+  <div class="flow" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <header class="top">
+    <a href="./" class="brand">AI Farm</a>
+    <span>项目策划</span>
+  </header>
+  <main>
+    <section class="intro" aria-labelledby="title">
+      <div>
+        <p class="status">技术验证阶段 · Phase 0</p>
+        <h1 id="title">Personal<br>AI Farm</h1>
+        <p class="lede">把分散在个人设备上的 AI Agent 接入同一个工作台。设备本地执行任务，常开 NAS 协调状态、分派、审批与恢复。</p>
+        <a class="action" href="./">体验工作台原型 <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="system glass" aria-labelledby="system-title">
+        <h2 id="system-title">系统如何协作</h2>
+        <ol>
+          <li><strong>工作台</strong><span>查看任务、设备能力与服务状态，审阅需要人工批准的操作。</span></li>
+          <li><strong>NAS 控制平面</strong><span>保存任务状态、审批记录和服务登记，协调断线恢复。</span></li>
+          <li><strong>设备 Worker</strong><span>在本机运行 Agent，在获准的目录内工作并返回结果。</span></li>
+        </ol>
+      </div>
+    </section>
+    <section id="architecture" class="details" aria-labelledby="architecture-title">
+      <h2 id="architecture-title">设计原则</h2>
+      <div class="principles">
+        <article class="glass"><h3>执行留在设备</h3><p>Agent 会话与个人账号留在各自设备。调度依据需同时满足操作系统、已验证能力和工作目录权限。</p></article>
+        <article class="glass"><h3>先观测再操作</h3><p>服务、设备与任务记录来源、最近确认时间与异常。设备在线与具备执行能力分别判断。</p></article>
+        <article class="glass"><h3>审批与恢复</h3><p>需要授权的操作先展示范围和有效期。派发、取消、回执和重连都进入审计记录。</p></article>
+      </div>
+    </section>
+    <section id="roadmap" class="details" aria-labelledby="roadmap-title">
+      <h2 id="roadmap-title">阶段规划</h2>
+      <ol class="roadmap glass">
+        <li><span>Phase 0</span><div><h3>验证运行时与服务登记</h3><p>先验证 macOS 上的 Codex App Server 生命周期，并生成服务登记的只读对账报告。</p></div></li>
+        <li><span>Phase 1</span><div><h3>建设私有只读工作台</h3><p>接入任务、设备和服务状态，显示数据来源及时间，核实 macOS 和 NAS 的能力。</p></div></li>
+        <li><span>Phase 2</span><div><h3>试运行人工审批与任务派发</h3><p>在隔离目录里验证批准、拒绝、取消、断线和重启恢复。</p></div></li>
+        <li><span>后续</span><div><h3>按能力跨设备调度</h3><p>通过实机验证后扩展平台，最后引入依赖工作流、移动审批和有权限边界的自动执行。</p></div></li>
+      </ol>
+    </section>
+  </main>
+  <footer>公开策划与交互样例 · 原型里的设备、服务、审批和任务记录均为演示数据。</footer>
+  <nav class="dock glass" aria-label="策划导航">
+    <a href="#title">概览</a><a href="#architecture">设计原则</a><a href="#roadmap">阶段规划</a><a href="./">原型 <span aria-hidden="true">↗</span></a>
+  </nav>
+</body>
+</html>

@@ -1,57 +1,179 @@
 <!doctype html>
 <html lang="zh-CN" data-theme="light">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Personal AI Farm 项目策划、阶段规划与流光工作台原型。">
-  <title>AI Farm · 项目策划</title>
-  <link rel="stylesheet" href="preview/flow.css">
-  <link rel="stylesheet" href="plan.css">
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>AI Farm 控制台</title>
+<link rel="stylesheet" href="preview/tokens.css" />
+<link rel="stylesheet" href="preview/prototype.css" />
+<script src="preview/prototype.js" defer></script>
 </head>
 <body>
-  <div class="flow" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-  <header class="top">
-    <a href="./" class="brand">AI Farm</a>
-    <span>项目策划</span>
+
+<div class="aurora" aria-hidden="true">
+  <div class="blob"></div><div class="blob"></div><div class="blob"></div><div class="blob"></div>
+</div>
+
+<button class="capsule glass theme-toggle" type="button" id="theme-toggle" aria-label="切换深浅色" title="切换深浅色">
+  <svg aria-hidden="true" id="theme-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+</button>
+
+<div class="page" id="overview" tabindex="-1">
+  <header class="hero">
+    <div>
+      <h1>AI Farm 控制台</h1>
+      <p class="sub">工作台演示 · 模拟数据 <a class="plan-link" href="plan.html">项目策划 ↗</a></p>
+    </div>
+    <div class="clock">
+      <time class="time" id="clock">--:--:--</time>
+      <div class="date" id="date">—</div>
+    </div>
   </header>
-  <main>
-    <section class="intro" aria-labelledby="title">
-      <div>
-        <p class="status">技术验证阶段 · Phase 0</p>
-        <h1 id="title">Personal<br>AI Farm</h1>
-        <p class="lede">把分散在个人设备上的 AI Agent 接入同一个工作台。设备本地执行任务，常开 NAS 协调状态、分派、审批与恢复。</p>
-        <a class="action" href="preview/prototype.html">体验工作台原型 <span aria-hidden="true">↗</span></a>
+
+  <main class="grid" aria-label="工作台">
+    <!-- Devices -->
+    <section class="card glass span-4" id="devices" tabindex="-1" aria-labelledby="devices-title">
+      <div class="card-title">
+        <h2 id="devices-title"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>设备</h2>
+        <span class="more">4 台</span>
       </div>
-      <div class="system glass" aria-labelledby="system-title">
-        <h2 id="system-title">系统如何协作</h2>
-        <ol>
-          <li><strong>工作台</strong><span>查看任务、设备能力与服务状态，审阅需要人工批准的操作。</span></li>
-          <li><strong>NAS 控制平面</strong><span>保存任务状态、审批记录和服务登记，协调断线恢复。</span></li>
-          <li><strong>设备 Worker</strong><span>在本机运行 Agent，在获准的目录内工作并返回结果。</span></li>
-        </ol>
+      <div class="row">
+        <span class="icon"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>
+        <div class="meta"><div class="name">NAS 样例节点</div><div class="detail">Linux · 控制平面</div></div>
+        <span class="pill pill-ok">在线</span>
+      </div>
+      <div class="row">
+        <span class="icon"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>
+        <div class="meta"><div class="name">macOS 样例节点</div><div class="detail">macOS · Agent Worker</div></div>
+        <span class="pill pill-ok">在线</span>
+      </div>
+      <div class="row">
+        <span class="icon"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>
+        <div class="meta"><div class="name">Windows 样例节点</div><div class="detail">Windows · 待实机验证</div></div>
+        <span class="pill pill-warn">未验证</span>
+      </div>
+      <div class="row">
+        <span class="icon"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></span>
+        <div class="meta"><div class="name">Android 样例节点</div><div class="detail">Android · 审批终端候选</div></div>
+        <span class="pill pill-info">离线</span>
       </div>
     </section>
-    <section id="architecture" class="details" aria-labelledby="architecture-title">
-      <h2 id="architecture-title">设计原则</h2>
-      <div class="principles">
-        <article class="glass"><h3>执行留在设备</h3><p>Agent 会话与个人账号留在各自设备。调度依据需同时满足操作系统、已验证能力和工作目录权限。</p></article>
-        <article class="glass"><h3>先观测再操作</h3><p>服务、设备与任务记录来源、最近确认时间与异常。设备在线与具备执行能力分别判断。</p></article>
-        <article class="glass"><h3>审批与恢复</h3><p>需要授权的操作先展示范围和有效期。派发、取消、回执和重连都进入审计记录。</p></article>
+
+    <!-- Agent tasks -->
+    <section class="card glass span-8" id="tasks" tabindex="-1" aria-labelledby="tasks-title">
+      <div class="card-title">
+        <h2 id="tasks-title"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Agent 任务</h2>
+        <select class="task-filter" id="task-filter" aria-label="筛选任务">
+          <option value="all">任务队列</option>
+          <option value="active">进行中</option>
+          <option value="waiting">待处理</option>
+          <option value="closed">已结束</option>
+        </select>
+      </div>
+      <div class="task" data-state="active">
+        <div class="body">
+          <div class="title">V-001 · Codex App Server 生命周期验证</div>
+          <div class="meta">macOS 样例节点 · 运行中 12 分钟</div>
+          <div class="bar" role="progressbar" aria-label="生命周期验证进度" aria-valuenow="64"><i></i></div>
+        </div>
+        <span class="pill pill-info">进行中</span>
+      </div>
+      <div class="task" data-state="waiting">
+        <div class="body">
+          <div class="title">V-006 · Service Registry 只读对账报告</div>
+          <div class="meta">NAS 样例节点 · 排队中 · 优先级 P1</div>
+        </div>
+        <span class="pill pill-warn">已排队</span>
+      </div>
+      <div class="task" data-state="waiting" id="approval-task">
+        <div class="body">
+          <div class="title">生成样例对账报告</div>
+          <div class="meta" id="approval-event">请求写入临时样例目录 · 等待人工审批</div>
+        </div>
+        <span class="pill pill-warn" id="approval-task-state">待审批</span>
+      </div>
+      <div class="task" data-state="closed">
+        <div class="body">
+          <div class="title">读取样例服务清单</div>
+          <div class="meta">样例报告已生成</div>
+        </div>
+        <span class="pill pill-ok">已完成</span>
+      </div>
+      <p id="task-empty" class="more" hidden>没有符合条件的样例任务</p>
+    </section>
+
+    <!-- Approval -->
+    <section class="card glass span-6" id="approval" tabindex="-1" aria-labelledby="approval-title">
+      <div class="card-title">
+        <h2 id="approval-title"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>待审批</h2>
+        <span class="pill pill-warn" id="approval-badge">1 项</span>
+      </div>
+      <div class="approval">
+        <p class="quote" id="approval-summary">样例任务请求在临时目录写入一份服务对账报告。预览差异后可试用批准或拒绝。</p>
+        <div class="actions" id="approval-actions">
+          <button type="button" class="capsule capsule-primary" id="approve">批准样例</button>
+          <button type="button" class="capsule" id="review">查看差异</button>
+          <button type="button" class="capsule" id="reject">拒绝</button>
+        </div>
+        <button type="button" class="capsule reset" id="reset" hidden>重置样例</button>
+        <p class="visually-hidden" role="status" id="announcement"></p>
       </div>
     </section>
-    <section id="roadmap" class="details" aria-labelledby="roadmap-title">
-      <h2 id="roadmap-title">阶段规划</h2>
-      <ol class="roadmap glass">
-        <li><span>Phase 0</span><div><h3>验证运行时与服务登记</h3><p>先验证 macOS 上的 Codex App Server 生命周期，并生成服务登记的只读对账报告。</p></div></li>
-        <li><span>Phase 1</span><div><h3>建设私有只读工作台</h3><p>接入任务、设备和服务状态，显示数据来源及时间，核实 macOS 和 NAS 的能力。</p></div></li>
-        <li><span>Phase 2</span><div><h3>试运行人工审批与任务派发</h3><p>在隔离目录里验证批准、拒绝、取消、断线和重启恢复。</p></div></li>
-        <li><span>后续</span><div><h3>按能力跨设备调度</h3><p>通过实机验证后扩展平台，最后引入依赖工作流、移动审批和有权限边界的自动执行。</p></div></li>
-      </ol>
+
+    <!-- Services -->
+    <section class="card glass span-6" id="services" tabindex="-1" aria-labelledby="services-title">
+      <div class="card-title">
+        <h2 id="services-title"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>服务健康</h2>
+        <span class="more">最近 10 次探测</span>
+      </div>
+      <div class="svc"><span>样例博客</span><span class="dots" role="img" aria-label="10 次正常" title="10 次正常"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+      <div class="svc"><span>进度面板</span><span class="dots" role="img" aria-label="10 次正常" title="10 次正常"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+      <div class="svc"><span>字幕工具</span><span class="dots" role="img" aria-label="9 次正常，1 次失败" title="9 次正常，1 次失败"><i></i><i></i><i></i><i class="down"></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+      <div class="svc"><span>家庭中枢</span><span class="dots" role="img" aria-label="10 次正常" title="10 次正常"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+      <div class="svc"><span>公网入口</span><span class="dots" role="img" aria-label="9 次正常，1 次未知" title="9 次正常，1 次未知"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="unknown"></i><i></i></span></div>
     </section>
   </main>
-  <footer>公开策划与交互样例 · 原型里的设备、服务、审批和任务记录均为演示数据。</footer>
-  <nav class="dock glass" aria-label="策划导航">
-    <a href="#title">概览</a><a href="#architecture">设计原则</a><a href="#roadmap">阶段规划</a><a href="preview/prototype.html">原型 <span aria-hidden="true">↗</span></a>
-  </nav>
+</div>
+
+<!-- Floating capsule navigation -->
+<nav class="float-nav" aria-label="主导航">
+  <a href="#overview" class="active" aria-current="location" aria-label="概览"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></a>
+  <a href="#tasks" aria-label="任务"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></a>
+  <a href="#devices" aria-label="设备"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></a>
+  <a href="#services" aria-label="服务"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></a>
+  <button type="button" id="open-settings" aria-label="设置" title="设置"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+</nav>
+
+<dialog id="approval-dialog" class="glass" aria-labelledby="approval-dialog-title">
+  <form method="dialog">
+    <div class="dialog-heading">
+      <h2 id="approval-dialog-title">预览样例差异</h2>
+      <button class="capsule close" value="cancel" aria-label="关闭审批" autofocus>×</button>
+    </div>
+    <p>样例将在临时目录新增一份对账报告。此演示只更新界面状态。</p>
+    <ul class="changes"><li>新增 report.json，记录样例服务名称与对账状态</li></ul>
+    <div class="dialog-actions">
+      <button class="capsule" value="cancel">取消</button>
+      <button class="capsule" value="rejected">拒绝样例</button>
+      <button class="capsule capsule-primary" value="approved">批准样例</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="settings-dialog" class="glass" aria-labelledby="settings-title">
+  <form method="dialog">
+    <div class="dialog-heading">
+      <h2 id="settings-title">设置</h2>
+      <button class="capsule close" aria-label="关闭设置">×</button>
+    </div>
+    <label class="theme-picker">外观
+      <select id="theme">
+        <option value="auto">跟随系统</option>
+        <option value="light">浅色</option>
+        <option value="dark">深色</option>
+      </select>
+    </label>
+  </form>
+</dialog>
+
 </body>
 </html>
