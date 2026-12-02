@@ -1,0 +1,74 @@
+server:
+  host: 127.0.0.1
+  port: 18772
+  assets-path: ./experiments/control-center/assets
+
+document:
+  head: |
+    <script src="/assets/countdown.js" defer></script>
+
+pages:
+  - name: 个人控制中心
+    columns:
+      - size: small
+        widgets:
+          - type: custom-api
+            title: Windows
+            url: http://127.0.0.1:18771/host
+            cache: 10s
+            template: |
+              <ul class="list list-gap-10">
+                <li>在线 · 本机采样</li>
+                <li>CPU {{ .JSON.Int "cpuPercent" }}%</li>
+                <li>内存 {{ .JSON.Int "memoryPercent" }}%</li>
+                <li>工作区磁盘 {{ .JSON.Int "workspaceDiskPercent" }}%</li>
+              </ul>
+          - type: monitor
+            title: 服务健康
+            sites:
+              - title: AI Farm
+                url: https://home.dyxiguajun.dpdns.org/ai-farm/
+              - title: Progress
+                url: https://progress.dyxiguajun.dpdns.org/
+      - size: full
+        widgets:
+          - type: custom-api
+            title: Codex 额度周期
+            url: http://127.0.0.1:5180/api/codex/usage
+            headers:
+              X-Progress-Client: usage-v1
+            cache: 1m
+            template: |
+              <ul class="list list-gap-10">
+                {{ with .JSON.Int "limits.rateLimits.primary.windowDurationMins" }}
+                  <li>{{ . }} 分钟窗口 · 已用 {{ $.JSON.Float "limits.rateLimits.primary.usedPercent" }}%
+                    {{ with $.JSON.Int "limits.rateLimits.primary.resetsAt" }}· <time data-reset-at="{{ . }}">重置时间</time>{{ else }}· 重置时间不可用{{ end }}
+                  </li>
+                {{ else }}<li>当前额度不可用</li>{{ end }}
+                {{ with .JSON.Int "limits.rateLimits.secondary.windowDurationMins" }}
+                  <li>{{ . }} 分钟窗口 · 已用 {{ $.JSON.Float "limits.rateLimits.secondary.usedPercent" }}%
+                    {{ with $.JSON.Int "limits.rateLimits.secondary.resetsAt" }}· <time data-reset-at="{{ . }}">重置时间</time>{{ else }}· 重置时间不可用{{ end }}
+                  </li>
+                {{ end }}
+              </ul>
+              <p class="size-h6">来源 · 本机 Progress 代理</p>
+          - type: custom-api
+            title: 最近 Codex 会话
+            url: http://127.0.0.1:18771/codex
+            cache: 1m
+            template: |
+              <ul class="list list-gap-10">
+                {{ range .JSON.Array "sessions" }}
+                  <li>{{ .String "name" }} · {{ if eq (.String "status") "notLoaded" }}历史记录{{ else }}{{ .String "status" }}{{ end }}</li>
+                {{ else }}<li>暂无可读取的会话</li>{{ end }}
+              </ul>
+          - type: bookmarks
+            title: 工作入口
+            groups:
+              - links:
+                  - title: AI Farm 企划
+                    url: https://home.dyxiguajun.dpdns.org/ai-farm/plan.html
+                  - title: Progress
+                    url: http://127.0.0.1:5180/
+                  - title: Vikunja 循环任务实验
+                    url: http://127.0.0.1:18773/
