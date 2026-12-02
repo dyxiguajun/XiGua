@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>潮间集 · XiGua UI Lab</title>
+    <link rel="stylesheet" href="vendor/open-props.min.css" />
+    <link rel="stylesheet" href="lab.css" />
+    <script defer src="vendor/fuse.min.js"></script>
+    <script defer src="lab.js"></script>
+  </head>
+  <body>
+    <header>
+      <b>XiGua <small>/ UI LAB</small></b
+      ><button id="theme" aria-pressed="false">夜间模式</button>
+    </header>
+    <main>
+      <section class="cover">
+        <div>
+          <p>OREGON COAST · FIELD NOTES</p>
+          <h1>潮间集<span>Between tides</span></h1>
+          <p>沿着海岸，发现值得带回主页的交互作品。</p>
+        </div>
+      </section>
+      <div class="dock">
+        <label for="query">搜索作品</label
+        ><input
+          id="query"
+          type="search"
+          placeholder="试试「滚动」「个人站」或 Fuse"
+          autocomplete="off"
+        /><kbd>⌘ / Ctrl K</kbd>
+      </div>
+      <section class="collection" aria-labelledby="heading">
+        <div class="row">
+          <h2 id="heading">开源收藏</h2>
+          <output id="count" aria-live="polite"></output>
+        </div>
+        <div id="filters" aria-label="筛选作品"></div>
+        <div id="cards"></div>
+      </section>
+    </main>
+    <dialog id="detail" aria-labelledby="name">
+      <form method="dialog"><button aria-label="关闭详情">关闭 ×</button></form>
+      <small id="category"></small>
+      <h2 id="name"></h2>
+      <p id="note"></p>
+      <a id="source" target="_blank" rel="noopener">查看上游源码 ↗</a>
+    </dialog>
+    <footer>
+      海岸摄影 · Toshio Suzuki / U.S. Fish and Wildlife Service ·
+      <a
+        href="https://commons.wikimedia.org/wiki/File:Oregon_coast_sunset_(54085851406).jpg"
+        >公有领域原图</a
+      >
+    </footer>
+  </body>
+</html>
