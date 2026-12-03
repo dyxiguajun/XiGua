@@ -1,4 +1,7 @@
-import { basename, win32 } from "node:path";
+import { execFile } from "node:child_process";
+import { access } from "node:fs/promises";
+import { basename, delimiter, dirname, win32 } from "node:path";
+import { promisify } from "node:util";
 import { pathToFileURL } from "node:url";
 import { readCodex } from "../bridge.mjs";
 import { startPublisher } from "./collector.mjs";
@@ -43,7 +46,24 @@ async function readSessions() {
     })) };
 }
 
+const exec = promisify(execFile);
+async function locateWindowsCodex() {
+  if (process.platform !== "win32") return;
+  if (env.PROGRESS_CODEX_BIN && await access(env.PROGRESS_CODEX_BIN).then(() => true, () => false)) return;
+  const script = "(Get-AppxPackage -Name OpenAI.Codex | Sort-Object Version -Descending | Select-Object -First 1).InstallLocation";
+  const { stdout } = await exec("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script],
+    { windowsHide: true, timeout: 6000 });
+  const root = stdout.trim();
+  if (!root) return;
+  const binary = win32.join(root, "app", "resources", "codex.exe");
+  await access(binary);
+  env.PROGRESS_CODEX_BIN = binary;
+  const folder = dirname(binary);
+  if (!env.PATH?.split(delimiter).includes(folder)) env.PATH = folder + delimiter + (env.PATH ?? "");
+}
+
 const published = await startPublisher(env, async () => {
+  await locateWindowsCodex().catch(() => {});
   const [dashboard, report] = await Promise.allSettled([readSessions(), readUsage()]);
   const local = dashboard.status === "fulfilled" ? dashboard.value : { sessions: [], sources: {} };
   const active = (key) => local.sources[key] ?? { status: "unavailable" };
