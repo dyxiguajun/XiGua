@@ -22,3 +22,11 @@
 发布者先在 ai-crew-sync 声明入口和预期部署基线，再持该入口现有的 NAS 发布锁。持锁后核对实际部署的 SHA，基线不符即退出并协调。构建和测试通过后，部署私有预览并保留回滚版本。验收通过再更新预览索引，填实际部署的 SHA、时间与摘要。正式公网入口继续由已有流程管理。
 
 当协作回执、GitHub 和 NAS 的版本不一致时，分别记录各自的版本。验收以 NAS 当前部署为准，源码接力需要可拉取的分支或已校验补丁。
+
+## 只读验收命令
+
+`deploy/check-preview-handoff.mjs` 可在 Windows 或 Mac 运行，默认只读取索引和页面。向 `--deployed` 传 NAS 部署清单的实际 SHA 时，输出 `verified` 才表示两处版本一致。仅提供索引或 Git 时，`reachable` 表示入口有效。任何已提供版本不一致时退出码为 1。使用 `--git-ref` 可再核对本地源码，当它与 NAS 版本不同则保留证据并暂停接手。
+
+    node deploy/check-preview-handoff.mjs --index <预览索引记录的 HTTPS 地址> --expected <交付 SHA> --deployed <NAS 清单 SHA> --git-ref <本地版本引用>
+
+如果本轮先交 Git 分支、尚未提供 NAS SHA，可先仅检查 `--expected` 与 `--git-ref`。
