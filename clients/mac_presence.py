@@ -2,7 +2,10 @@
 """Connect the official ActivityWatch macOS watchers to XiGua's current status."""
 
 import argparse
+import gc
 import json
+import logging
+from logging.handlers import RotatingFileHandler
 import os
 import platform
 import plistlib
@@ -23,6 +26,15 @@ ACTIVITYWATCH = Path("/Applications/ActivityWatch.app/Contents")
 LOCAL_URL = "http://127.0.0.1:5658"
 LABEL = "org.xigua.home-presence"
 
+# Sampling cadence. Active: detailed sample every 8s (unchanged). Idle (user
+# AFK for IDLE_AFTER_SECONDS): detailed sample every 10min, lightweight
+# heartbeat every 40s — matching the Windows collector's idle behavior.
+ACTIVE_SECONDS = 8
+IDLE_HEARTBEAT_SECONDS = 40
+IDLE_SAMPLE_SECONDS = 600
+IDLE_AFTER_SECONDS = 120
+AFK_EVENT_TOLERANCE = timedelta(seconds=150)
+
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
@@ -38,7 +50,10 @@ HTTP = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect,
 def url_json(url, *, body=None, headers=None):
     request = urllib.request.Request(url, data=body, headers=headers or {})
     with HTTP.open(request, timeout=4) as response:
-        return json.load(response)
+        data = response.read(512_001)
+        if len(data) > 512_000:
+            raise ValueError("Presence response exceeded the size limit")
+        return json.loads(data)
 
 
 def now():
@@ -77,8 +92,9 @@ def media(executable, allowed):
 
 
 class Bridge:
-    def __init__(self, directory):
+    def __init__(self, directory, logger):
         self.directory = directory
+        self.logger = logger
         self.config = json.loads((directory / "client.json").read_text())
         self.target = self.config["endpoint"]
         url = urllib.parse.urlsplit(self.target)
@@ -93,13 +109,20 @@ class Bridge:
         self.last_sync = -60.0
         self.children = {}
         self.paused = None
+        self.idle = False
+        self.last_active = time.monotonic()
+        self.last_sample = 0.0
+        self.last_heartbeat = 0.0
         self.last_error = ""
         self.running = True
 
     def child(self, name, command):
         process = self.children.get(name)
         if process is None or process.poll() is not None:
-            self.children[name] = subprocess.Popen(command, start_new_session=True)
+            if process is not None and process.returncode:
+                self.logger.warning("%s exited with code %s", name, process.returncode)
+            self.children[name] = subprocess.Popen(command, start_new_session=True,
+                                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def sync_history(self):
         folder = self.config.get("syncDirectory")
@@ -134,9 +157,30 @@ class Bridge:
             return {}
         return event["data"]
 
-    def events(self, stamp):
+    def afk_idle(self, stamp):
+        """Lightweight idle check: only the afk bucket, tolerant freshness window.
+
+        The watcher heartbeats sparsely, so allow older events than latest();
+        stale data falls back to active sampling (the safe direction).
+        """
+        buckets = url_json(f"{LOCAL_URL}/api/0/buckets")
+        key = next((name for name in buckets if name.startswith("aw-watcher-afk_") and "-synced-from-" not in name), "")
+        if not key:
+            return False
+        events = url_json(f"{LOCAL_URL}/api/0/buckets/{urllib.parse.quote(key, safe='')}/events?limit=1")
+        if not events:
+            return False
+        event = events[0]
+        start = datetime.fromisoformat(event["timestamp"])
+        end = start + timedelta(seconds=float(event.get("duration", 0)))
+        if end < self.resumed or stamp - end > AFK_EVENT_TOLERANCE:
+            return False
+        return event["data"].get("status") == "afk"
+
+    def events(self, stamp, idle=None):
         window = self.latest("window", stamp)
-        idle = self.latest("afk", stamp).get("status") == "afk"
+        if idle is None:
+            idle = self.latest("afk", stamp).get("status") == "afk"
         device = {"idle": idle}
         if level := battery():
             device["battery"] = level
@@ -153,12 +197,14 @@ class Bridge:
             ("media.playback", playing),
         ]
 
-    def post(self, values, stamp):
+    def post(self, values, stamp, trigger="heartbeat"):
         events = []
         for kind, data in values:
             self.sequence += 1
             events.append({"id": uuid.uuid4().hex, "sequence": self.sequence, "type": kind,
-                           "occurred_at": stamp.isoformat(), "trigger": "heartbeat", "data": data})
+                           "occurred_at": stamp.isoformat(), "trigger": trigger, "data": data})
+        sample_ms = (IDLE_SAMPLE_SECONDS if self.idle else ACTIVE_SECONDS) * 1000
+        heartbeat_ms = (IDLE_HEARTBEAT_SECONDS if self.idle else ACTIVE_SECONDS) * 1000
         envelope = {
             "protocol_version": 2,
             "client": {"name": "xigua-activitywatch-bridge", "version": "1", "platform": "macos",
@@ -166,7 +212,7 @@ class Bridge:
             "device": {"id": self.config["deviceId"]},
             "session": {"id": self.session, "started_at": self.started.isoformat()},
             "sent_at": stamp.isoformat(),
-            "policy": {"privacy_mode": self.paused, "sample_interval_ms": 8000, "heartbeat_ms": 8000,
+            "policy": {"privacy_mode": self.paused, "sample_interval_ms": sample_ms, "heartbeat_ms": heartbeat_ms,
                        "media_idle_timeout_ms": 0, "title_max_chars": 240, "title_truncate_chars": 240},
             "events": events,
         }
@@ -195,7 +241,33 @@ class Bridge:
         self.paused = paused
         stamp = now()
         self.sync_history()
-        self.post([] if paused else self.events(stamp), stamp)
+        if paused:
+            self.post([], stamp)
+            return
+
+        # Idle tracking: one lightweight afk-only query per step. Entering idle
+        # releases cached memory; leaving idle wakes detailed sampling at once.
+        was_idle = self.idle
+        if self.afk_idle(stamp):
+            if time.monotonic() - self.last_active >= IDLE_AFTER_SECONDS:
+                self.idle = True
+        else:
+            self.last_active = time.monotonic()
+            if was_idle:
+                self.idle = False
+                self.last_sample = 0.0
+                self.logger.info("active again, resuming 8s sampling")
+        if self.idle and not was_idle:
+            gc.collect()
+            self.logger.info("idle, detailed sample every 10min + 40s heartbeat")
+
+        due_sample = time.monotonic() - self.last_sample >= (IDLE_SAMPLE_SECONDS if self.idle else ACTIVE_SECONDS)
+        if due_sample:
+            self.last_sample = time.monotonic()
+            self.post(self.events(stamp, idle=self.idle), stamp)
+        elif self.idle and time.monotonic() - self.last_heartbeat >= IDLE_HEARTBEAT_SECONDS:
+            self.last_heartbeat = time.monotonic()
+            self.post([("device.status", {"idle": True})], stamp)
 
     def run(self):
         for sig in (signal.SIGINT, signal.SIGTERM):
@@ -223,7 +295,7 @@ class Bridge:
                 except (OSError, KeyError, ValueError, subprocess.SubprocessError) as error:
                     status = getattr(error, "code", type(error).__name__)
                     if status != self.last_error:
-                        print(f"Presence update failed ({status}); will retry", file=sys.stderr, flush=True)
+                        self.logger.warning("Presence update failed (%s); will retry", status)
                         self.last_error = status
                 for _ in range(8):
                     if not self.running or (self.directory / "paused").exists() != self.paused:
@@ -242,7 +314,18 @@ def main():
     options = parser.parse_args()
     folder = options.config.expanduser().resolve()
     if options.command == "run":
-        Bridge(folder).run()
+        logger = logging.Logger(LABEL)
+        handler = RotatingFileHandler(folder / "runtime.log", maxBytes=512 * 1024, backupCount=3, encoding="utf-8")
+        handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+        logger.addHandler(handler)
+        try:
+            logger.info("Presence bridge starting")
+            Bridge(folder, logger).run()
+        except (Exception, SystemExit) as error:
+            logger.error("Presence bridge stopped (%s)", type(error).__name__)
+            raise SystemExit(1) from None
+        finally:
+            handler.close()
     elif options.command == "pause":
         (folder / "paused").touch()
     elif options.command == "resume":
@@ -252,7 +335,7 @@ def main():
             "Label": LABEL,
             "ProgramArguments": [sys.executable, str(Path(__file__).resolve()), "--config", str(folder), "run"],
             "RunAtLoad": True, "KeepAlive": {"SuccessfulExit": False},
-            "StandardOutPath": str(folder / "launch.log"), "StandardErrorPath": str(folder / "launch.log"),
+            "StandardOutPath": "/dev/null", "StandardErrorPath": "/dev/null",
         }, sys.stdout.buffer)
 
 
