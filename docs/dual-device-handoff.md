@@ -30,3 +30,5 @@
     node deploy/check-preview-handoff.mjs --index <预览索引记录的 HTTPS 地址> --expected <交付 SHA> --deployed <NAS 清单 SHA> --git-ref <本地版本引用>
 
 如果本轮先交 Git 分支、尚未提供 NAS SHA，可先仅检查 `--expected` 与 `--git-ref`。
+
+发布新的路径时，可加 `--html-marker` 核对该页面独有的标题或构建标记。返回 HTTP 200 的回退页也会因内容不符而被判为不匹配。

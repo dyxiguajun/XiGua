@@ -37,7 +37,9 @@ export async function checkPreview(values, get = fetch) {
   if (!response.ok) throw new Error("Index returned HTTP " + response.status);
   const preview = readPreview(recordUrl, await response.json());
   const page = await get(preview.target, { ...options, signal: AbortSignal.timeout(8000) });
-  await page.body?.cancel();
+  const marker = values["html-marker"];
+  const htmlMarkerMatched = marker && page.ok ? (await page.text()).includes(marker) : null;
+  if (!page.bodyUsed) await page.body?.cancel();
   const versions = [preview.commit, expected, deployed, values.gitCommit].filter((version) => version !== undefined);
   const longest = versions.reduce((a, b) => a.length >= b.length ? a : b);
   const matches = versions.every((version) => sameCommit(longest, version));
@@ -45,16 +47,17 @@ export async function checkPreview(values, get = fetch) {
   return {
     url: preview.target.href, indexCommit: preview.commit, updatedAt: preview.updatedAt,
     expected: expected ?? null, deployed: deployed ?? null, gitCommit: values.gitCommit ?? null, http: page.status,
-    status: matches && page.ok ? independent ? "verified" : "reachable" : "mismatch",
+    htmlMarkerMatched,
+    status: matches && page.ok && (!marker || htmlMarkerMatched) ? independent ? "verified" : "reachable" : "mismatch",
   };
 }
 
 async function main() {
   const { values } = parseArgs({ options: {
-    index: { type: "string" }, expected: { type: "string" }, deployed: { type: "string" }, "git-ref": { type: "string" },
+    index: { type: "string" }, expected: { type: "string" }, deployed: { type: "string" }, "git-ref": { type: "string" }, "html-marker": { type: "string" },
   } });
   if (!values.index || [values.expected, values.deployed].some((sha) => sha !== undefined && !SHA.test(sha)))
-    throw new Error("Use --index <https://host/dev/name.json> [--expected <sha>] [--deployed <sha>] [--git-ref <local-ref>].");
+    throw new Error("Use --index <https://host/dev/name.json> [--expected <sha>] [--deployed <sha>] [--git-ref <local-ref>] [--html-marker <expected HTML text>].");
   if (values["git-ref"]) {
     if (!/^[a-z0-9][a-z0-9/._-]*$/i.test(values["git-ref"])) throw new Error("Invalid local Git ref.");
     values.gitCommit = execFileSync("git", ["rev-parse", "--verify", values["git-ref"] + "^{commit}"], {
