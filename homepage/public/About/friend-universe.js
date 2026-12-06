@@ -175,6 +175,7 @@ export function attachFriendUniverse(viewport, panel, motion) {
     entryElapsed = initial ? 2 : Math.min(2, entryElapsed + dt);
     const entryTime = motion.matches ? 2 : entryElapsed;
     const flight = smooth(clamp(entryTime / 1.75, 0, 1));
+    const revealEdges = smooth(clamp((entryTime - 1.42) / .58, 0, 1));
     last = now;
     if (!motion.matches && !selected && !returning && progress === 0) time += dt;
 
@@ -270,10 +271,25 @@ export function attachFriendUniverse(viewport, panel, motion) {
         const w = mix(cardWidth * inboundScale, rowWidth, settle);
         const h = mix(cardWidth * 9 / 16 * inboundScale, rowHeight, settle);
         const fontSize = mix(cardWidth * inboundScale / 16, 14.4, settle);
-        const edge = Math.min(card.x / width, 1 - card.x / width, card.y / height, 1 - card.y / height);
-        const interior = smooth(clamp((edge - .03) / .14, 0, 1));
-        const duringFlyIn = smooth(clamp((arrival - .49) / .47, 0, 1));
-        const detail = focused || returning === card ? 1 : mix(interior * duringFlyIn, 1, settle);
+        const idle = (1 - settle) * (1 - card.focus);
+        const rollAngle = (card.drift.roll + Math.sin(card.sway * .55) * 4) * idle;
+        const roll = rollAngle * Math.PI / 180;
+        const cos = Math.abs(Math.cos(roll)), sin = Math.abs(Math.sin(roll));
+        // Allow for the bevel and perspective so the model is ready before its edge crosses the window.
+        const pad = 12 + w * .08;
+        const halfWidth = (w * cos + h * sin) / 2 + pad;
+        const halfHeight = (w * sin + h * cos) / 2 + pad;
+        const screenY = centerY + stageTop;
+        const outside = Math.max(-centerX - halfWidth, centerX - width - halfWidth,
+          -screenY - halfHeight, screenY - height - halfHeight);
+        let detail = 0;
+        if (focused || returning === card) detail = 1;
+        else if (outside <= 0) {
+          const edge = Math.min(card.x / width, 1 - card.x / width, card.y / height, 1 - card.y / height);
+          const interior = smooth(clamp((edge - .03) / .14, 0, 1));
+          const duringFlyIn = interior * smooth(clamp((arrival - .49) / .47, 0, 1));
+          detail = mix(duringFlyIn, 1, Math.max(settle, revealEdges));
+        }
         const isAccessible = !selected && card === closest && detail > .28;
         button.tabIndex = isAccessible ? 0 : -1;
         button.setAttribute("aria-hidden", String(!isAccessible && !focused));
@@ -282,16 +298,13 @@ export function attachFriendUniverse(viewport, panel, motion) {
           * (focused || returning === card ? 1 : mix(1, .34, focusAmount)) * entry;
         const intersectsAfterEntry = card.x + cardWidth / 2 > -48 && card.x - cardWidth / 2 < width + 48
           && card.y + cardWidth * 9 / 32 > -48 && card.y - cardWidth * 9 / 32 < height + 48;
-        const visible = opacity > .005 && (focused || returning === card || settle > 0 || intersectsAfterEntry)
-          && centerX + w / 2 > -32 && centerX - w / 2 < width + 32
-          && centerY + h / 2 > -32 && centerY - h / 2 < height + 32;
+        const visible = opacity > .005 && outside < 48
+          && (entry >= .995 || focused || returning === card || settle > 0 || intersectsAfterEntry);
         button.style.visibility = visible && !assembled && (!hasGlass || detail > .08) ? "visible" : "hidden";
         button.toggleAttribute("data-friend-flat", detail < .28);
         if (!visible) continue;
-        const idle = (1 - settle) * (1 - card.focus);
         const pitchAngle = (card.drift.pitch + Math.sin(card.sway * .71) * 6 + (card.lightY ?? 0) * 8 * card.hover) * idle;
         const yawAngle = (card.drift.yaw + Math.cos(card.sway * .59) * 8 - (card.lightX ?? 0) * 10 * card.hover) * idle;
-        const rollAngle = (card.drift.roll + Math.sin(card.sway * .55) * 4) * idle;
         const facePitch = pitch.value * card.focus;
         const turnAngle = focused || returning === card ? turn.value + yaw.value : 0;
         const lift = card.focus * 42 + card.hover * 11 + idle * ((card.drift.size - 1) * 170 + wideField * 38);
@@ -313,7 +326,7 @@ export function attachFriendUniverse(viewport, panel, motion) {
           visit.style.top = `${centerY + h / 2 - 30}px`;
           visit.style.setProperty("--friend-visit-opacity", previewArrow);
         }
-        sheets.push({ card, x: centerX, y: centerY + stageTop, w, h, fontSize, opacity, detail, roll: rollAngle, rowArt: settle > .82,
+        sheets.push({ card, x: centerX, y: screenY, w, h, fontSize, opacity, detail, roll: rollAngle, rowArt: settle > .82,
           rowArrow: smooth(clamp((progress - .83) / .17, 0, 1)), previewArrow, assembled, depth,
           pitch: pitchAngle + facePitch, yaw: yawAngle + turnAngle, hover: card.hover,
           lift, focused });

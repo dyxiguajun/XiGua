@@ -2,7 +2,7 @@ import { applyLanguage, savedLanguage } from "./locale.js";
 import { attachStudio } from "./studio.js";
 import { attachStory } from "./story.js";
 import { attachPortfolio } from "./portfolio.js?v=column-drift-slow";
-import { attachFriendUniverse } from "./friend-universe.js?v=wide-field";
+import { attachFriendUniverse } from "./friend-universe.js?v=viewport-detail";
 import { randomFlightTiming } from "./motion.js";
 
 const root = document.documentElement;
