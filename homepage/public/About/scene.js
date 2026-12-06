@@ -932,6 +932,9 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
     }
     piece.glass.geometry = shape.glass.geometry;
     piece.rim.geometry = shape.rim.geometry;
+    // The sharp foreground pass projects the outline of the shared shape.
+    piece.facePoints = shape.facePoints;
+    piece.projectedCenter.copy(shape.projectedCenter);
     piece.friendWidth = w;
   }
 

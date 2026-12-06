@@ -486,7 +486,7 @@ async function enableGraphics() {
   pending = attempt;
   try {
     const resources = [
-      import("./scene.js?v=friend-universe-lightweight-entrance"),
+      import("./scene.js?v=friend-preview-bounds"),
       Promise.all([document.fonts.load("500 48px Inter"), document.fonts.load("650 14px Inter"),
         document.fonts.load("500 72px Unbounded")]),
       artReady,
