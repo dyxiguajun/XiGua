@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="zh-CN" data-facet-loading="boot">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#050507">
+  <meta name="description" content="Facet, a fictional real-time material studio.">
+  <title>关于 · XiGua</title>
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="./inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./facet.css?v=return-shadow">
+  <link rel="stylesheet" href="./story.css">
+  <link rel="stylesheet" href="./portfolio.css">
+  <link rel="stylesheet" href="./friend-universe.css?v=lightweight-entrance">
+  <noscript><style>
+    :root[data-facet-loading] .facet-shell { animation: none; }
+    .facet-loader { display: none; }
+  </style></noscript>
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+  <script type="module" src="./facet.js?v=friend-universe-lightweight-entrance"></script>
+</head>
+<body>
+  <span id="from-home" hidden></span>
+  <span class="facet-stars" aria-hidden="true"></span>
+  <canvas class="glass-canvas" aria-hidden="true"></canvas>
+  <canvas class="facet-transition-glass" aria-hidden="true" hidden></canvas>
+  <svg width="0" height="0" aria-hidden="true" style="position: absolute">
+    <filter id="facet-title-outline" color-interpolation-filters="sRGB">
+      <feMorphology in="SourceAlpha" operator="dilate" radius="1.25" result="expanded"/>
+      <feComposite in="expanded" in2="SourceAlpha" operator="out" result="outline"/>
+      <feFlood flood-color="#edf3ff" flood-opacity=".9"/>
+      <feComposite in2="outline" operator="in"/>
+    </filter>
+  </svg>
+
+  <div class="facet-shell" id="hero">
+    <nav class="facet-nav" aria-label="关于页导航" data-i18n-label="navigation">
+      <a class="facet-up" href="../" aria-label="返回首页" data-i18n-label="backHome"><span data-print aria-hidden="true">←</span><span data-print data-i18n="back">返回</span></a>
+      <div class="facet-menu">
+        <a href="#friend-links" id="friend-links-trigger" aria-controls="friend-links" aria-expanded="false" data-friend-links data-print data-i18n="friendLinks">友情链接</a>
+        <a href="#paper" data-paper data-print data-i18n="materials">材质</a>
+      </div>
+      <button class="facet-studio-toggle" type="button" aria-label="设置" data-i18n-label="settings"
+        aria-haspopup="dialog" aria-controls="facet-studio" aria-expanded="false">
+        <svg data-print-icon viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M10 3.4h4l.4 2.2 1.6.9 2.1-.7 2 3.5-1.7 1.5v1.9l1.7 1.5-2 3.5-2.1-.7-1.6.9-.4 2.3h-4l-.4-2.3-1.6-.9-2.1.7-2-3.5 1.7-1.5v-1.9L3.9 9.3l2-3.5L8 6.5l1.6-.9L10 3.4Z"></path>
+        </svg>
+      </button>
+    </nav>
+
+    <main class="facet-panel" aria-label="关于" data-i18n-label="aboutPage" tabindex="-1">
+      <div class="facet-shards" role="group" aria-label="关于页面分类" data-i18n-label="categories">
+        <button class="facet-shard" type="button" data-shard="night" data-section="about-me">
+          <img src="./media/portfolio/work-01.webp" alt="">
+          <span class="facet-shard-label" data-i18n="aboutMe">关于我</span>
+        </button>
+        <button class="facet-shard" type="button" data-shard="portrait" data-section="portfolio">
+          <img src="./media/portfolio-cover.webp" alt="">
+          <span class="facet-shard-label" data-i18n="portfolio">作品集</span>
+        </button>
+        <button class="facet-shard" type="button" data-shard="sunset" data-section="open-source">
+          <img src="./media/home-oregon-sunset.jpg" alt="">
+          <span class="facet-shard-label" id="open-source-label" data-i18n="openSource">开源项目</span>
+        </button>
+        <button class="facet-shard" type="button" data-shard="coast" data-section="research">
+          <img src="./media/home-oregon-coast.webp" alt="">
+          <span class="facet-shard-label" data-i18n="research">研究方向</span>
+        </button>
+        <button class="facet-shard" type="button" data-shard="day" data-section="contact">
+          <img src="./media/contact-phone.jpg" alt="">
+          <span class="facet-shard-label" data-i18n="contact">联系我</span>
+        </button>
+      </div>
+      <div class="facet-content"></div>
+    </main>
+  </div>
+
+  <div class="facet-loader">
+    <div class="facet-loader-glass" aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span>
+      <img class="facet-loader-avatar" src="./media/xigua-portrait.webp" width="384" height="384" alt="">
+    </div>
+    <div class="facet-loader-progress" role="progressbar" aria-label="关于页加载进度" data-i18n-label="loadingProgress"><span></span></div>
+    <span role="status" data-i18n="loading">正在加载 Facet</span>
+  </div>
+
+  <section class="facet-paper" id="paper" aria-labelledby="paper-title">
+    <div class="project-edge-blur" aria-hidden="true"><span></span><span></span><span></span></div>
+    <canvas class="facet-back-glass" aria-hidden="true" hidden></canvas>
+    <a class="facet-back" href="#hero"><span data-i18n="backToGallery">← 返回</span><span data-i18n="portfolioBackToGlobe">← 回到地球</span></a>
+    <article class="paper-column">
+      <h2 id="paper-title" tabindex="-1" data-i18n="paperTitle">实时玻璃的五个术语</h2>
+      <p><strong data-i18n="iridescence">虹彩强度</strong> — <span data-i18n="iridescenceText">薄膜会随观察角度反射不同颜色，让移动的高光呈现变化的色谱。</span></p>
+      <p><strong data-i18n="refraction">折射率</strong> — <span data-i18n="refractionText">描述光在介质中减速的比率，决定光线在玻璃表面偏折的程度。</span></p>
+      <p><strong data-i18n="dispersion">色散</strong> — <span data-i18n="dispersionText">折射率随波长而变，使白光分成不同颜色。</span></p>
+      <p><strong data-i18n="transmission">透射</strong> — <span data-i18n="transmissionText">指穿过材料的光。色调与厚度影响到达另一侧的光量。</span></p>
+      <p><strong data-i18n="roughness">粗糙度</strong> — <span data-i18n="roughnessText">表面的微小起伏会散射光线，把锐利反射变成柔和而宽广的高光。</span></p>
+    </article>
+    <article class="paper-column" hidden>
+      <h2 id="section-title" tabindex="-1"></h2>
+      <p data-section-placeholder>Text</p>
+      <ul class="open-source-projects" id="open-source-projects" role="list" tabindex="-1" aria-labelledby="open-source-label" hidden>
+        <li data-project="XiGua">
+          <a class="facet-strip open-source-row" href="https://github.com/dyxiguajun/XiGua" target="_blank" rel="noopener">
+            <span class="open-source-copy">
+              <span class="open-source-name" data-print>XiGua</span>
+              <span class="open-source-description" data-print data-i18n="projectXigua">用 Vue 和 Python 搭建的个人主页与 Markdown 博客。</span>
+            </span>
+            <span class="open-source-arrow" data-print aria-hidden="true">↗</span>
+          </a>
+        </li>
+        <li data-project="Progress">
+          <a class="facet-strip open-source-row" href="https://github.com/dyxiguajun/Progress" target="_blank" rel="noopener">
+            <span class="open-source-copy">
+              <span class="open-source-name" data-print>Progress</span>
+              <span class="open-source-description" data-print data-i18n="projectProgress">在本地查看目标进度、倒计时和 HTTP 指标。</span>
+            </span>
+            <span class="open-source-arrow" data-print aria-hidden="true">↗</span>
+          </a>
+        </li>
+        <li data-project="bili-cc-server">
+          <a class="facet-strip open-source-row" href="https://github.com/dyxiguajun/bili-cc-server" target="_blank" rel="noopener">
+            <span class="open-source-copy">
+              <span class="open-source-name" data-print>bili-cc-server</span>
+              <span class="open-source-description" data-print data-i18n="projectBiliServer">在 NAS 或 Linux 上自托管 Bili CC，通过网页、Chrome 或 Android 提取 B 站字幕。</span>
+            </span>
+            <span class="open-source-arrow" data-print aria-hidden="true">↗</span>
+          </a>
+        </li>
+        <li data-project="streamer-voice-animator">
+          <a class="facet-strip open-source-row" href="https://github.com/dyxiguajun/streamer-voice-animator" target="_blank" rel="noopener">
+            <span class="open-source-copy">
+              <span class="open-source-name" data-print>streamer-voice-animator</span>
+              <span class="open-source-description" data-print data-i18n="projectVoiceAnimator">用声音驱动 PNG 头像，并在漫画气泡里实时显示字幕。</span>
+            </span>
+            <span class="open-source-arrow" data-print aria-hidden="true">↗</span>
+          </a>
+        </li>
+        <li data-project="gptch-search-mcp">
+          <a class="facet-strip open-source-row" href="https://github.com/dyxiguajun/gptch-search-mcp" target="_blank" rel="noopener">
+            <span class="open-source-copy">
+              <span class="open-source-name" data-print>gptch-search-mcp</span>
+              <span class="open-source-description" data-print data-i18n="projectGptch">在 MCP 客户端搜索中文社区，阅读帖子和 B 站字幕。</span>
+            </span>
+            <span class="open-source-arrow" data-print aria-hidden="true">↗</span>
+          </a>
+        </li>
+        <li data-project="bili-cc-extractor">
+          <a class="facet-strip open-source-row" href="https://github.com/dyxiguajun/bili-cc-extractor" target="_blank" rel="noopener">
+            <span class="open-source-copy">
+              <span class="open-source-name" data-print>bili-cc-extractor</span>
+              <span class="open-source-description" data-print data-i18n="projectBiliExtractor">在本地粘贴 B 站视频链接，复制字幕或下载 SRT 文件。</span>
+            </span>
+            <span class="open-source-arrow" data-print aria-hidden="true">↗</span>
+          </a>
+        </li>
+        <li data-project="NAS-Photo-Intelligence">
+          <a class="facet-strip open-source-row" href="https://github.com/dyxiguajun/NAS-Photo-Intelligence" target="_blank" rel="noopener">
+            <span class="open-source-copy">
+              <span class="open-source-name" data-print>NAS-Photo-Intelligence</span>
+              <span class="open-source-description" data-print data-i18n="projectPhotoIntelligence">以只读方式索引 NAS 照片，查找重复照片和视觉相似的照片。</span>
+            </span>
+            <span class="open-source-arrow" data-print aria-hidden="true">↗</span>
+          </a>
+        </li>
+        <li data-project="autotype-site">
+          <a class="facet-strip open-source-row" href="https://github.com/dyxiguajun/autotype-site" target="_blank" rel="noopener">
+            <span class="open-source-copy">
+              <span class="open-source-name" data-print>autotype-site</span>
+              <span class="open-source-description" data-print data-i18n="projectAutotype">Windows 本地打字模拟器 AutoType 的产品与政策网站。</span>
+            </span>
+            <span class="open-source-arrow" data-print aria-hidden="true">↗</span>
+          </a>
+        </li>
+        <li data-project="autoclip">
+          <a class="facet-strip open-source-row" href="https://github.com/dyxiguajun/autoclip" target="_blank" rel="noopener">
+            <span class="open-source-copy">
+              <span class="open-source-name" data-print>autoclip</span>
+              <span class="open-source-description" data-print data-i18n="projectAutoclip">用 OpenCV 检测视频切镜，再通过 FFmpeg 导出片段。</span>
+            </span>
+            <span class="open-source-arrow" data-print aria-hidden="true">↗</span>
+          </a>
+        </li>
+        <li data-project="openclaw-launcher">
+          <a class="facet-strip open-source-row" href="https://github.com/dyxiguajun/openclaw-launcher" target="_blank" rel="noopener">
+            <span class="open-source-copy">
+              <span class="open-source-name" data-print>openclaw-launcher</span>
+              <span class="open-source-description" data-print data-i18n="projectOpenclaw">用于查看和控制本地 OpenClaw 网关的 Windows 桌面原型。</span>
+            </span>
+            <span class="open-source-arrow" data-print aria-hidden="true">↗</span>
+          </a>
+        </li>
+      </ul>
+      <div class="xi-story" id="xi-story" hidden>
+        <nav class="story-chapters" aria-label="关于我章节" data-i18n-label="storyNavigation">
+          <a href="#story-intro" data-i18n="aboutMe">关于我</a>
+          <a href="#story-profile" data-i18n="storyProfile">档案</a>
+          <a href="#story-thoughts" data-i18n="storyThoughts">想法</a>
+          <a href="#story-experience" data-i18n="storyExperience">经历</a>
+          <a href="#story-website" data-i18n="storyWebsite">网站</a>
+        </nav>
+
+        <section class="story-chapter story-intro" id="story-intro" aria-labelledby="story-title">
+          <div class="story-glass" data-story-glass>
+            <div class="story-intro-copy">
+              <h2 id="story-title" tabindex="-1" lang="en">Hi, I’m XiGua.</h2>
+              <p class="story-lede" data-i18n="storyIntro">我是西瓜。也叫西Gua君、Larry Chancen。</p>
+              <p data-i18n="storySchool">我在美国俄勒冈州立大学（Oregon State University）读计算机科学本科。</p>
+              <p data-i18n="storyBio">我的兴趣比专业范围宽得多。从计算机技术到绘画、剪辑、编曲和数字艺术，我喜欢借助 Agent，把天马行空的想法变成现实 ;D</p>
+              <blockquote data-i18n="storyMotto">技术是工具，艺术是表达，而好奇心是这一切的起点。</blockquote>
+              <strong class="story-signature">Chancen, Chance × N</strong>
+            </div>
+            <figure class="story-portrait"><img src="./media/xigua-portrait.webp" width="384" height="384" alt="西瓜的虚拟角色形象" data-i18n-alt="storyPortrait"></figure>
+          </div>
+        </section>
+
+        <section class="story-chapter story-profile" id="story-profile" aria-labelledby="story-profile-title">
+          <div class="story-glass" data-story-glass>
+            <h2 id="story-profile-title" tabindex="-1" data-i18n="storyProfileTitle">个人档案</h2>
+            <div class="story-profile-grid">
+              <div>
+                <h3 data-i18n="storyEducation">教育背景</h3>
+                <img class="story-osu" src="./media/oregon-state-logo.svg" width="185" height="60" alt="Oregon State University" loading="lazy">
+                <p data-i18n="storyDegree">计算机科学本科</p>
+              </div>
+              <div>
+                <h3 data-i18n="storyBased">坐标</h3>
+                <p class="story-location">Corvallis, Oregon, USA</p>
+                <p data-i18n="storyTime">美国俄勒冈州科瓦利斯 · 太平洋时间</p>
+                <details class="story-map" data-story-map>
+                  <summary data-i18n="storyMap">打开交互地图</summary>
+                  <div class="story-map-viewport"></div>
+                  <a href="https://www.openstreetmap.org/?mlat=44.5645&amp;mlon=-123.2620#map=13/44.5645/-123.2620" data-i18n="storyMapLink">在 OpenStreetMap 查看</a>
+                </details>
+              </div>
+            </div>
+            <h3 data-i18n="storyInterests">兴趣</h3>
+            <ul class="story-tags" role="list">
+              <li data-i18n="storyOpenSource">开源软件</li><li data-i18n="storyAI">人工智能</li><li data-i18n="storyDigitalArt">数字艺术</li>
+              <li data-i18n="storyHardware">计算机硬件</li><li data-i18n="storyMusic">音乐编曲</li><li data-i18n="storyVFX">特效制作</li>
+              <li data-i18n="storyEditing">视频剪辑</li><li data-i18n="storyDrawing">绘画</li><li>Homelab</li>
+              <li data-i18n="storyModeling">3D 建模</li><li data-i18n="storyAutomation">自动化</li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="story-chapter story-thoughts" id="story-thoughts" aria-labelledby="story-thoughts-title">
+          <div class="story-glass" data-story-glass>
+            <h2 id="story-thoughts-title" tabindex="-1" lang="en">Driven by Curiosity.</h2>
+            <p data-i18n="storyThoughtIntro">很多兴趣始于一件新奇的事、一个突然冒出来的点子，或一个简单的需求。</p>
+            <p data-i18n="storyThoughtTools">我喜欢开源带来的自由，也喜欢把已有的技术、工具和资源重新组合，做出适合自己的解决方案。</p>
+            <blockquote data-i18n="storyThoughtLearn">比起为了学习而学习，我更喜欢一边实现想法，一边探索新的领域。</blockquote>
+          </div>
+        </section>
+
+        <section class="story-chapter story-experience" id="story-experience" aria-labelledby="story-experience-title">
+          <div class="story-glass" data-story-glass>
+            <h2 id="story-experience-title" tabindex="-1" data-i18n="storyExperienceTitle">经历与比赛履历</h2>
+            <dl class="story-timeline">
+              <div><dt>Social Media Creator</dt><dd data-i18n="storyCreator">运营着具有一定规模的社交媒体账号，持续进行内容创作。</dd></div>
+              <div><dt>2026 Fall · USCC</dt><dd data-i18n="storyUSCC">全美排名第 19 名。</dd></div>
+              <div><dt>2026 · WA DubHacks</dt><dd data-i18n="storyDubHacks">参与 Guardian Care 可穿戴健康监测项目，负责硬件及部分软件开发。</dd></div>
+            </dl>
+          </div>
+        </section>
+
+        <section class="story-chapter story-website" id="story-website" aria-labelledby="story-website-title">
+          <div class="story-glass" data-story-glass>
+            <h2 id="story-website-title" tabindex="-1" lang="en">Welcome to This Little Corner of the Internet.</h2>
+            <div class="story-website-copy">
+              <p data-i18n="storyWebsiteIntro">Home 最初诞生于一个很简单的想法：</p>
+              <blockquote data-i18n="storyWebsiteQuestion">为什么不能拥有一个真正属于自己的互联网首页？</blockquote>
+              <p data-i18n="storyWebsiteGrowth">从浏览器的起始页，到个人作品的展示空间，再到承载各种想法与实验的地方，它也随着我的兴趣不断演变。</p>
+              <p class="story-work" lang="en">Always a work in progress.</p>
+            </div>
+          </div>
+        </section>
+        <footer class="story-chapter story-finale" aria-label="Chance times N">
+          <div class="story-glass" data-story-glass>
+            <strong class="story-slogan" lang="en">Chance <span aria-hidden="true">✶</span> N</strong>
+            <p data-i18n="storyBye">欢迎再次光顾～</p>
+          </div>
+        </footer>
+      </div>
+      <div class="xi-portfolio" id="xi-portfolio" hidden>
+        <header class="portfolio-cover" aria-labelledby="portfolio-title">
+          <h2 class="portfolio-cover-title" id="portfolio-title" tabindex="-1" data-i18n="portfolioCoverTitle">西瓜的作品</h2>
+          <a class="portfolio-explore" href="#portfolio-images">
+            <span data-i18n="portfolioExplore">向下浏览</span>
+            <span class="portfolio-explore-arrow" aria-hidden="true">↓</span>
+          </a>
+        </header>
+        <nav class="portfolio-nav" aria-label="作品展区" data-i18n-label="portfolioZones">
+          <a href="#portfolio-images" data-i18n="portfolioImages">图片</a>
+          <a href="#portfolio-video" data-i18n="portfolioVideos">视频</a>
+          <a href="#portfolio-more" data-i18n="portfolioMore">其他</a>
+        </nav>
+        <section class="portfolio-images" id="portfolio-images" aria-labelledby="portfolio-image-title">
+          <div class="portfolio-stage">
+            <h3 class="portfolio-visually-hidden" id="portfolio-image-title" tabindex="-1" data-i18n="portfolioImageTitle">图片展区</h3>
+            <canvas class="portfolio-lens" tabindex="0" data-i18n-label="portfolioCanvas" aria-label="点击图片展开网格，再点击查看。也可用方向键和 Enter 浏览。"></canvas>
+            <p class="portfolio-load" role="status" data-i18n="portfolioLoading" hidden>正在加载画作</p>
+          </div>
+        </section>
+        <section class="portfolio-reserved" id="portfolio-video" aria-labelledby="portfolio-video-title">
+          <div class="portfolio-reserved-glass">
+            <span class="portfolio-video-mark" aria-hidden="true">▷</span>
+            <h3 id="portfolio-video-title" data-i18n="portfolioVideoTitle">视频展区</h3>
+            <p data-i18n="portfolioVideoEmpty">视频待上传</p>
+          </div>
+        </section>
+        <section class="portfolio-reserved" id="portfolio-more" aria-labelledby="portfolio-more-title">
+          <div class="portfolio-reserved-glass">
+            <span class="portfolio-more-mark" aria-hidden="true">◇</span>
+            <h3 id="portfolio-more-title" data-i18n="portfolioMoreTitle">其他展区</h3>
+            <p data-i18n="portfolioMoreEmpty">为后续作品留出的空间</p>
+          </div>
+        </section>
+        <dialog class="portfolio-focus" aria-labelledby="portfolio-focus-title">
+          <div class="portfolio-focus-space">
+            <div class="portfolio-focus-object" tabindex="0" aria-keyshortcuts="Enter Space" autofocus>
+              <div class="portfolio-focus-card">
+                <div class="portfolio-focus-face portfolio-focus-face--front">
+                  <img class="portfolio-focus-front" alt="">
+                  <h3 class="portfolio-focus-caption" id="portfolio-focus-title"></h3>
+                </div>
+                <div class="portfolio-focus-face portfolio-focus-face--back">
+                  <img class="portfolio-focus-back" alt="" hidden>
+                  <span class="portfolio-paper-mark" aria-hidden="true" hidden>XG_LarryChancen</span>
+                  <span class="portfolio-focus-caption" aria-hidden="true"></span>
+                </div>
+                <span class="portfolio-focus-rim portfolio-focus-rim--top" aria-hidden="true"></span>
+                <span class="portfolio-focus-rim portfolio-focus-rim--bottom" aria-hidden="true"></span>
+                <span class="portfolio-focus-rim portfolio-focus-rim--left" aria-hidden="true"></span>
+                <span class="portfolio-focus-rim portfolio-focus-rim--right" aria-hidden="true"></span>
+              </div>
+            </div>
+          </div>
+        </dialog>
+      </div>
+    </article>
+    <article class="paper-column friend-links-panel" id="friend-links" tabindex="-1" aria-labelledby="friend-links-trigger" hidden>
+      <div class="friend-universe-track">
+        <div class="friend-universe">
+          <div class="friend-universe-haze" aria-hidden="true"></div>
+          <div class="friend-universe-field">
+            <span class="friend-universe-scrim" aria-hidden="true"></span>
+          </div>
+          <div class="friend-universe-tools" hidden>
+            <button type="button" data-friend-flip aria-pressed="false">翻转</button>
+            <button type="button" data-friend-close>返回卡片</button>
+          </div>
+          <a class="friend-universe-visit" data-friend-visit aria-label="访问网站" target="_blank" rel="noopener" hidden>→</a>
+          <button class="friend-list-jump" type="button">列表 ↓</button>
+        </div>
+      </div>
+      <ul class="facet-friend-links" role="list">
+        <li data-friend-site="07210700.xyz">
+          <a class="facet-strip friend-link-row" href="https://www.07210700.xyz/">
+            <img class="friend-link-avatar" src="./media/friend-07210700.webp" width="34" height="34" alt="">
+            <span class="friend-link-copy">
+              <span class="friend-link-name" data-print>无人角落 / 皮梦的个人主页</span>
+              <span class="friend-link-domain" data-print>07210700.xyz</span>
+            </span>
+            <span class="friend-link-arrow" data-print aria-hidden="true">→</span>
+          </a>
+        </li>
+        <li>
+          <a class="facet-strip friend-link-row" aria-disabled="true">
+            <span class="friend-link-avatar" aria-hidden="true"></span>
+            <span class="friend-link-copy">
+              <span class="friend-link-name" data-print data-i18n="friendSiteB">站点 B</span>
+              <span class="friend-link-domain" data-print>site-b.example</span>
+            </span>
+            <span class="friend-link-arrow" data-print aria-hidden="true">→</span>
+          </a>
+        </li>
+        <li>
+          <a class="facet-strip friend-link-row" aria-disabled="true">
+            <span class="friend-link-avatar" aria-hidden="true"></span>
+            <span class="friend-link-copy">
+              <span class="friend-link-name" data-print data-i18n="friendSiteC">站点 C</span>
+              <span class="friend-link-domain" data-print>site-c.example</span>
+            </span>
+            <span class="friend-link-arrow" data-print aria-hidden="true">→</span>
+          </a>
+        </li>
+        <li>
+          <a class="facet-strip friend-link-row" aria-disabled="true">
+            <span class="friend-link-avatar" aria-hidden="true"></span>
+            <span class="friend-link-copy">
+              <span class="friend-link-name" data-print data-i18n="friendSiteD">站点 D</span>
+              <span class="friend-link-domain" data-print>site-d.example</span>
+            </span>
+            <span class="friend-link-arrow" data-print aria-hidden="true">→</span>
+          </a>
+        </li>
+        <li>
+          <a class="facet-strip friend-link-row" aria-disabled="true">
+            <span class="friend-link-avatar" aria-hidden="true"></span>
+            <span class="friend-link-copy">
+              <span class="friend-link-name" data-print data-i18n="friendSiteE">站点 E</span>
+              <span class="friend-link-domain" data-print>site-e.example</span>
+            </span>
+            <span class="friend-link-arrow" data-print aria-hidden="true">→</span>
+          </a>
+        </li>
+      </ul>
+    </article>
+  </section>
+
+  <dialog class="facet-studio" id="facet-studio" aria-labelledby="studio-title">
+    <span class="studio-pointer-surface" aria-hidden="true"><span class="studio-pointer-glow"></span></span>
+    <header class="studio-header">
+      <h2 id="studio-title" data-i18n="settings">设置</h2>
+      <button class="studio-close" type="button" data-close-studio aria-label="关闭" data-i18n-label="close" autofocus>×</button>
+    </header>
+    <div class="studio-controls">
+      <fieldset class="studio-fields">
+        <legend data-i18n="glassMaterial">玻璃材质</legend>
+        <div class="studio-range">
+          <label for="studio-roughness" data-i18n="roughness">粗糙度</label>
+          <output for="studio-roughness">0.36</output>
+          <input id="studio-roughness" type="range" name="roughness" min="0.08" max="0.85" step="0.01" value="0.36">
+        </div>
+        <div class="studio-range">
+          <label for="studio-iridescence" data-i18n="iridescence">虹彩强度</label>
+          <output for="studio-iridescence">0.55</output>
+          <input id="studio-iridescence" type="range" name="iridescence" min="0" max="1" step="0.01" value="0.55">
+        </div>
+      </fieldset>
+      <fieldset class="studio-fields studio-language">
+        <legend data-i18n="language">语言</legend>
+        <div class="studio-language-options">
+          <label><input type="radio" name="language" value="zh-CN" checked><span lang="zh-CN">中文</span></label>
+          <label><input type="radio" name="language" value="en"><span lang="en">English</span></label>
+        </div>
+      </fieldset>
+    </div>
+  </dialog>
+</body>
+</html>
