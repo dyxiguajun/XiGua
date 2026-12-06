@@ -38,7 +38,7 @@ export function createFriendStars() {
           * (.73 + .27 * sin(clock * (1.2 + tone) + tone * 46.));
         tint = tone;
         gl_Position = vec4(projected, .95, 1.);
-        gl_PointSize = resolution * (1.7 + 3.35 * (1. - depth) * tone + streak * 26.);
+        gl_PointSize = resolution * (2. + 3.75 * (1. - depth) * tone + streak * 26.);
       }
     `,
     fragmentShader: `

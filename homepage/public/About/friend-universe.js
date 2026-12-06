@@ -197,10 +197,11 @@ export function attachFriendUniverse(viewport, panel, motion) {
     const previousX = panX, previousY = panY;
     panX = motion.matches ? (cameraX.value = targetX) : stepSpring(cameraX, targetX, dt);
     panY = motion.matches ? (cameraY.value = targetY) : stepSpring(cameraY, targetY, dt);
-    const fieldWidth = Math.min(330, width * .25, height * .43);
+    const wideField = smooth(clamp((Math.sqrt(width * height) - 1250) / 590, 0, 1));
+    const fieldWidth = Math.min(mix(330, 372, wideField), width * .25, height * .43);
     const focusWidth = Math.min(540, width * .64, height * 1.02);
-    const periodX = width * .74;
-    const periodY = height * .70;
+    const periodX = width * mix(.74, .66, wideField);
+    const periodY = height * mix(.70, .63, wideField);
     const worldX = panX + time * 16, worldY = panY + time * 7;
     const column = Math.floor((width / 2 - worldX) / periodX);
     const line = Math.floor((height / 2 - worldY) / periodY);
@@ -293,7 +294,7 @@ export function attachFriendUniverse(viewport, panel, motion) {
         const rollAngle = (card.drift.roll + Math.sin(card.sway * .55) * 4) * idle;
         const facePitch = pitch.value * card.focus;
         const turnAngle = focused || returning === card ? turn.value + yaw.value : 0;
-        const lift = card.focus * 42 + card.hover * 11 + idle * (card.drift.size - 1) * 170;
+        const lift = card.focus * 42 + card.hover * 11 + idle * ((card.drift.size - 1) * 170 + wideField * 38);
         button.style.width = `${w}px`;
         button.style.height = `${h}px`;
         button.style.fontSize = `${fontSize}px`;

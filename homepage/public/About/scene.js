@@ -3,7 +3,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { centerOf, clamp, clipCellToDisk, groupTriangleCorners, homography, insetPolygon, interpolateTriangleCorners, liveCells } from "./geometry.js";
 import { createPrint } from "./print.js";
 import { MAX_SHARD_FLIGHT_SPEED, randomFlightTiming, stepSpring as spring } from "./motion.js";
-import { createFriendStars } from "./friend-stars.js?v=parallax";
+import { createFriendStars } from "./friend-stars.js?v=wide-field";
 import { createFriendBillboards } from "./friend-billboards.js";
 
 const RADIANS = Math.PI / 180;
@@ -364,6 +364,7 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
   const slabPoint = new THREE.Vector3();
   const slabNormal = new THREE.Vector3();
   const tipPoint = new THREE.Vector3();
+  const friendRowTip = new THREE.Vector2();
   const hitPoint = new THREE.Vector3();
   const quaternion = new THREE.Quaternion();
   const tumble = new THREE.Quaternion();
@@ -819,14 +820,15 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
     piece.rim.material.color.setHSL(.69 + .09 * tip, .32 + .2 * lift, .80);
   }
 
-  function hoverPose(piece, dt, raised, strength = 1) {
-    if (raised) piece.node.worldToLocal(tipPoint);
+  function hoverPose(piece, dt, raised, strength = 1, localPoint) {
+    if (raised && !localPoint) piece.node.worldToLocal(tipPoint);
+    const point = localPoint ?? tipPoint;
     const isNav = piece === navPiece;
     const cap = isNav ? 6 : 50;
     const tipAmount = (isNav ? .15 : 1) * strength;
     const z = spring(piece.lift, raised ? cap * scale * strength : 0, dt);
-    const x = spring(piece.tipX, raised ? clamp(-tipPoint.y / (120 * scale), -.24, .24) * tipAmount : 0, dt);
-    const y = spring(piece.tipY, raised ? clamp(tipPoint.x / (150 * scale), -.24, .24) * tipAmount : 0, dt);
+    const x = spring(piece.tipX, raised ? clamp(-point.y / (120 * scale), -.24, .24) * tipAmount : 0, dt);
+    const y = spring(piece.tipY, raised ? clamp(point.x / (150 * scale), -.24, .24) * tipAmount : 0, dt);
     applyGlassFinish(piece, clamp(z / (cap * scale)), y);
     return { x, y, z };
   }
@@ -952,10 +954,11 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
     void renderer.compileAsync(group, camera, scene).catch(() => {});
   }
 
-  function drawFriendSheets(cards) {
+  function drawFriendSheets(cards, dt) {
     focusedFriend = undefined;
     const sorted = cards.toSorted((a, b) => (a.depth ?? a.lift) - (b.depth ?? b.lift));
     const band = .42 / Math.max(1, sorted.length);
+    const canHoverRow = pointerPresent && touchPointer === undefined && !studioDialog.open;
     let solidCount = 0;
     sorted.forEach((card, layer) => {
       const depthBand = .84 - band * layer;
@@ -969,17 +972,25 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
       const baseWidth = card.rowArt ? 768 : 320;
       const baseHeight = card.rowArt ? 60 : 180;
       setFriendShape(piece, baseWidth, baseHeight);
+      let rowPose;
+      if (card.assembled) {
+        // Keep the link's hit area still while its glass and ink tilt together.
+        const raised = canHoverRow && card.card.row.matches(":hover");
+        if (raised) friendRowTip.set((mouse.x + 1) * width / 2 - card.x, card.y - (1 - mouse.y) * height / 2);
+        rowPose = hoverPose(piece, dt, raised, .8, friendRowTip);
+      } else {
+        applyGlassFinish(piece, Math.max(card.hover * .7, card.focused ? .48 : 0), card.yaw * RADIANS);
+      }
+      const lift = card.lift + (rowPose?.z ?? 0);
       const zoom = 1 - card.lift / camera.position.z;
       piece.node.visible = true;
-      piece.node.position.set((card.x - width / 2) * zoom, (height / 2 - card.y) * zoom, card.lift);
+      piece.node.position.set((card.x - width / 2) * zoom, (height / 2 - card.y) * zoom, lift);
       piece.node.scale.set(card.w / baseWidth * zoom, card.h / baseHeight * zoom, Math.min(1.2, card.w / baseWidth));
-      piece.node.rotation.set(-card.pitch * RADIANS, card.yaw * RADIANS, -card.roll * RADIANS);
-      piece.friendDepth.friendCenter.value = card.lift - camera.position.z;
+      piece.node.rotation.set(rowPose?.x ?? -card.pitch * RADIANS, rowPose?.y ?? card.yaw * RADIANS, -card.roll * RADIANS);
+      piece.friendDepth.friendCenter.value = lift - camera.position.z;
       piece.friendDepth.friendBand.value = depthBand;
       piece.friendDepth.friendSpan.value = band * .43;
       if (card.focused || card.previewArrow > 0) focusedFriend = piece;
-      const hover = card.assembled && hovering === piece.order ? .52 : card.hover * .7;
-      applyGlassFinish(piece, Math.max(hover, card.focused ? .48 : 0), card.yaw * RADIANS);
       piece.glass.material.opacity = opacity;
       piece.glass.material.depthWrite = opacity > .15;
       piece.rim.material.opacity *= opacity;
@@ -1225,11 +1236,10 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
       ? friendUniverse.getSheets() : [];
     stars.update(friendDesktop && document.documentElement.hasAttribute("data-friend-view")
       ? friendUniverse.getAtmosphere() : null, width / height, renderer.getPixelRatio());
-    drawFriendSheets(floatingCards);
+    drawFriendSheets(floatingCards, dt);
     if (movingPointer && (touchPointer !== undefined || wake > .3)) {
       const detailPieces = storyOpen ? storyCards : stripsOpen ? activeGroup : undefined;
       const targets = friendDesktop ? [] : detailPieces?.filter(({ piece }) => piece.node.visible).map(({ piece }) => piece.glass);
-      if (floatingCards.length && targets) targets.push(...friendSheets.filter(piece => piece.node.visible).map(piece => piece.glass));
       if (targets && keepNavigation) targets.unshift(navPiece.glass);
       pick(targets);
     }

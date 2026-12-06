@@ -2,7 +2,7 @@ import { applyLanguage, savedLanguage } from "./locale.js";
 import { attachStudio } from "./studio.js";
 import { attachStory } from "./story.js";
 import { attachPortfolio } from "./portfolio.js?v=column-drift-slow";
-import { attachFriendUniverse } from "./friend-universe.js?v=lightweight-entrance";
+import { attachFriendUniverse } from "./friend-universe.js?v=wide-field";
 import { randomFlightTiming } from "./motion.js";
 
 const root = document.documentElement;
@@ -486,7 +486,7 @@ async function enableGraphics() {
   pending = attempt;
   try {
     const resources = [
-      import("./scene.js?v=friend-preview-bounds"),
+      import("./scene.js?v=friend-row-hover-wide-field"),
       Promise.all([document.fonts.load("500 48px Inter"), document.fonts.load("650 14px Inter"),
         document.fonts.load("500 72px Unbounded")]),
       artReady,
