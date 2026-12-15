@@ -10,9 +10,10 @@ The MIT license is available in public/licenses/imsyy-home.txt.
 }
 
 :root {
-  color-scheme: dark;
-  font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  color-scheme: light dark;
+  font-family: var(--xigua-font-sans, system-ui, sans-serif);
   color: #fff;
+  background: #142322;
 }
 
 *,
@@ -32,6 +33,7 @@ p {
   position: relative;
   isolation: isolate;
   display: grid;
+  grid-template-rows: 1fr auto;
   min-height: 100vh;
   min-height: 100svh;
 }
@@ -72,29 +74,20 @@ a:focus-visible {
 }
 
 .cards {
-  border: 1px solid #ffffff15;
-  border-radius: 6px;
-  background-color: #0006;
-  backdrop-filter: blur(10px);
+  color: var(--flat-ink);
+  border: 1px solid var(--flat-border);
+  border-radius: var(--xigua-radius-card);
+  background-color: var(--flat-card);
+  background-image: var(--flat-lighting);
+  box-shadow: var(--flat-shadow);
   transition:
-    background-color 0.3s,
-    transform 0.3s;
+    background-color var(--xigua-motion-panel),
+    transform var(--xigua-motion-panel) var(--xigua-ease-out);
 }
 
 @keyframes fade {
   from { opacity: 0; }
   to { opacity: 1; }
-}
-
-@keyframes fade-blur-in {
-  from {
-    filter: blur(20px) brightness(0.45);
-    transform: scale(1.15);
-  }
-  to {
-    filter: blur(0) brightness(1);
-    transform: scale(1);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

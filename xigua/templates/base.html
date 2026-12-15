@@ -9,6 +9,7 @@
   <meta name="theme-color" content="{{ site.accent }}">
   <link rel="canonical" href="{{ canonical }}">
   <link rel="icon" href="{{ url_for(site.favicon or 'assets/favicon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('assets/ui.css') }}">
   <link rel="stylesheet" href="{{ url_for('assets/style.css') }}">
   <link rel="stylesheet" href="{{ url_for('assets/pygments.css') }}">
   <style>:root { --accent: {{ site.accent }}; }</style>
@@ -49,9 +50,14 @@
         <a href="{{ url_for(item.href) }}"{% if item.href == current_nav %} aria-current="page"{% endif %}>{{ item.label }}</a>
         {% endfor %}
       </nav>
-      <button class="theme-toggle" type="button" aria-label="切换深浅色主题">
-        <span class="theme-toggle-icon" aria-hidden="true">◐</span>
-      </button>
+      <label class="theme-control xigua-control">
+        <svg class="xigua-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 2v16a8 8 0 0 1 0-16Z"/></svg>
+        <select id="theme-select" aria-label="外观">
+          <option value="auto">跟随系统</option>
+          <option value="light">浅色</option>
+          <option value="dark">深色</option>
+        </select>
+      </label>
     </div>
   </header>
 

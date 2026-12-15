@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Personal AI Farm 项目企划、跨设备协作流程和近期验收标准。">
+  <title>AI Farm · 项目企划</title>
+  <script src="preview/plan-theme.js"></script>
+  <link rel="stylesheet" href="../assets/ui.css">
+  <script type="module" src="../assets/xigua-art/scene.js"></script>
+  <link rel="stylesheet" href="preview/flow.css">
+  <link rel="stylesheet" href="plan.css">
+</head>
+<body>
+  <div class="flow" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <header class="top">
+    <a href="./" class="brand">AI Farm</a>
+    <span>项目企划</span>
+  </header>
+  <main>
+    <section class="intro" aria-labelledby="title">
+      <div class="xigua-enter">
+        <p class="status">交互原型 · 全部使用模拟数据</p>
+        <h1 id="title">Personal<br>AI Farm</h1>
+        <p class="lede">在同一个工作台判断哪台设备在线、还有多少额度、哪些任务在等你批准。Agent 在设备本地执行，NAS 保存任务状态和回执，方便断线后继续工作。</p>
+        <a class="action" href="#roadmap">查看近期验收 <span aria-hidden="true">↓</span></a>
+      </div>
+      <div class="system glass xigua-enter" aria-labelledby="system-title">
+        <h2 id="system-title">现在能做什么</h2>
+        <ol>
+          <li><strong>查看设备实况</strong><span>macOS 和 Windows 上报真实 Codex 额度、Reset 倒计时和脱敏会话摘要。采集过期时显示最后确认时间。</span></li>
+          <li><strong>登记和核对资源</strong><span>从 Resource Radar 带入候选，或粘贴资料后按标签提取字段。私有工作台独立加密保存获准登记的 API 密钥。</span></li>
+          <li><strong>试运行人工授权的任务</strong><span>在获准的 Worker 和工作目录内执行。任务池记录授权、停止和回执，并支持按既有会话与设备规则继续。</span></li>
+        </ol>
+      </div>
+    </section>
+    <section id="architecture" class="details" aria-labelledby="architecture-title">
+      <h2 id="architecture-title">跨设备如何合作</h2>
+      <div class="principles">
+        <article class="glass"><h3>认领任务</h3><p>在任务板上登记负责人、文件范围和待交接项。接手时先核对当前分支、任务状态和上次确认的结果。</p></article>
+        <article class="glass"><h3>交换代码</h3><p>NAS 上的私有 Git 仓库提供共同基准。每端使用独立分支或工作树，完成一个可复核的改动后提交和推送，接手方按提交拉取。</p></article>
+        <article class="glass"><h3>交付预览</h3><p>通过构建和基础测试后发布独立的私有 HTTPS 预览，附提交、更新时间和验收步骤。正式发布使用已有部署锁、健康检查和回滚版本。</p></article>
+      </div>
+    </section>
+    <section id="roadmap" class="details" aria-labelledby="roadmap-title">
+      <h2 id="roadmap-title">近期目标与验收</h2>
+      <ol class="roadmap glass">
+        <li><span>持续验证</span><div><h3>让设备实况可依赖</h3><p>双端持续上报，断线后显示过期和最后确认时间，恢复连接后采样继续推进。对比额度读数与数据来源，确认浏览器里的 Reset 倒计时可独立走动。</p></div></li>
+        <li><span>下一步</span><div><h3>跑完一次真实跨设备交接</h3><p>Mac 和 Windows 从同一提交创建独立分支，认领各自范围。一端提交并发布预览，另一端拉取、验收，再回传结果。原工作树与现有服务应继续可用。</p></div></li>
+        <li><span>受控试点</span><div><h3>补齐 Worker 实机验证</h3><p>用同一组测试验证授权、取消、断线、重启和回执补传。Windows 的启动与停止行为通过实机验收后，再纳入可执行范围。</p></div></li>
+        <li><span>后续</span><div><h3>验证资源分析，再扩大自动化</h3><p>当前登记使用本地标签提取。接入已授权网关后，先验证资料分析和成本上限。自动派发以有效额度、人工授权、独立租约和可核对的停止回执为前提。</p></div></li>
+      </ol>
+    </section>
+  </main>
+  <footer>设备实况与操作入口位于私有工作台。公开交互原型使用演示数据。</footer>
+  <nav class="dock xigua-dock" aria-label="企划导航">
+    <a href="#title">概览</a><a href="#architecture">协作</a><a href="#roadmap">验收</a><a href="./">演示 <span aria-hidden="true">↗</span></a>
+  </nav>
+</body>
+</html>

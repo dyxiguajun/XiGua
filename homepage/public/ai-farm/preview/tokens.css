@@ -1,0 +1,263 @@
+/* ==========================================================================
+   流光 (Flowing Light) design tokens — ColorOS 17 aesthetic recreation
+   for the Personal AI Farm control panel.
+   Reusable: import this file, then use the component classes in prototype.html.
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* Typography */
+  --font-sans: var(--xigua-font-sans);
+  --font-num: var(--xigua-font-sans);
+
+  /* Radii — ColorOS uses generous rounding */
+  --radius-card: var(--xigua-radius-card);
+  --radius-inner: var(--xigua-radius-inner);
+  --radius-capsule: var(--xigua-radius-pill);
+
+  /* Light theme: airy white base with pastel aurora */
+  --bg-base: #eef1f5;
+  --ink: #1a2230;
+  --ink-soft: #5b6779;
+  --ink-faint: #8a94a6;
+
+  --glass-bg: var(--xigua-glass);
+  --glass-bg-strong: var(--xigua-glass-strong);
+  --glass-border: var(--xigua-glass-edge);
+  --glass-shadow: var(--xigua-glass-shadow);
+  --glass-shadow-hover: 0 14px 44px rgba(31, 45, 70, 0.13);
+
+  /* Aurora blobs (light) */
+  --aurora-1: rgba(94, 168, 255, 0.55);   /* sky blue   */
+  --aurora-2: rgba(178, 148, 255, 0.45);  /* violet     */
+  --aurora-3: rgba(255, 168, 200, 0.42);  /* sakura     */
+  --aurora-4: rgba(120, 224, 178, 0.45);  /* mint       */
+  --aurora-opacity: 1;
+
+  /* Accent — fresh ColorOS-style green-teal */
+  --accent: #00b578;
+  --accent-soft: rgba(0, 181, 120, 0.14);
+  --accent-ink: #007a52;
+
+  /* Status */
+  --ok: #00b578;
+  --ok-bg: rgba(0, 181, 120, 0.13);
+  --warn: #ff9f2e;
+  --warn-bg: rgba(255, 159, 46, 0.15);
+  --danger: #f5483b;
+  --danger-bg: rgba(245, 72, 59, 0.12);
+  --info: #3a9bff;
+  --info-bg: rgba(58, 155, 255, 0.13);
+
+  /* Motion — spring-ish easings */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out: var(--xigua-ease-out);
+  --dur-fast: var(--xigua-motion-fast);
+  --dur-med: var(--xigua-motion-panel);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-base: #0e1319;
+  --ink: #e8edf4;
+  --ink-soft: #9aa7b8;
+  --ink-faint: #667385;
+
+  --glass-shadow-hover: 0 14px 44px rgba(0, 0, 0, 0.5);
+
+  /* Aurora blobs (dark) — dimmer, deeper */
+  --aurora-1: rgba(46, 110, 220, 0.4);
+  --aurora-2: rgba(120, 82, 220, 0.34);
+  --aurora-3: rgba(200, 80, 140, 0.26);
+  --aurora-4: rgba(30, 160, 120, 0.3);
+  --aurora-opacity: 0.9;
+
+  --accent: #2bd99f;
+  --accent-soft: rgba(43, 217, 159, 0.16);
+  --accent-ink: #7ff0c8;
+
+  --ok: #2bd99f;
+  --ok-bg: rgba(43, 217, 159, 0.15);
+  --warn: #ffb054;
+  --warn-bg: rgba(255, 176, 84, 0.16);
+  --danger: #ff6f64;
+  --danger-bg: rgba(255, 111, 100, 0.15);
+  --info: #64b3ff;
+  --info-bg: rgba(100, 179, 255, 0.15);
+}
+
+/* ==========================================================================
+   Aurora flowing-light background
+   ========================================================================== */
+
+.aurora {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: var(--bg-base);
+  transition: background var(--dur-med) var(--ease-out);
+}
+
+.aurora .blob {
+  position: absolute;
+  width: 55vmax;
+  height: 55vmax;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: var(--aurora-opacity);
+  will-change: transform;
+  transition: opacity var(--dur-med) var(--ease-out);
+}
+
+.aurora .blob:nth-child(1) {
+  background: var(--aurora-1);
+  top: -18%;
+  left: -12%;
+  animation: aurora-drift-1 38s ease-in-out infinite alternate;
+}
+
+.aurora .blob:nth-child(2) {
+  background: var(--aurora-2);
+  top: 8%;
+  right: -18%;
+  animation: aurora-drift-2 46s ease-in-out infinite alternate;
+}
+
+.aurora .blob:nth-child(3) {
+  background: var(--aurora-3);
+  bottom: -22%;
+  left: 12%;
+  animation: aurora-drift-3 42s ease-in-out infinite alternate;
+}
+
+.aurora .blob:nth-child(4) {
+  background: var(--aurora-4);
+  bottom: 6%;
+  right: 4%;
+  width: 40vmax;
+  height: 40vmax;
+  animation: aurora-drift-4 34s ease-in-out infinite alternate;
+}
+
+@keyframes aurora-drift-1 {
+  from { transform: translate(0, 0) scale(1); }
+  to   { transform: translate(9vw, 7vh) scale(1.15); }
+}
+
+@keyframes aurora-drift-2 {
+  from { transform: translate(0, 0) scale(1.1); }
+  to   { transform: translate(-8vw, 10vh) scale(0.95); }
+}
+
+@keyframes aurora-drift-3 {
+  from { transform: translate(0, 0) scale(0.95); }
+  to   { transform: translate(10vw, -8vh) scale(1.12); }
+}
+
+@keyframes aurora-drift-4 {
+  from { transform: translate(0, 0) scale(1); }
+  to   { transform: translate(-9vw, -6vh) scale(1.18); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora .blob:nth-child(n) { animation: none; }
+}
+
+/* ==========================================================================
+   Glass surfaces
+   ========================================================================== */
+
+.glass {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transition:
+    background var(--dur-med) var(--ease-out),
+    border-color var(--dur-med) var(--ease-out),
+    box-shadow var(--dur-med) var(--ease-out),
+    transform var(--dur-fast) var(--ease-spring);
+}
+
+.glass-hover:hover {
+  background: var(--glass-bg-strong);
+  box-shadow: var(--glass-shadow-hover);
+  transform: translateY(-2px);
+}
+
+/* ==========================================================================
+   Capsule controls
+   ========================================================================== */
+
+.capsule {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.55rem 1.15rem;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-capsule);
+  background: var(--glass-bg);
+  color: var(--ink);
+  font: 500 0.9rem/1 var(--font-sans);
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  transition:
+    transform var(--dur-fast) var(--ease-spring),
+    background var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+  user-select: none;
+}
+
+.capsule:hover { background: var(--glass-bg-strong); }
+.capsule:active { transform: scale(0.94); }
+.capsule:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.capsule-primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(0, 181, 120, 0.35);
+}
+
+.capsule-primary:hover { background: var(--accent); filter: brightness(1.06); }
+
+/* Status pill */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.22rem 0.7rem;
+  border-radius: var(--radius-capsule);
+  font: 600 0.75rem/1.4 var(--font-sans);
+}
+
+.pill::before {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.pill-ok     { color: var(--ok);     background: var(--ok-bg); }
+.pill-warn   { color: var(--warn);   background: var(--warn-bg); }
+.pill-danger { color: var(--danger); background: var(--danger-bg); }
+.pill-info   { color: var(--info);   background: var(--info-bg); }
+
+@media (max-width: 600px) {
+  .aurora .blob { filter: blur(56px); }
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .glass { background-color: var(--glass-bg-strong); }
+}

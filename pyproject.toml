@@ -44,7 +44,7 @@ Issues = "https://github.com/dyxiguajun/XiGua/issues"
 include = ["xigua*"]
 
 [tool.setuptools.package-data]
-xigua = ["templates/*.html", "static/*"]
+xigua = ["templates/*.html", "static/*", "static/noto-sans-sc-v41/*", "static/xigua-art/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

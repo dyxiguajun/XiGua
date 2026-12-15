@@ -1,3 +1,5 @@
+import { readdirSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { fileURLToPath, URL } from "node:url";
 import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vite";
@@ -24,10 +26,54 @@ const homepageSummary = {
   },
 };
 
+// Use the same relative asset tree as the blog, including the credits page’s links.
+const sharedRoot = new URL("../xigua/static/", import.meta.url);
+const sharedFiles = new Map([
+  ["ui.css", new URL("ui.css", sharedRoot)],
+  ["xigua-favicon.png", new URL("../static/assets/xigua-favicon.png", import.meta.url)],
+  ["xigua-portrait.webp", new URL("../static/assets/xigua-portrait.webp", import.meta.url)],
+]);
+for (const [directory, allowed] of [
+  ["noto-sans-sc-v41", /^(?:OFL[.]txt|font[.]css|subset-[0-9]{3}[.]woff2)$/],
+  ["xigua-art", /^[a-zA-Z0-9-]+[.](?:css|html|js|json|txt|webp|woff2)$/],
+]) {
+  for (const name of readdirSync(new URL(`${directory}/`, sharedRoot))) {
+    const path = `${directory}/${name}`;
+    if (allowed.test(name)) sharedFiles.set(path, new URL(path, sharedRoot));
+  }
+}
+
+const mimeTypes = {
+  css: "text/css", html: "text/html; charset=utf-8", js: "text/javascript", json: "application/json",
+  png: "image/png", txt: "text/plain; charset=utf-8", webp: "image/webp", woff2: "font/woff2",
+};
+const sharedUi = {
+  name: "xigua-shared-ui",
+  configureServer(server) {
+    server.middlewares.use(`${server.config.base}assets`, async (request, response, next) => {
+      const path = request.url.split("?", 1)[0].slice(1);
+      const file = sharedFiles.get(path);
+      if (!file) return next();
+      try {
+        const content = await readFile(file);
+        response.setHeader("Content-Type", mimeTypes[path.split(".").at(-1)]);
+        response.end(content);
+      } catch (error) {
+        next(error);
+      }
+    });
+  },
+  async generateBundle() {
+    await Promise.all([...sharedFiles].map(async ([path, file]) => {
+      this.addWatchFile(fileURLToPath(file));
+      this.emitFile({ type: "asset", fileName: `assets/${path}`, source: await readFile(file) });
+    }));
+  },
+};
 
 export default defineConfig({
   base: "./",
-  plugins: [vue(), homepageSummary],
+  plugins: [vue(), homepageSummary, sharedUi],
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),

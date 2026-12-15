@@ -1,0 +1,74 @@
+:root {
+  --flow-sky: #5ea8ff94;
+  --flow-violet: #b294ff80;
+  --flow-rose: #ffa8c87a;
+  --flow-mint: #78e0b287;
+  --flow-spring: cubic-bezier(.34, 1.56, .64, 1);
+}
+
+[data-theme="dark"] {
+  --flow-sky: #2e6edc80;
+  --flow-violet: #7852dc68;
+  --flow-rose: #c8508c55;
+  --flow-mint: #1ea07867;
+}
+
+.flow {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.flow i {
+  position: absolute;
+  width: 68vmax;
+  aspect-ratio: 1;
+  background: radial-gradient(ellipse at center, var(--spot), transparent 68%);
+  animation: drift var(--period) ease-in-out infinite alternate;
+}
+
+.flow i:nth-child(1) {
+  inset: -24vmax auto auto -20vmax;
+  --spot: var(--flow-sky);
+  --period: 38s;
+  --x: 9vw;
+  --y: 7vh;
+}
+
+.flow i:nth-child(2) {
+  inset: -18vmax -24vmax auto auto;
+  --spot: var(--flow-violet);
+  --period: 46s;
+  --x: -8vw;
+  --y: 10vh;
+}
+
+.flow i:nth-child(3) {
+  inset: auto auto -29vmax 3%;
+  --spot: var(--flow-rose);
+  --period: 42s;
+  --x: 10vw;
+  --y: -8vh;
+}
+
+.flow i:nth-child(4) {
+  inset: auto -17vmax -23vmax auto;
+  --spot: var(--flow-mint);
+  --period: 34s;
+  --x: -9vw;
+  --y: -6vh;
+}
+
+@keyframes drift {
+  to { transform: translate3d(var(--x), var(--y), 0) scale(1.16); }
+}
+
+@media (orientation: portrait) {
+  .flow i { width: 80vmax; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow i { animation: none; }
+}

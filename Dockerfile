@@ -21,6 +21,7 @@ RUN npm ci --ignore-scripts --no-audit --no-fund
 
 COPY homepage/ ./
 COPY static/assets/ /site/static/assets/
+COPY xigua/static/ /site/xigua/static/
 ARG SITE_URL
 RUN VITE_SITE_URL="$SITE_URL" npm run build
 

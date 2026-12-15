@@ -7,8 +7,7 @@
 <main id="main" class="wrap">
   <header class="page-head">
     <div>
-      <p class="eyebrow">Writing</p>
-      <h1>文章</h1>
+      <h1>新闻与博客</h1>
       <p class="muted">{{ posts | length }} 篇 · {{ site.description or '按时间倒序排列。' }}</p>
     </div>
     <a class="button button-ghost" href="{{ url_for('feed.xml') }}">RSS</a>
@@ -22,13 +21,17 @@
   </nav>
   {% endif %}
 
-  <div class="search-wrap">
-    <label class="sr-only" for="search">搜索文章</label>
-    <input id="search" type="search" placeholder="搜索标题、摘要或标签…" autocomplete="off" spellcheck="false">
-    <kbd class="search-hint" aria-hidden="true">/</kbd>
-  </div>
-
   {% if posts %}
+  <section class="blog-module search-module" aria-label="筛选文章">
+    <form class="search-wrap" role="search">
+      <label class="sr-only" for="search">搜索文章</label>
+      <svg class="xigua-icon" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></g></svg>
+      <input id="search" type="search" name="q" placeholder="搜索标题、摘要或标签…" autocomplete="off" spellcheck="false">
+      <button class="button clear-search" type="reset" hidden>清除</button>
+      <kbd class="search-hint" aria-hidden="true">/</kbd>
+    </form>
+    <p id="search-count" class="search-count" role="status" hidden></p>
+  </section>
   <ul class="post-list post-list-full" id="post-list">
     {% for post in posts %}
     <li class="post-item" data-search="{{ (post.title ~ ' ' ~ post.excerpt ~ ' ' ~ post.tags | join(' ')) | lower }}">
@@ -37,7 +40,7 @@
           <time datetime="{{ post.date.isoformat() }}">{{ post.date | datefmt }}</time>
           <span class="post-reading">{{ post.reading_minutes }} 分钟</span>
         </div>
-        <h3>{{ post.title }}</h3>
+        <h2>{{ post.title }}</h2>
         <p>{{ post.excerpt }}</p>
         {% if post.tags %}
         <ul class="tags" aria-label="文章标签">

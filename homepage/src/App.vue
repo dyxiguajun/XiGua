@@ -1,11 +1,11 @@
 <template>
-  <Background />
   <main id="main" class="container">
     <section class="all" aria-label="西瓜的个人主页">
       <MainLeft />
       <MainRight />
     </section>
   </main>
+  <Background />
 </template>
 
 <script setup>

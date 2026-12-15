@@ -54,7 +54,6 @@ onBeforeUnmount(() => window.clearInterval(timeInterval));
     line-height: 1.4;
 
     time {
-      font-family: ui-monospace, "SF Mono", Menlo, monospace;
       font-size: clamp(1.55rem, 3.6vw, 2.65rem);
       font-weight: 650;
       font-variant-numeric: tabular-nums;
@@ -62,7 +61,7 @@ onBeforeUnmount(() => window.clearInterval(timeInterval));
     }
 
     .time-label {
-      color: #dde8e6;
+      color: var(--flat-muted);
       font-size: 0.875rem;
     }
   }

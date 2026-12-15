@@ -235,6 +235,38 @@ xigua build --base-url https://preview.example.com
 
 适合预览环境或临时部署到子路径。
 
+## 壁纸 API 与图源校验
+
+Vue 首页、博客和 AI Farm 都使用同源资源，不把访客请求直接发送到外部壁纸站。打开页面时，客户端从清单按明暗、构图和最近的选择抽图。首选图加载失败时尝试其他候选；无法读取清单时保留原有底图或渐变。
+
+| 资源 | Compose | GitHub Pages / 静态托管 |
+| --- | --- | --- |
+| `assets/xigua-art/catalogue.json` | JSON 清单，带随机推荐头 `X-XiGua-Wallpaper` | 同一份清单，由客户端抽图 |
+| `assets/xigua-art/credits.html` | 作品与字体署名 | 相同 |
+| `GET /api/wallpaper` | `302` 到一张站内 WebP，`Link` 头指向作品署名 | 不提供服务器路由 |
+
+下面的请求只用于本机 Compose，重定向本身不记录历史，两次直接请求可能抽中同一张图。
+
+```sh
+curl -sSI http://127.0.0.1:18880/api/wallpaper
+curl -fsSL http://127.0.0.1:18880/api/wallpaper -o wallpaper.webp
+```
+
+### 添加或更换插画
+
+1. 在 [Openverse](https://api.openverse.org/v1/images/)、[Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Pepper%26Carrot) 或作者官网核对作者、内容、原始文件与再分发许可。不要直接把未经检查的外链放进页面。
+2. 将图片转为 WebP。短边至少 1080 像素、长边至少 1920 像素。按照[清单](../xigua/static/xigua-art/catalogue.json)记录原作链接、来源 ID、原始与转码摘要、明暗、焦点、尺寸和署名。
+3. 同步 [Nginx](../deploy/nginx.conf) 的 `split_clients` 图名与权重。若调整作者或许可，更新署名页和项目说明。运行下面的检查，提交时附上作者与许可链接。
+
+```sh
+python scripts/export_art.py --check
+python scripts/export_art.py --check --verify-sources
+python -m pytest
+node --test homepage/tests/*.test.js
+```
+
+第一条在本地核对文件名、许可字段、WebP 摘要和抽样范围；第二条还会联网比对 Commons 文件指纹与 Openverse 授权记录，不会自动导入作品。[Krita 插画](https://krita.org/en/about/mascot/)的授权须人工复核。
+
 ## 自定义样式
 
 优先使用 `static/` 覆盖，而不是改包内文件：

@@ -58,6 +58,8 @@ def _copy_static(out: Path, config: SiteConfig) -> None:
     for source in sorted(STATIC_DIR.iterdir()):
         if source.is_file():
             shutil.copy2(source, assets / source.name)
+        elif source.name in {"xigua-art", "noto-sans-sc-v41"}:
+            shutil.copytree(source, assets / source.name, dirs_exist_ok=True)
     if config.static_dir.exists():
         if not config.static_dir.is_dir():
             raise BuildError(f"静态资源路径不是目录：{config.static_dir}")
