@@ -41,8 +41,14 @@ def _write_text(path: Path, text: str) -> None:
 
 def _prepare_output(config: SiteConfig, out_dir: Path | None, clean: bool) -> Path:
     out = (Path(out_dir) if out_dir is not None else config.out_dir).expanduser().resolve()
-    protected = {Path("/"), Path.home(), config.root}
-    if out in protected:
+    static_dir = config.static_dir.resolve()
+    inputs = (config.root, config.config_path, config.posts_dir.resolve(), static_dir)
+    # Cleaning must not remove site inputs, and copying static into itself would recurse.
+    if (
+        out in {Path("/"), Path.home(), config.root}
+        or (clean and any(source.is_relative_to(out) for source in inputs))
+        or out.is_relative_to(static_dir)
+    ):
         raise BuildError(f"拒绝把站点输出到 {out}。请换一个子目录，例如 dist/。")
     if clean and out.exists():
         if not out.is_dir():
