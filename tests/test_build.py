@@ -8,6 +8,7 @@ import pytest
 
 from tests.conftest import write_post
 from xigua.build import build
+from xigua.config import load_config
 from xigua.errors import BuildError
 
 
@@ -182,7 +183,6 @@ def test_no_url_uses_relative_links(config) -> None:
         'url = "https://example.com/base"\n', ""
     )
     config_path.write_text(text, encoding="utf-8")
-    from xigua.config import load_config
 
     local = load_config(config.root)
     write_post(config.root, "a.md", '---\ntitle: "A"\n---\nbody')
@@ -195,6 +195,25 @@ def test_refuses_to_overwrite_site_root(config) -> None:
     write_post(config.root, "a.md", '---\ntitle: "A"\n---\nbody')
     with pytest.raises(BuildError, match="拒绝"):
         build(config, out_dir=config.root)
+
+
+@pytest.mark.parametrize(
+    "output", [".", "site/content", "site/content/posts", "site/static", "site/static/dist"]
+)
+def test_refuses_output_overlapping_site_inputs(tmp_path, output, monkeypatch) -> None:
+    root = tmp_path / "site"
+    (root / "content/posts").mkdir(parents=True)
+    (root / "static/dist").mkdir(parents=True)
+    (root / "xigua.toml").write_text(
+        '[site]\ntitle = "Test"\n[content]\nposts = "content/posts"\n', encoding="utf-8"
+    )
+
+    def unexpected_cleanup(path):
+        pytest.fail(f"Tried to remove {path}")
+
+    monkeypatch.setattr("xigua.build.shutil.rmtree", unexpected_cleanup)
+    with pytest.raises(BuildError, match="拒绝"):
+        build(load_config(root), out_dir=tmp_path / output)
 
 
 def test_clean_false_keeps_existing_files(config) -> None:
@@ -224,7 +243,6 @@ def test_custom_cname(config) -> None:
         ),
         encoding="utf-8",
     )
-    from xigua.config import load_config
 
     build(load_config(config.root), out_dir=config.root / "dist")
     assert (config.root / "dist" / "CNAME").read_text(encoding="utf-8") == "example.com\n"
