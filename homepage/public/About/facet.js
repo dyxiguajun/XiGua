@@ -1,24 +1,37 @@
-import { applyLanguage, savedLanguage } from "./locale.js";
-import { attachStudio } from "./studio.js";
-import { attachStory } from "./story.js";
-import { attachPortfolio } from "./portfolio.js?v=column-drift-slow";
-import { attachFriendUniverse } from "./friend-universe.js?v=viewport-detail";
+import { resolveAboutMode } from "../assets/about-mode.js";
+import { applyLanguage, savedLanguage } from "./locale.js?v=planar-1";
+import { attachStudio } from "./studio.js?v=planar-1";
+import { attachStory } from "./story.js?v=planar-1";
+import { attachFriendCopy } from "./friend-info.js";
+import { createFriendDirectoryLoader } from "./friend-directory.js?v=friend-depth";
 import { randomFlightTiming } from "./motion.js";
+import { attachContact } from "./contact.js?v=contact-glass";
 
 const root = document.documentElement;
+const mode = resolveAboutMode(location.search);
+const lite = mode === "lite";
+root.dataset.aboutMode = mode;
+// Rendering cost and the user's motion preference are independent.
+const motion = matchMedia("(prefers-reduced-motion: reduce)");
+if (lite) {
+  document.querySelector(".studio-lite").hidden = false;
+  delete root.dataset.facetLoading;
+}
 const shell = document.querySelector(".facet-shell");
 const paper = document.querySelector(".facet-paper");
 const paperTitle = paper.querySelector("#paper-title");
 const sectionTitle = paper.querySelector("#section-title");
 const sectionPlaceholder = paper.querySelector("[data-section-placeholder]");
 const openSourceProjects = paper.querySelector("#open-source-projects");
-const projectCopy = copyProjectList();
-openSourceProjects.before(projectCopy);
-const projectLists = [projectCopy, openSourceProjects];
+const projectCopy = lite ? null : copyProjectList();
+if (projectCopy) openSourceProjects.before(projectCopy);
+const projectLists = projectCopy ? [projectCopy, openSourceProjects] : [openSourceProjects];
 const storyPanel = paper.querySelector("#xi-story");
 const storyTitle = storyPanel.querySelector("#story-title");
 const portfolioPanel = paper.querySelector("#xi-portfolio");
 const portfolioTitle = portfolioPanel.querySelector("#portfolio-title");
+const contactPanel = paper.querySelector("#contact-details");
+const contactTitle = contactPanel.querySelector("#contact-title");
 const heroPanel = shell.querySelector(".facet-panel");
 const homeLink = shell.querySelector(".facet-up");
 const homeHref = homeLink.getAttribute("href");
@@ -27,13 +40,23 @@ const loaderProgress = loader.querySelector(".facet-loader-progress");
 const back = paper.querySelector(".facet-back");
 const readPaper = shell.querySelector("[data-paper]");
 const friendLinksPanel = document.querySelector("#friend-links");
+const loadFriendDirectory = createFriendDirectoryLoader(friendLinksPanel);
+attachFriendCopy(friendLinksPanel);
+// Standard mode needs the directory for its initial scene geometry. Lite uses
+// real HTML links and refreshes them only when that page becomes visible.
+const [{ attachPortfolio }, universe, initialFriendDirectory, planarModule] = await Promise.all([
+  lite ? import("./portfolio-lite.js?v=planar-1") : import("./portfolio.js?v=column-drift-slow"),
+  lite ? null : import("./friend-universe.js?v=about-lite"),
+  lite ? false : loadFriendDirectory(),
+  lite ? import("./facet-planar.js?v=planar-1") : null,
+]);
 const stripRows = new Map([
   ["friend-links", [...friendLinksPanel.querySelectorAll(".facet-strip")]],
   ["open-source", projectLists.flatMap(list => [...list.querySelectorAll(".facet-strip")])],
+  ["contact", [...contactPanel.querySelectorAll(".facet-strip")]],
 ]);
 const friendLinksTrigger = shell.querySelector("[data-friend-links]");
-const motion = matchMedia("(prefers-reduced-motion: reduce)");
-const friendUniverse = attachFriendUniverse(paper, friendLinksPanel, motion);
+const friendUniverse = universe?.attachFriendUniverse(paper, friendLinksPanel, motion);
 const story = attachStory(paper, storyPanel, motion);
 const portfolio = attachPortfolio(paper, portfolioPanel, motion);
 const elements = {
@@ -46,9 +69,11 @@ const elements = {
   paper, stripRows,
   storyPanel, friendUniverse,
   backGlass: paper.querySelector(".facet-back-glass"),
+  scrollGlass: paper.querySelector(".facet-scroll-glass"),
 };
+const planar = planarModule?.planarMotion(elements, motion);
 const sections = new Map(elements.shards.map(button => [button.dataset.section, button]));
-const artReady = Promise.allSettled(elements.shards.map(button => button.querySelector("img").decode()));
+const artReady = lite ? null : Promise.allSettled(elements.shards.map(button => button.querySelector("img").decode()));
 const MIN_LOADING = 1000;
 const PROJECT_GLIDE_MS = 2000;
 const PROJECT_WRAP_MARGIN = 40;
@@ -57,6 +82,7 @@ let graphics;
 let pending = 0;
 let revision = 0;
 let currentView = detailFromHash();
+let renderedDetail = currentView;
 let returnControl = sections.get(currentView) ?? (currentView === "friend-links" ? friendLinksTrigger : readPaper);
 let loadingStarted = 0;
 let revealTimer, finishTimer, arrivalTimer, loaderTimer, exitTimer;
@@ -66,9 +92,12 @@ let languageFrame = 0;
 let languageOpacity = 1;
 let requestedLanguage;
 let projectGlideFrame = 0;
+let friendDirectoryRefresh;
 const stripFlights = new Map();
 const initialLanguage = savedLanguage();
 applyLanguage(initialLanguage);
+const contact = attachContact(contactPanel, row => graphics?.refreshStripPrint(row));
+contact.refreshLanguage();
 let homeLinkLabel = homeLink.getAttribute("aria-label");
 const studio = attachStudio({
   motion,
@@ -88,6 +117,7 @@ function copyProjectList() {
 }
 
 function syncProjectCopies() {
+  if (!projectCopy) return;
   const translated = [...openSourceProjects.querySelectorAll("[data-i18n]")];
   projectCopy.querySelectorAll("[data-i18n]").forEach((node, index) => {
     node.textContent = translated[index].textContent;
@@ -99,6 +129,10 @@ function projectCycleHeight() {
 }
 
 function startProjectScroll() {
+  if (!projectCopy) {
+    paper.scrollTop = 0;
+    return;
+  }
   const cycle = projectCycleHeight();
   const restingOffset = cycle - 52;
   paper.scrollTop = motion.matches ? restingOffset : restingOffset - projectGlideDistance();
@@ -114,7 +148,7 @@ function stopProjectGlide() {
 }
 
 function glideProjects() {
-  if (motion.matches) return;
+  if (!projectCopy || motion.matches) return;
   const start = performance.now();
   const from = paper.scrollTop;
   const distance = projectGlideDistance();
@@ -136,7 +170,7 @@ function visibleProjectRows(rows) {
 }
 
 paper.addEventListener("scroll", () => {
-  if (currentView !== "open-source" || openSourceProjects.matches(":has(:focus-visible)")) return;
+  if (!projectCopy || currentView !== "open-source" || openSourceProjects.matches(":has(:focus-visible)")) return;
   const cycle = projectCycleHeight();
   const offset = paper.scrollTop;
   if (!cycle) return;
@@ -152,7 +186,7 @@ paper.addEventListener("keydown", event => {
     stopProjectGlide();
   }
 });
-projectCopy.addEventListener("mousedown", event => {
+projectCopy?.addEventListener("mousedown", event => {
   if (event.button === 0 && event.target.closest("a")) event.preventDefault();
 });
 
@@ -165,7 +199,8 @@ function paintLanguageOpacity(opacity) {
 
 function commitLanguage(language) {
   applyLanguage(language);
-  friendUniverse.syncLanguage();
+  contact.refreshLanguage();
+  friendUniverse?.syncLanguage();
   syncProjectCopies();
   homeLinkLabel = homeLink.getAttribute("aria-label");
   if (currentView) displayDetail(currentView);
@@ -226,7 +261,8 @@ function displayPaper(open) {
   paper.inert = !open;
   root.toggleAttribute("data-story-view", open && currentView === "about-me");
   portfolio.setActive(open && currentView === "portfolio");
-  friendUniverse.setActive(open && currentView === "friend-links");
+  friendUniverse?.setActive(open && currentView === "friend-links");
+  contact.setActive(open && currentView === "contact");
   story.refresh();
 }
 
@@ -241,28 +277,33 @@ function displayDetail(view) {
   const aboutMe = view === "about-me";
   const isPortfolio = view === "portfolio";
   const isOpenSource = view === "open-source";
+  const isContact = view === "contact";
   paperTitle.parentElement.hidden = view !== "paper";
-  sectionTitle.parentElement.hidden = !section;
+  sectionTitle.parentElement.hidden = !section || isContact;
   sectionTitle.hidden = isOpenSource;
   sectionPlaceholder.hidden = isOpenSource;
   for (const list of projectLists) list.hidden = !isOpenSource;
   storyPanel.hidden = !aboutMe;
   portfolioPanel.hidden = !isPortfolio;
+  contactPanel.hidden = !isContact;
   friendLinksPanel.hidden = !links;
   back.hidden = links;
   friendLinksTrigger.setAttribute("aria-expanded", String(links));
   root.toggleAttribute("data-friend-view", links);
   root.toggleAttribute("data-strip-view", stripRows.has(view));
   root.toggleAttribute("data-open-source-view", isOpenSource);
+  root.toggleAttribute("data-contact-view", isContact);
   syncBackLink(links);
   if (section) sectionTitle.textContent = section.querySelector(".facet-shard-label").textContent;
   paper.setAttribute("aria-labelledby", links ? friendLinksTrigger.id : aboutMe ? storyTitle.id
-    : isPortfolio ? portfolioTitle.id : isOpenSource ? "open-source-label" : section ? sectionTitle.id : paperTitle.id);
+    : isPortfolio ? portfolioTitle.id : isContact ? contactTitle.id
+      : isOpenSource ? "open-source-label" : section ? sectionTitle.id : paperTitle.id);
 }
 
 function focusDetail() {
   const heading = currentView === "friend-links" ? friendLinksPanel : currentView === "about-me" ? storyTitle
     : currentView === "portfolio" ? portfolioTitle
+    : currentView === "contact" ? contactTitle
     : currentView === "open-source" ? openSourceProjects
     : currentView === "paper" ? paperTitle : sectionTitle;
   heading.focus({ preventScroll: true });
@@ -283,9 +324,32 @@ function stopTransition() {
   }
 }
 
+function clearStripFlights(rows) {
+  for (const row of rows) {
+    stripFlights.get(row)?.cancel();
+    stripFlights.delete(row);
+  }
+}
+
+function refreshFriendDirectory() {
+  friendDirectoryRefresh ??= loadFriendDirectory().then(changed => {
+    if (!changed) return;
+    clearStripFlights(stripRows.get("friend-links"));
+    const rows = [...friendLinksPanel.querySelectorAll(".friend-link-row")];
+    stripRows.set("friend-links", rows);
+    friendUniverse?.replaceRows(rows);
+    if (renderedDetail === "friend-links") planar?.replaceFriends(rows);
+    graphics?.refreshFriendRows();
+  }).finally(() => { friendDirectoryRefresh = undefined; });
+}
+
+function refreshVisibleFriendDirectory() {
+  if (!document.hidden && currentView === "friend-links") refreshFriendDirectory();
+}
+
 function animateStrips(rows, open, wait = 0) {
-  if (!rows?.length || motion.matches) return;
-  if (rows === stripRows.get("friend-links") && friendUniverse.usesUniverse()) return;
+  if (lite || !rows?.length || motion.matches) return;
+  if (rows === stripRows.get("friend-links") && friendUniverse?.usesUniverse()) return;
   if (root.hasAttribute("data-open-source-view") && rows === stripRows.get("open-source")) {
     rows = visibleProjectRows(rows);
   }
@@ -319,14 +383,14 @@ function animateStrips(rows, open, wait = 0) {
 function finishHomeArrival() {
   stopTransition();
   displayPaper(false);
-  heroPanel.focus({ preventScroll: true });
+  if (!matchMedia("(any-pointer: coarse)").matches) heroPanel.focus({ preventScroll: true });
 }
 
 function dismissLoader(animated = true) {
   clearTimeout(loaderTimer);
-  const opacity = Number(getComputedStyle(loader).opacity);
+  const opacity = animated && !motion.matches ? Number(getComputedStyle(loader).opacity) : 0;
   loader.setAttribute("aria-hidden", "true");
-  if (animated && !motion.matches && opacity > 0) {
+  if (opacity > 0) {
     loader.style.setProperty("--loader-opacity", opacity);
     root.dataset.facetLoading = "leaving";
     loaderTimer = setTimeout(() => { delete root.dataset.facetLoading; }, 350);
@@ -367,8 +431,40 @@ function revealWhenReady(reveal) {
   loaderTimer = setTimeout(reveal, wait);
 }
 
+function openPlanar(view, trigger) {
+  const previous = renderedDetail;
+  if (view) returnControl = trigger ?? sections.get(view) ?? (view === "friend-links" ? friendLinksTrigger : readPaper);
+  currentView = view;
+  const commit = () => {
+    delete root.dataset.transition;
+    renderedDetail = view;
+    if (view) {
+      displayDetail(view);
+      paper.scrollTop = 0;
+      if (view === "friend-links") refreshFriendDirectory();
+    }
+    displayPaper(Boolean(view));
+    planar.enter(view, previous);
+    if (view) focusDetail();
+    else returnControl.focus({ preventScroll: true });
+  };
+  // The URL is already up to date. A second back/forward can reverse an
+  // in-flight exit before the new detail has even reached the screen.
+  if (previous === view || motion.matches) return commit();
+  root.dataset.transition = view ? "shatter" : "assemble";
+  shell.inert = true;
+  paper.inert = true;
+  planar.leave(previous, view, commit);
+}
+
 function openView(view, trigger) {
   if (currentView === view) return;
+  if (lite) {
+    clearTimeout(exitTimer);
+    homeDestination = undefined;
+    return openPlanar(view, trigger);
+  }
+  if (view === "friend-links") refreshFriendDirectory();
   stopProjectGlide();
   const previousView = currentView;
   currentView = view;
@@ -377,13 +473,11 @@ function openView(view, trigger) {
   const keepNavigation = links || (!open && previousView === "friend-links");
   const previousRows = stripRows.get(previousView);
   const nextRows = stripRows.get(view);
-  if (open && previousRows) {
-    for (const row of previousRows) {
-      stripFlights.get(row)?.cancel();
-      stripFlights.delete(row);
-    }
-  }
   if (open) {
+    friendUniverse?.cancelExit();
+    if (previousRows) clearStripFlights(previousRows);
+    // Rows that flew out on the previous visit may start offscreen this time.
+    if (view === "open-source" || view === "contact") clearStripFlights(nextRows);
     returnControl = trigger ?? sections.get(view) ?? (links ? friendLinksTrigger : readPaper);
     displayDetail(view);
     if (view === "open-source") startProjectScroll();
@@ -443,7 +537,7 @@ function openView(view, trigger) {
   } else {
     if (previousRows) {
       root.dataset.stripExit = "";
-      if (previousView === "friend-links") friendUniverse.startExit();
+      if (previousView === "friend-links") friendUniverse?.startExit();
       animateStrips(previousRows, false);
     }
     displayPaper(false);
@@ -475,7 +569,7 @@ function dropGraphics() {
 }
 
 async function enableGraphics() {
-  if (motion.matches || graphics || pending) return;
+  if (lite || motion.matches || graphics || pending) return;
   if (!window.WebGL2RenderingContext) {
     await artReady;
     fallbackArrival();
@@ -486,7 +580,7 @@ async function enableGraphics() {
   pending = attempt;
   try {
     const resources = [
-      import("./scene.js?v=friend-row-hover-wide-field"),
+      import("./scene.js?v=scroll-glass"),
       Promise.all([document.fonts.load("500 48px Inter"), document.fonts.load("650 14px Inter"),
         document.fonts.load("500 72px Unbounded")]),
       artReady,
@@ -500,16 +594,18 @@ async function enableGraphics() {
     })));
     if (revision !== attempt || motion.matches) return;
     const depthEntrance = root.dataset.facetLoading === "waiting";
+    const friendRowsAtStartup = stripRows.get("friend-links");
     prepared = startGlass(elements, Boolean(currentView), dropGraphics, depthEntrance, currentView);
     if (depthEntrance) await prepared.prepareEntrance();
     if (revision !== attempt || motion.matches) {
       prepared.destroy();
       return;
     }
+    if (friendRowsAtStartup !== stripRows.get("friend-links")) prepared.refreshFriendRows();
     graphics = prepared;
     graphics.setTextOpacity(languageOpacity);
     studio.syncGraphics(graphics);
-    if (friendUniverse.usesUniverse()) {
+    if (friendUniverse?.usesUniverse()) {
       if (currentView === "friend-links") graphics.warmFriendEntrance();
       else if (window.requestIdleCallback) requestIdleCallback(() => graphics?.warmFriendEntrance(), { timeout: 500 });
       else setTimeout(() => graphics?.warmFriendEntrance(), 160);
@@ -520,7 +616,7 @@ async function enableGraphics() {
         root.dataset.webgl = "";
         root.dataset.transition = "assemble";
         delete root.dataset.homeArrival;
-        finishTimer = setTimeout(finishHomeArrival, graphics.revealFromPlate());
+        graphics.revealFromPlate(finishHomeArrival);
       });
     } else {
       root.dataset.webgl = "";
@@ -548,10 +644,11 @@ root.dataset.enhanced = "";
 syncProjectCopies();
 if (currentView) displayDetail(currentView);
 displayPaper(Boolean(currentView));
+if (!initialFriendDirectory) refreshVisibleFriendDirectory();
 if (currentView === "open-source") startProjectScroll();
 animateStrips(stripRows.get(currentView), true);
 if (currentView === "open-source") glideProjects();
-if (!currentView && !motion.matches) {
+if (!lite && !currentView && !motion.matches) {
   loadingStarted = performance.now();
   root.dataset.facetLoading = "waiting";
   shell.inert = true;
@@ -559,13 +656,14 @@ if (!currentView && !motion.matches) {
 } else {
   dismissLoader(false);
 }
+planar?.enter(currentView);
 if (location.hash === "#from-home") {
-  if (!motion.matches) root.dataset.homeArrival = "waiting";
+  if (!lite && !motion.matches) root.dataset.homeArrival = "waiting";
   history.replaceState(history.state, "", location.pathname + location.search);
 }
 function goHome() {
   clearTimeout(exitTimer);
-  if (!motion.matches) homeDestination.hash = "from-facet";
+  if (!motion.matches) homeDestination.hash = lite ? "from-facet-lite" : "from-facet";
   location.assign(homeDestination.href);
 }
 homeLink.addEventListener("click", event => {
@@ -578,7 +676,21 @@ homeLink.addEventListener("click", event => {
   if (motion.matches) return;
   event.preventDefault();
   if (homeDestination) return;
+  friendUniverse?.cancelExit();
   homeDestination = new URL(homeLink.href);
+  if (lite) {
+    shell.inert = true;
+    planar.leave("", "", () => {
+      goHome();
+      // If navigation is stopped, restore a usable hero instead of a blank tab.
+      exitTimer = setTimeout(() => {
+        homeDestination = undefined;
+        displayPaper(false);
+        planar.enter("");
+      }, 2500);
+    });
+    return;
+  }
   root.dataset.homeExit = graphics ? "glass" : "static";
   shell.inert = true;
   const duration = graphics ? graphics.leaveForHome() - 130 : 720;
@@ -588,13 +700,22 @@ homeLink.addEventListener("click", event => {
   }, duration);
 });
 window.addEventListener("pageshow", event => {
+  // A restored tab can own a WebGL scene created before the user changed modes.
+  if (event.persisted && resolveAboutMode(location.search) !== mode) {
+    location.reload();
+    return;
+  }
+  if (event.persisted) refreshVisibleFriendDirectory();
   if (!event.persisted || !homeDestination) return;
   clearTimeout(exitTimer);
   homeDestination = undefined;
   delete root.dataset.homeExit;
   graphics?.restoreHero();
   displayPaper(Boolean(currentView));
+  planar?.enter(currentView);
 });
+window.addEventListener("focus", refreshVisibleFriendDirectory);
+document.addEventListener("visibilitychange", refreshVisibleFriendDirectory);
 for (const link of document.querySelectorAll("[data-paper]")) {
   link.addEventListener("click", event => {
     if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -617,7 +738,7 @@ friendLinksTrigger.addEventListener("click", event => {
   navigate(currentView === "friend-links" ? "" : "friend-links", friendLinksTrigger);
 });
 friendLinksTrigger.addEventListener("pointerenter", () => {
-  if (friendUniverse.usesUniverse()) graphics?.warmFriendEntrance();
+  if (friendUniverse?.usesUniverse()) graphics?.warmFriendEntrance();
 });
 for (const shard of elements.shards) {
   shard.addEventListener("click", () => navigate(shard.dataset.section, shard));
@@ -633,15 +754,22 @@ paper.addEventListener("focusin", event => {
   if (event.target.matches(".facet-strip:focus-visible")) stripFlights.get(event.target)?.finish();
 });
 motion.addEventListener("change", () => {
-  if (motion.matches) stopProjectGlide();
+  if (motion.matches) {
+    stopProjectGlide();
+    friendUniverse?.cancelExit();
+  }
   if (motion.matches) for (const animation of stripFlights.values()) animation.finish();
   if (motion.matches && languageFrame) changeLanguage(requestedLanguage);
+  if (lite) return; // The planar controller settles its own pending navigation.
   if (motion.matches && homeDestination) goHome();
   else if (motion.matches) dropGraphics();
   else void enableGraphics();
 });
 window.addEventListener("pagehide", event => {
   stopProjectGlide();
-  if (!event.persisted) dropGraphics();
+  if (!event.persisted) {
+    planar?.clear();
+    dropGraphics();
+  }
 });
 void enableGraphics();

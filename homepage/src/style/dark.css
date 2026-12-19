@@ -1,0 +1,78 @@
+:root.dark {
+  color-scheme: dark;
+  --cover-bg: #101010;
+  --ink: #f2f2f2;
+  --ink-soft: #bdbdbd;
+  --home-text-rgb: 242, 242, 242;
+  --home-muted-rgb: 188, 188, 188;
+  --xigua-icon-ink: #dedede;
+  --xigua-focus-ring: #dedede;
+  --name-ink: #f3f3f3;
+  --name-shadow: 0 3px 7px rgb(0 0 0 / 70%), 0 0 26px rgb(0 0 0 / 52%);
+  --line-shadow: 0 1px 3px #000, 0 2px 10px rgb(0 0 0 / 66%);
+  --logo-border: rgb(225 225 225 / 45%);
+  --logo-bg: #252525;
+  --logo-shadow: 0 0 0 1px rgb(0 0 0 / 48%), 0 9px 26px rgb(0 0 0 / 70%);
+
+  /* Use the wallpaper for depth behind the cards and give the controls their own surfaces. */
+  --card-bg: rgb(23 23 23 / 74%);
+  --card-blur: blur(19px);
+  --card-border: rgb(224 224 224 / 16%);
+  --card-lighting: linear-gradient(161deg, rgb(255 255 255 / 7%), transparent 58%),
+    linear-gradient(0deg, rgb(0 0 0 / 17%), transparent 40%);
+  --card-shadow: inset 0 1px rgb(255 255 255 / 12%), inset 0 -1px rgb(0 0 0 / 45%),
+    0 10px 26px rgb(0 0 0 / 28%);
+  --card-hover-bg: rgb(45 45 45 / 80%);
+  --profile-lighting: radial-gradient(ellipse at 4% 0%, rgb(255 255 255 / 13%), transparent 66%),
+    linear-gradient(172deg, transparent 45%, rgb(0 0 0 / 22%));
+  --clock-bg: rgb(16 16 16 / 78%);
+  --clock-lighting: radial-gradient(ellipse at 50% 0%, rgb(255 255 255 / 12%), transparent 75%);
+
+  --glass-fallback: #222;
+  --glass-strong: rgb(33 33 33 / 94%);
+  --panel-edge: rgb(233 233 233 / 24%);
+  --panel-lighting: linear-gradient(160deg, rgb(255 255 255 / 9%), transparent 55%),
+    linear-gradient(0deg, rgb(0 0 0 / 16%), transparent 50%);
+  --panel-blur: blur(24px);
+  --panel-shadow: inset 0 1px rgb(255 255 255 / 16%), inset 0 -1px rgb(255 255 255 / 5%),
+    0 18px 52px rgb(0 0 0 / 62%);
+
+  --control-border: rgb(225 225 225 / 14%);
+  --summary-bg: rgb(0 0 0 / 24%);
+  --highlight-hover-bg: rgb(255 255 255 / 11%);
+  --highlight-bg: rgb(255 255 255 / 15%);
+  --tile-tint: rgb(0 0 0 / 29%);
+  --quote-ink: #b6b6b6;
+  --social-edge: var(--control-border);
+  --social-shadow: inset 0 1px rgb(255 255 255 / 10%), 0 5px 13px rgb(0 0 0 / 32%);
+  --social-hover: var(--card-hover-bg);
+
+  --search-lighting: radial-gradient(ellipse at 24% 0%, rgb(255 255 255 / 13%), transparent 64%),
+    linear-gradient(0deg, rgb(0 0 0 / 18%), transparent 53%);
+  --search-field-bg: rgb(0 0 0 / 25%);
+  --search-field-shadow: inset 0 1px 3px rgb(0 0 0 / 45%), inset 0 -1px rgb(255 255 255 / 8%);
+  --search-field-padding: 0.7rem;
+  --search-overlay: rgb(4 4 4 / 53%);
+  --search-overlay-blur-radius: 18px;
+  --settings-overlay: rgb(0 0 0 / 49%);
+  --project-overlay: rgb(0 0 0 / 62%);
+
+  --orb-blur: blur(16px);
+  --orb-bg: rgb(34 34 34 / 81%);
+  --orb-edge: rgb(255 255 255 / 27%);
+  --orb-lighting: radial-gradient(ellipse at 27% 4%, rgb(255 255 255 / 34%), transparent 57%),
+    radial-gradient(ellipse at 68% 116%, rgb(255 255 255 / 24%), transparent 57%);
+  --orb-lighting-hover: radial-gradient(ellipse at 32% 8%, rgb(255 255 255 / 44%), transparent 62%),
+    radial-gradient(ellipse at 60% 118%, rgb(255 255 255 / 33%), transparent 60%);
+  --orb-shadow: 0 6px 20px rgb(0 0 0 / 52%), inset 0 1px rgb(255 255 255 / 23%),
+    inset 0 -1px rgb(255 255 255 / 10%);
+  --orb-shadow-hover: 0 10px 27px rgb(0 0 0 / 58%), inset 0 1px rgb(255 255 255 / 31%),
+    inset 0 -1px rgb(255 255 255 / 19%);
+
+  --wallpaper-shade: linear-gradient(180deg, rgb(7 7 7 / 54%), transparent 26%,
+      transparent 70%, rgb(7 7 7 / 44%)),
+    linear-gradient(90deg, rgb(8 8 8 / 48%), rgb(8 8 8 / 17%) 49%, transparent 75%),
+    radial-gradient(ellipse at 69% 49%, transparent 28%, rgb(7 7 7 / 35%));
+  --wallpaper-shade-narrow: linear-gradient(180deg, rgb(7 7 7 / 52%), transparent 35%,
+    rgb(7 7 7 / 32%) 68%, rgb(7 7 7 / 78%));
+}

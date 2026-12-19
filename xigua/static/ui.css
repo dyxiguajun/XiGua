@@ -23,7 +23,9 @@
   --xigua-glass-edge: rgb(255 255 255 / 82%);
   --xigua-glass-shadow: 0 9px 34px #1f2d461e, inset 0 1px #ffffff80;
   --xigua-icon-ink: #171717;
-  --xigua-control-radius: 0.65rem;
+  --xigua-control-radius: var(--xigua-radius-pill);
+  --xigua-capsule-chamber: 1.625rem;
+  --xigua-capsule-pad-inline: 1.15rem;
   --xigua-focus-ring: #2c3b35;
   --home-card-padding: clamp(1.0625rem, 2vw, 1.1875rem);
   --flat-ink: light-dark(#181818, #f2f2f2);
@@ -91,6 +93,107 @@
 
 :where(button, input, select, textarea) { font-family: inherit; }
 
+:root[data-liquid-glass] {
+  --liquid-page: #e5efef;
+  --liquid-solid: #f6fbfb;
+  --liquid-paper: var(--xg-paper, rgb(246 251 251 / 72%));
+  --liquid-panel: var(--xg-pane, rgb(249 253 253 / 88%));
+  --liquid-control: rgb(249 255 255 / 51%);
+  --liquid-hover: rgb(247 255 255 / 80%);
+  --liquid-active: rgb(87 190 171 / 29%);
+  --liquid-ink: var(--xg-ink, #14282a);
+  --liquid-muted: var(--xg-muted, #395152);
+  --liquid-edge: var(--xg-edge, rgb(255 255 255 / 74%));
+  --liquid-outline: rgb(48 106 110 / 28%);
+  --liquid-glint: rgb(255 255 255 / 77%);
+  --liquid-reflection: rgb(160 227 226 / 26%);
+  --liquid-shadow-color: rgb(18 50 65 / 26%);
+  --liquid-accent: var(--xg-accent, #086653);
+  --liquid-switch: #086653;
+  --liquid-positive: #08715f;
+  --liquid-negative: #a3314c;
+  --liquid-veil: rgb(22 45 51 / 35%);
+  --liquid-sheen: var(--xg-sheen, linear-gradient(150deg, transparent 55%, var(--liquid-reflection)));
+  --liquid-control-sheen: linear-gradient(166deg, var(--liquid-glint), transparent 55%, var(--liquid-reflection));
+  --liquid-rim: inset 0 1px 2px var(--liquid-glint), inset 0 -1px 2px var(--liquid-outline);
+  --liquid-shadow: var(--xg-rim, var(--liquid-rim));
+  --liquid-panel-shadow: var(--liquid-rim), 0 20px 55px -12px var(--liquid-shadow-color);
+  --liquid-frost: blur(6px) saturate(1.08);
+  --liquid-panel-frost: var(--liquid-frost);
+  --xigua-glass: var(--liquid-paper);
+  --xigua-glass-strong: var(--liquid-panel);
+  --xigua-glass-edge: var(--liquid-edge);
+  --xigua-glass-shadow: var(--liquid-shadow);
+  --xigua-icon-ink: var(--liquid-ink);
+  --xigua-focus-ring: var(--liquid-accent);
+  --xigua-radius-card: 1.75rem;
+  --xigua-radius-inner: 1.25rem;
+  --xigua-control-radius: var(--xigua-radius-pill);
+}
+
+:root[data-liquid-glass="dark"] {
+  --liquid-page: #0a131a;
+  --liquid-solid: #112028;
+  --liquid-paper: var(--xg-paper, rgb(14 27 35 / 74%));
+  --liquid-panel: var(--xg-pane, rgb(17 30 37 / 90%));
+  --liquid-control: rgb(129 178 192 / 15%);
+  --liquid-hover: rgb(139 188 197 / 25%);
+  --liquid-active: rgb(86 197 172 / 24%);
+  --liquid-ink: var(--xg-ink, #f0faf9);
+  --liquid-muted: var(--xg-muted, #c4d5d6);
+  --liquid-edge: var(--xg-edge, rgb(225 252 255 / 32%));
+  --liquid-outline: rgb(195 232 237 / 23%);
+  --liquid-glint: rgb(225 248 255 / 24%);
+  --liquid-reflection: rgb(116 212 205 / 18%);
+  --liquid-shadow-color: rgb(0 4 17 / 67%);
+  --liquid-accent: var(--xg-accent, #91ebce);
+  --liquid-switch: #14856f;
+  --liquid-positive: #81e3cd;
+  --liquid-negative: #ff9cb3;
+  --liquid-veil: rgb(5 12 19 / 60%);
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  :root[data-liquid-glass] {
+    --liquid-paper: var(--liquid-solid);
+    --liquid-panel: var(--liquid-solid);
+    --liquid-control: var(--liquid-solid);
+    --liquid-edge: var(--liquid-muted);
+    --liquid-outline: var(--liquid-muted);
+    --liquid-sheen: none;
+    --liquid-control-sheen: none;
+    --liquid-frost: none;
+    --liquid-panel-frost: none;
+  }
+}
+
+/* The optical layer owns only the decorative backdrop. Native controls sit above it. */
+:root[data-liquid-glass] [data-liquid-optics] {
+  isolation: isolate;
+}
+
+:root[data-liquid-glass] [data-liquid-position] {
+  position: relative;
+}
+
+:root[data-liquid-glass] [data-liquid-optics] > .liquid-optics {
+  position: absolute;
+  inset: 0;
+  min-inline-size: 0;
+  min-block-size: 0;
+  border: 0;
+  border-radius: inherit;
+  z-index: -1;
+  pointer-events: none;
+  --lg-tint: var(--liquid-control);
+  --lg-fallback: var(--liquid-panel-frost);
+  --lg-shadow-2: none;
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  :root[data-liquid-glass] [data-liquid-optics] > .liquid-optics { display: none; }
+}
+
 .xigua-icon {
   width: 1em;
   height: 1em;
@@ -100,12 +203,80 @@
   vertical-align: -0.125em;
 }
 .xigua-control {
-  min-height: 2.5rem;
+  min-height: var(--xigua-touch-size);
   border-radius: var(--xigua-control-radius);
 }
 .xigua-control:focus-visible {
   outline: 2px solid var(--xigua-focus-ring);
   outline-offset: 3px;
+}
+
+/* AE-style Parent-Child Null Object Primitives & Concentric Capsule System */
+.xg-null-slot,
+[data-xg-slot] {
+  min-inline-size: 0;
+}
+
+.xg-null-rig,
+[data-xg-rig] {
+  min-inline-size: 0;
+  translate: var(--xg-rig-x, 0px) var(--xg-rig-y, 0px);
+}
+
+.xg-null-reveal,
+[data-xg-reveal] {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows var(--xigua-motion-panel) var(--xigua-ease-flow),
+    opacity var(--xigua-motion-fast) var(--xigua-ease-out);
+}
+
+.xg-null-reveal[data-open="true"],
+[data-xg-reveal="open"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.xg-null-clip,
+[data-xg-clip] {
+  min-block-size: 0;
+  min-inline-size: 0;
+  overflow: hidden;
+}
+
+.xg-capsule-field {
+  box-sizing: border-box;
+  width: 100%;
+  min-inline-size: 0;
+  min-block-size: 3rem;
+  padding: 0.7rem var(--xigua-capsule-pad-inline);
+  border-radius: var(--xigua-capsule-chamber);
+}
+
+.xg-action-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+  align-items: stretch;
+}
+
+.xg-action-row:has(> :nth-child(2):last-child) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.xg-action-row > :where(button, a) {
+  width: 100%;
+  min-inline-size: 0;
+  min-block-size: var(--xigua-touch-size);
+  border-radius: var(--xigua-radius-pill);
+  padding-inline: var(--xigua-capsule-pad-inline);
+}
+
+@media (max-width: 21rem) {
+  .xg-action-row:has(> :nth-child(2):last-child) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .xigua-dock {
@@ -142,6 +313,12 @@
 
 .xigua-dock > a:hover { background-color: var(--dock-hover, var(--xigua-glass)); }
 .xigua-dock > a:active { transform: scale(0.96); }
+
+:root[data-liquid-glass] .xigua-dock {
+  background-image: var(--liquid-sheen);
+  -webkit-backdrop-filter: var(--liquid-frost);
+  backdrop-filter: var(--liquid-frost);
+}
 
 .xigua-enter {
   animation: xigua-enter var(--xigua-motion-enter) var(--xigua-ease-out) var(--xigua-enter-delay, 0ms) backwards;

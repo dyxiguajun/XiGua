@@ -1,263 +1,166 @@
-/* ==========================================================================
-   流光 (Flowing Light) design tokens — ColorOS 17 aesthetic recreation
-   for the Personal AI Farm control panel.
-   Reusable: import this file, then use the component classes in prototype.html.
-   ========================================================================== */
-
+/* Shared material and controls for both public AI Farm views. */
 :root {
   color-scheme: light;
-
-  /* Typography */
-  --font-sans: var(--xigua-font-sans);
-  --font-num: var(--xigua-font-sans);
-
-  /* Radii — ColorOS uses generous rounding */
-  --radius-card: var(--xigua-radius-card);
-  --radius-inner: var(--xigua-radius-inner);
-  --radius-capsule: var(--xigua-radius-pill);
-
-  /* Light theme: airy white base with pastel aurora */
-  --bg-base: #eef1f5;
-  --ink: #1a2230;
-  --ink-soft: #5b6779;
-  --ink-faint: #8a94a6;
-
-  --glass-bg: var(--xigua-glass);
-  --glass-bg-strong: var(--xigua-glass-strong);
-  --glass-border: var(--xigua-glass-edge);
-  --glass-shadow: var(--xigua-glass-shadow);
-  --glass-shadow-hover: 0 14px 44px rgba(31, 45, 70, 0.13);
-
-  /* Aurora blobs (light) */
-  --aurora-1: rgba(94, 168, 255, 0.55);   /* sky blue   */
-  --aurora-2: rgba(178, 148, 255, 0.45);  /* violet     */
-  --aurora-3: rgba(255, 168, 200, 0.42);  /* sakura     */
-  --aurora-4: rgba(120, 224, 178, 0.45);  /* mint       */
-  --aurora-opacity: 1;
-
-  /* Accent — fresh ColorOS-style green-teal */
-  --accent: #00b578;
-  --accent-soft: rgba(0, 181, 120, 0.14);
-  --accent-ink: #007a52;
-
-  /* Status */
-  --ok: #00b578;
-  --ok-bg: rgba(0, 181, 120, 0.13);
-  --warn: #ff9f2e;
-  --warn-bg: rgba(255, 159, 46, 0.15);
-  --danger: #f5483b;
-  --danger-bg: rgba(245, 72, 59, 0.12);
-  --info: #3a9bff;
-  --info-bg: rgba(58, 155, 255, 0.13);
-
-  /* Motion — spring-ish easings */
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --ease-out: var(--xigua-ease-out);
-  --dur-fast: var(--xigua-motion-fast);
-  --dur-med: var(--xigua-motion-panel);
+  --canvas: #edf3f4;
+  --ink: #162932;
+  --muted: #435760;
+  --accent: #076450;
+  --primary: #076450;
+  --on-primary: #fff;
+  --good: #006448;
+  --info: #155386;
+  --warn: #834307;
+  --danger: #a02a33;
+  --signal: #179a77;
+  --paper: var(--xigua-glass);
+  --pane: var(--xigua-glass-strong);
+  --edge: var(--xigua-glass-edge);
+  --shadow: var(--xigua-glass-shadow);
+  --sheen: none;
+  --rule: color-mix(in srgb, var(--ink) 14%, transparent);
+  --wash: color-mix(in srgb, var(--accent) 10%, transparent);
+  --gap: clamp(.875rem, 1.6vw, 1.25rem);
+  --pad: clamp(1rem, 2.1vw, 1.5rem);
+  --pill: var(--xigua-radius-pill);
+  --touch: max(44px, var(--xigua-touch-size));
 }
-
-[data-theme="dark"] {
+:root[data-theme="dark"] {
   color-scheme: dark;
-
-  --bg-base: #0e1319;
-  --ink: #e8edf4;
-  --ink-soft: #9aa7b8;
-  --ink-faint: #667385;
-
-  --glass-shadow-hover: 0 14px 44px rgba(0, 0, 0, 0.5);
-
-  /* Aurora blobs (dark) — dimmer, deeper */
-  --aurora-1: rgba(46, 110, 220, 0.4);
-  --aurora-2: rgba(120, 82, 220, 0.34);
-  --aurora-3: rgba(200, 80, 140, 0.26);
-  --aurora-4: rgba(30, 160, 120, 0.3);
-  --aurora-opacity: 0.9;
-
-  --accent: #2bd99f;
-  --accent-soft: rgba(43, 217, 159, 0.16);
-  --accent-ink: #7ff0c8;
-
-  --ok: #2bd99f;
-  --ok-bg: rgba(43, 217, 159, 0.15);
-  --warn: #ffb054;
-  --warn-bg: rgba(255, 176, 84, 0.16);
-  --danger: #ff6f64;
-  --danger-bg: rgba(255, 111, 100, 0.15);
-  --info: #64b3ff;
-  --info-bg: rgba(100, 179, 255, 0.15);
+  --canvas: #0d1822;
+  --ink: #eff8ff;
+  --muted: #b7cbd8;
+  --accent: #8ce4c8;
+  --primary: #8ce4c8;
+  --on-primary: #072e28;
+  --good: #83e6c8;
+  --info: #aad9ff;
+  --warn: #ffcf8a;
+  --danger: #ffa2ac;
+  --signal: #5dd2ad;
 }
-
-/* ==========================================================================
-   Aurora flowing-light background
-   ========================================================================== */
-
-.aurora {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  background: var(--bg-base);
-  transition: background var(--dur-med) var(--ease-out);
+:root[data-liquid-glass] {
+  --ink: var(--xg-ink);
+  --muted: var(--xg-muted);
+  --accent: var(--xg-accent);
+  --primary: var(--xg-accent);
+  --on-primary: var(--xg-on-accent);
+  --paper: var(--xg-paper);
+  --pane: var(--xg-pane);
+  --edge: var(--xg-edge);
+  --sheen: var(--xg-sheen);
+  --shadow: var(--xg-rim);
 }
+:root[data-liquid-glass="light"] { --canvas: #e2eff3; }
+:root[data-liquid-glass="dark"] { --canvas: #081620; }
 
-.aurora .blob {
+* { box-sizing: border-box; }
+body, h1, h2, h3, p, pre, ol { margin: 0; }
+[hidden] { display: none !important; }
+body {
+  min-height: 100svh;
+  isolation: isolate;
+  color: var(--ink);
+  background-color: var(--canvas);
+  font: 1rem/1.5 var(--xigua-font-sans);
+}
+.farm-page,
+.farm-page [id] {
+  scroll-margin-top: calc(var(--xg-top, 86px) + 12px);
+}
+.farm-page {
+  max-width: 74rem;
+  container: farm / inline-size;
+  margin-inline: auto;
+  padding: var(--xg-top, 86px) max(clamp(.75rem, 3vw, 2rem), env(safe-area-inset-left), env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom));
+  overflow-wrap: anywhere;
+}
+.farm-page svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.visually-hidden, .skip-link:not(:focus) {
   position: absolute;
-  width: 55vmax;
-  height: 55vmax;
-  border-radius: 50%;
-  filter: blur(90px);
-  opacity: var(--aurora-opacity);
-  will-change: transform;
-  transition: opacity var(--dur-med) var(--ease-out);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
-
-.aurora .blob:nth-child(1) {
-  background: var(--aurora-1);
-  top: -18%;
-  left: -12%;
-  animation: aurora-drift-1 38s ease-in-out infinite alternate;
+.skip-link:focus {
+  position: fixed;
+  z-index: 41;
+  top: 1rem;
+  left: 1rem;
+  padding: .75rem 1rem;
+  background: var(--primary);
+  border-radius: var(--pill);
+  color: var(--on-primary);
 }
-
-.aurora .blob:nth-child(2) {
-  background: var(--aurora-2);
-  top: 8%;
-  right: -18%;
-  animation: aurora-drift-2 46s ease-in-out infinite alternate;
-}
-
-.aurora .blob:nth-child(3) {
-  background: var(--aurora-3);
-  bottom: -22%;
-  left: 12%;
-  animation: aurora-drift-3 42s ease-in-out infinite alternate;
-}
-
-.aurora .blob:nth-child(4) {
-  background: var(--aurora-4);
-  bottom: 6%;
-  right: 4%;
-  width: 40vmax;
-  height: 40vmax;
-  animation: aurora-drift-4 34s ease-in-out infinite alternate;
-}
-
-@keyframes aurora-drift-1 {
-  from { transform: translate(0, 0) scale(1); }
-  to   { transform: translate(9vw, 7vh) scale(1.15); }
-}
-
-@keyframes aurora-drift-2 {
-  from { transform: translate(0, 0) scale(1.1); }
-  to   { transform: translate(-8vw, 10vh) scale(0.95); }
-}
-
-@keyframes aurora-drift-3 {
-  from { transform: translate(0, 0) scale(0.95); }
-  to   { transform: translate(10vw, -8vh) scale(1.12); }
-}
-
-@keyframes aurora-drift-4 {
-  from { transform: translate(0, 0) scale(1); }
-  to   { transform: translate(-9vw, -6vh) scale(1.18); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .aurora .blob:nth-child(n) { animation: none; }
-}
-
-/* ==========================================================================
-   Glass surfaces
-   ========================================================================== */
-
 .glass {
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-card);
-  box-shadow: var(--glass-shadow);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  transition:
-    background var(--dur-med) var(--ease-out),
-    border-color var(--dur-med) var(--ease-out),
-    box-shadow var(--dur-med) var(--ease-out),
-    transform var(--dur-fast) var(--ease-spring);
+  border: 1px solid var(--edge);
+  border-radius: var(--xigua-radius-card);
+  background-color: var(--paper);
+  background-image: var(--sheen);
+  box-shadow: var(--shadow);
 }
-
-.glass-hover:hover {
-  background: var(--glass-bg-strong);
-  box-shadow: var(--glass-shadow-hover);
-  transform: translateY(-2px);
+button, select, .capsule, .farm-tabs a {
+  min-height: var(--touch);
+  color: inherit;
+  font: 620 .9rem/1.4 var(--xigua-font-sans);
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
 }
-
-/* ==========================================================================
-   Capsule controls
-   ========================================================================== */
-
-.capsule {
+.capsule, .farm-tabs a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.45rem;
-  padding: 0.55rem 1.15rem;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-capsule);
-  background: var(--glass-bg);
-  color: var(--ink);
-  font: 500 0.9rem/1 var(--font-sans);
-  cursor: pointer;
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  transition:
-    transform var(--dur-fast) var(--ease-spring),
-    background var(--dur-fast) var(--ease-out),
-    box-shadow var(--dur-fast) var(--ease-out);
-  user-select: none;
+  gap: .45rem;
+  padding: .5rem 1rem;
+  border-radius: var(--pill);
 }
-
-.capsule:hover { background: var(--glass-bg-strong); }
-.capsule:active { transform: scale(0.94); }
-.capsule:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+.capsule, select {
+  border: 1px solid var(--rule);
+  background: var(--pane);
 }
-
 .capsule-primary {
-  background: var(--accent);
   border-color: transparent;
-  color: #fff;
-  box-shadow: 0 6px 18px rgba(0, 181, 120, 0.35);
+  color: var(--on-primary);
+  background: var(--primary);
 }
-
-.capsule-primary:hover { background: var(--accent); filter: brightness(1.06); }
-
-/* Status pill */
-.pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.22rem 0.7rem;
-  border-radius: var(--radius-capsule);
-  font: 600 0.75rem/1.4 var(--font-sans);
+:root[data-liquid-glass] .capsule {
+  background-image: linear-gradient(165deg, #fff2, transparent 58%, #0001);
+  border-color: var(--edge);
+  box-shadow: inset 0 1px 1px #fff5, inset 0 -1px 2px #122b392b, 0 3px 7px #11243514;
 }
-
-.pill::before {
-  content: "";
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 50%;
-  background: currentColor;
+@media (hover: hover) {
+  .capsule:hover, select:hover { border-color: var(--accent); }
+  .capsule-primary:hover { background-color: color-mix(in srgb, var(--primary) 82%, var(--ink)); }
+  .farm-tabs a:not([aria-current]):hover, .appearance-button:hover { color: var(--accent); background-color: var(--pane); }
 }
-
-.pill-ok     { color: var(--ok);     background: var(--ok-bg); }
-.pill-warn   { color: var(--warn);   background: var(--warn-bg); }
-.pill-danger { color: var(--danger); background: var(--danger-bg); }
-.pill-info   { color: var(--info);   background: var(--info-bg); }
-
-@media (max-width: 600px) {
-  .aurora .blob { filter: blur(56px); }
+@media (prefers-reduced-motion: no-preference) {
+  button, select, .capsule, .farm-tabs a {
+    transition: transform var(--xigua-motion-fast) var(--xigua-ease-out),
+      background-color var(--xigua-motion-fast) ease, border-color var(--xigua-motion-fast) ease;
+  }
+  button:active, .capsule:active, .farm-tabs a:active { transform: scale(.97); }
 }
-
-@supports not (backdrop-filter: blur(1px)) {
-  .glass { background-color: var(--glass-bg-strong); }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  :root:root:root {
+    --paper: var(--canvas);
+    --pane: var(--canvas);
+    --sheen: none;
+    --shadow: none;
+    --edge: currentColor;
+    --rule: currentColor;
+  }
+  :root[data-liquid-glass] .capsule { box-shadow: none; background-image: none; }
+  .farm-tabs a[aria-current] { text-decoration: underline; text-underline-offset: .22em; }
 }

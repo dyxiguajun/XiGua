@@ -1,0 +1,178 @@
+/* A compact cover keeps the first row of prints in sight. */
+:root[data-about-mode="lite"] .xi-portfolio [hidden] { display: none; }
+:root[data-about-mode="lite"] .portfolio-cover {
+  min-height: clamp(19rem, 50svh, 32rem);
+  align-content: center;
+  gap: 2rem;
+  padding-block: calc(5rem + var(--safe-top)) 2rem;
+}
+:root[data-about-mode="lite"] .portfolio-cover-title { font-size: clamp(2.6rem, 7.6vw, 7rem); }
+:root[data-about-mode="lite"] .portfolio-explore { position: static; translate: none; }
+:root[data-about-mode="lite"] .portfolio-nav {
+  top: calc(var(--safe-top) + 11px);
+  margin: 0 auto -54px;
+  background: #1c1924;
+  backdrop-filter: none;
+}
+:root[data-about-mode="lite"] .portfolio-nav a { min-height: 44px; }
+:root[data-about-mode="lite"] .portfolio-images { min-height: 100dvh; }
+:root[data-about-mode="lite"] .portfolio-stage {
+  position: relative;
+  width: min(82rem, var(--block-width), 100% - 2rem);
+  height: auto;
+  overflow: visible;
+  margin-inline: auto;
+  padding-top: calc(var(--safe-top) + 6.5rem);
+  text-align: center;
+}
+:root[data-about-mode="lite"] .portfolio-stage::before { content: none; }
+:root[data-about-mode="lite"] #portfolio-image-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .6rem;
+  margin: 0;
+  font-size: clamp(1.3rem, 2vw, 1.8rem);
+  font-weight: 500;
+}
+:root[data-about-mode="lite"] #portfolio-image-title[data-total]::after {
+  content: attr(data-total);
+  padding: .13rem .55rem;
+  border: 1px solid var(--portfolio-edge);
+  border-radius: 999px;
+  color: #d9c5ff;
+  font-size: .875rem;
+}
+:root[data-about-mode="lite"] :is(.portfolio-lite-hint, .portfolio-load, .portfolio-lite-error) {
+  position: static;
+  margin: .65rem 0 1.65rem;
+  color: #c7bfd6;
+  font-size: .9rem;
+}
+:root[data-about-mode="lite"] .portfolio-lite-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: clamp(.7rem, 1.5vw, 1.4rem);
+}
+:root[data-about-mode="lite"] .portfolio-lite-tile {
+  min-width: 0;
+  padding: clamp(.32rem, .65vw, .6rem);
+  border: 1px solid var(--portfolio-edge);
+  border-radius: 16px;
+  background: var(--glass-face);
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  scroll-margin-block: calc(var(--safe-top) + 5rem) 1rem;
+}
+:root[data-about-mode="lite"] .portfolio-lite-thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  background: #0f0e14;
+  overflow: hidden;
+}
+:root[data-about-mode="lite"] .portfolio-lite-thumb img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+:root[data-about-mode="lite"] .portfolio-lite-missing { color: #c7bfd6; font-size: .8rem; }
+:root[data-about-mode="lite"] .portfolio-lite-badge {
+  position: absolute;
+  inset: .45rem .45rem auto auto;
+  padding: .2rem .55rem;
+  border-radius: 999px;
+  background: #181320e6;
+  font-size: .75rem;
+}
+:root[data-about-mode="lite"] .portfolio-lite-caption {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  padding: .75rem .35rem .35rem;
+  font-size: clamp(.8rem, 1.4vw, .95rem);
+  overflow-wrap: anywhere;
+}
+:root[data-about-mode="lite"] .portfolio-lite-caption::after { content: "↗" / ""; margin-inline-start: auto; color: #c6acd9; }
+:root[data-about-mode="lite"] .portfolio-lite-index { font-size: .76rem; font-variant-numeric: tabular-nums; color: #c9b7df; }
+
+/* The existing modal becomes a flat print with persistent, native controls. */
+:root[data-about-mode="lite"] .facet-paper:has(.portfolio-focus[open]) { overflow: hidden; }
+:root[data-about-mode="lite"] .portfolio-focus[open] {
+  grid-template: auto 1fr auto / minmax(0, 1fr);
+  gap: .75rem;
+  padding: calc(var(--safe-top) + 1rem) calc(var(--safe-right) + 1rem)
+    calc(var(--safe-bottom) + 1rem) calc(var(--safe-left) + 1rem);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  /* Fade the dimmer with the native dialog, including interrupted closes. */
+  background: #07060af5;
+}
+:root[data-about-mode="lite"] .portfolio-focus[open]::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+  animation: none;
+}
+:root[data-about-mode="lite"] .portfolio-focus-space { position: relative; perspective: none; width: min(72rem, 100%); }
+:root[data-about-mode="lite"] .portfolio-focus-object {
+  --image-height: max(6rem, 100dvh - 10rem - var(--safe-top) - var(--safe-bottom));
+  width: min(100%, calc(var(--image-height) * var(--work-aspect)));
+  cursor: pointer;
+  touch-action: pan-y pinch-zoom;
+}
+:root[data-about-mode="lite"] :is(.portfolio-focus-object, .portfolio-focus-card) { transform-style: flat; }
+:root[data-about-mode="lite"] .portfolio-focus-face { transform: none; backface-visibility: visible; }
+:root[data-about-mode="lite"] .portfolio-focus-face::after { content: none; }
+:root[data-about-mode="lite"] .portfolio-focus-rim { display: none; transform: none; }
+:root[data-about-mode="lite"] .portfolio-paper-mark { opacity: 1; color: #594e44; }
+:root[data-about-mode="lite"] :is(.portfolio-lite-header, .portfolio-lite-info, .portfolio-lite-actions) {
+  display: flex;
+  align-items: center;
+  gap: clamp(.35rem, 1.6vw, .85rem);
+}
+:root[data-about-mode="lite"] .portfolio-lite-header { width: min(72rem, 100%); justify-content: space-between; }
+:root[data-about-mode="lite"] .portfolio-lite-info { flex-wrap: wrap; }
+:root[data-about-mode="lite"] #portfolio-focus-title { position: static; overflow-wrap: anywhere; text-shadow: none; }
+:root[data-about-mode="lite"] .portfolio-lite-side { color: #cab9e6; font-size: .85rem; }
+:root[data-about-mode="lite"] .portfolio-lite-message {
+  position: absolute;
+  inset: auto 0 5%;
+  width: fit-content;
+  max-width: 90%;
+  margin-inline: auto;
+  padding: .4rem;
+  border-radius: 8px;
+  text-align: center;
+  font-size: .85rem;
+  background: #17151de6;
+}
+:root[data-about-mode="lite"] .portfolio-lite-actions { flex-wrap: wrap; justify-content: center; }
+:root[data-about-mode="lite"] :is(.portfolio-focus button, .portfolio-lite-retry) {
+  min-height: 44px;
+  padding: .4rem clamp(.6rem, 2.3vw, 1.4rem);
+  border: 1px solid var(--portfolio-edge);
+  border-radius: 999px;
+  background: var(--glass-face);
+  color: inherit;
+  font-size: clamp(.8rem, 2vw, .95rem);
+  white-space: nowrap;
+  cursor: pointer;
+}
+:root[data-about-mode="lite"] .portfolio-focus .portfolio-lite-flip { background: #e2d6ff; color: #21182e; }
+:root[data-about-mode="lite"] .xi-portfolio button:is(:hover, :focus-visible) { border-color: #dac2ff; box-shadow: 0 0 0 1px #dac2ff; }
+
+@media (max-width: 36rem) {
+  :root[data-about-mode="lite"] .portfolio-nav { margin-inline: auto max(.6rem, 5vw); }
+  :root[data-about-mode="lite"] .portfolio-nav a { padding-inline: clamp(.45rem, 2.4vw, .85rem); }
+  :root[data-about-mode="lite"] .portfolio-lite-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :root[data-about-mode="lite"] .portfolio-lite-caption { gap: .35rem; padding-inline: .15rem; }
+}
+@media (max-width: 19rem) {
+  :root[data-about-mode="lite"] .portfolio-nav { top: calc(var(--safe-top) + 66px); margin-inline: auto; }
+  :root[data-about-mode="lite"] .portfolio-stage { padding-top: calc(var(--safe-top) + 8rem); }
+  :root[data-about-mode="lite"] .portfolio-lite-grid { grid-template-columns: 1fr; }
+}

@@ -5,6 +5,18 @@ const english = {
   backToGallery: "← Back",
   materials: "Materials",
   friendLinks: "Friend links",
+  friendEmpty: "No friend links yet.",
+  friendInfoTitle: "Link to this site",
+  friendInfoCopy: "Copy",
+  friendInfoName: "Site name",
+  friendInfoDescription: "Description",
+  friendInfoTagline: "XiGua's little site, always growing",
+  friendInfoUrl: "Website",
+  friendInfoAvatar: "Avatar URL",
+  friendApplyTitle: "Request a friend link",
+  friendApplyAdd: "Add this site to your links page first.",
+  friendApplySend: "Email your site name, description, website and avatar URL to the address below.",
+  friendApplyReview: "Once you've sent the email, wait for approval.",
   aboutPage: "About",
   categories: "About categories",
   aboutMe: "About me",
@@ -21,7 +33,12 @@ const english = {
   projectAutoclip: "Find scene cuts with OpenCV and export the resulting video clips with FFmpeg.",
   projectOpenclaw: "A Windows desktop prototype for viewing and controlling a local OpenClaw gateway.",
   research: "Research",
+  researchEmpty: "No research notes published yet.",
   contact: "Contact",
+  contactCorvallis: "Corvallis · Pacific Time",
+  contactBeijing: "Beijing Time",
+  contactEmail: "Personal email",
+  contactCopyQq: "Copy QQ number 3464799824",
   loading: "Loading Facet",
   loadingProgress: "About page loading progress",
   paperTitle: "Real-time glass, in five terms.",
@@ -88,6 +105,15 @@ const english = {
   portfolioImageTitle: "Image exhibition",
   portfolioBackToGlobe: "← Back to globe",
   portfolioFlip: "Flip card",
+  portfolioHint: "Open an artwork to see both sides. Use the arrow keys to browse.",
+  portfolioDoubleSided: "Two-sided",
+  portfolioFront: "Front",
+  portfolioReverse: "Reverse",
+  portfolioPrevious: "← Previous",
+  portfolioNext: "Next →",
+  portfolioPreviewError: "Preview unavailable",
+  portfolioFullError: "Full image unavailable",
+  portfolioRetry: "Try again",
   portfolioLoading: "Loading artwork",
   portfolioLoadError: "Artwork could not load.",
   portfolioVideoTitle: "Video exhibition",
@@ -97,6 +123,11 @@ const english = {
   settings: "Settings",
   close: "Close",
   glassMaterial: "Glass material",
+  liteMode: "Low performance mode",
+  modeOff: "Off",
+  modeOn: "On",
+  liteHelp: "Use 2D motion instead of real-time 3D",
+  liteMaterial: "Use the sliders to preview the flat finish.",
   language: "Language",
 };
 
@@ -107,6 +138,13 @@ const labels = [...document.querySelectorAll("[data-i18n-label]")].map(node =>
   [node, node.dataset.i18nLabel, node.getAttribute("aria-label")]);
 const alternatives = [...document.querySelectorAll("[data-i18n-alt]")].map(node =>
   [node, node.dataset.i18nAlt, node.getAttribute("alt")]);
+
+// Bind controls created after the initial document scan, once per node.
+export function bindText(node, key, chinese) {
+  node.dataset.i18n = key;
+  text.push([node, key, chinese]);
+  node.textContent = document.documentElement.lang === "en" ? english[key] : chinese;
+}
 
 export function savedLanguage() {
   try {

@@ -8,16 +8,18 @@
   <title>关于 · XiGua</title>
   <link rel="icon" href="data:,">
   <link rel="preload" href="./inter.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./facet.css?v=return-shadow">
-  <link rel="stylesheet" href="./story.css">
+  <link rel="stylesheet" href="./facet.css?v=scroll-glass">
+  <link rel="stylesheet" href="./story.css?v=scroll-glass">
   <link rel="stylesheet" href="./portfolio.css">
-  <link rel="stylesheet" href="./friend-universe.css?v=lightweight-entrance">
+  <link rel="stylesheet" href="./friend-universe.css?v=friend-last-snap">
+  <link rel="stylesheet" href="./facet-lite.css?v=planar-1">
+  <link rel="stylesheet" href="./portfolio-lite.css?v=planar-1">
   <noscript><style>
     :root[data-facet-loading] .facet-shell { animation: none; }
     .facet-loader { display: none; }
   </style></noscript>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
-  <script type="module" src="./facet.js?v=friend-viewport-detail"></script>
+  <script type="module" src="./facet.js?v=planar-1"></script>
 </head>
 <body>
   <span id="from-home" hidden></span>
@@ -52,23 +54,23 @@
 
     <main class="facet-panel" aria-label="关于" data-i18n-label="aboutPage" tabindex="-1">
       <div class="facet-shards" role="group" aria-label="关于页面分类" data-i18n-label="categories">
-        <button class="facet-shard" type="button" data-shard="night" data-section="about-me">
+        <button class="facet-shard" type="button" data-shard="night" data-section="about-me" aria-label="关于我" data-i18n-label="aboutMe">
           <img src="./media/portfolio/work-01.webp" alt="">
           <span class="facet-shard-label" data-i18n="aboutMe">关于我</span>
         </button>
-        <button class="facet-shard" type="button" data-shard="portrait" data-section="portfolio">
+        <button class="facet-shard" type="button" data-shard="portrait" data-section="portfolio" aria-label="作品集" data-i18n-label="portfolio">
           <img src="./media/portfolio-cover.webp" alt="">
           <span class="facet-shard-label" data-i18n="portfolio">作品集</span>
         </button>
-        <button class="facet-shard" type="button" data-shard="sunset" data-section="open-source">
+        <button class="facet-shard" type="button" data-shard="sunset" data-section="open-source" aria-label="开源项目" data-i18n-label="openSource">
           <img src="./media/home-oregon-sunset.jpg" alt="">
           <span class="facet-shard-label" id="open-source-label" data-i18n="openSource">开源项目</span>
         </button>
-        <button class="facet-shard" type="button" data-shard="coast" data-section="research">
+        <button class="facet-shard" type="button" data-shard="coast" data-section="research" aria-label="研究方向" data-i18n-label="research">
           <img src="./media/home-oregon-coast.webp" alt="">
           <span class="facet-shard-label" data-i18n="research">研究方向</span>
         </button>
-        <button class="facet-shard" type="button" data-shard="day" data-section="contact">
+        <button class="facet-shard" type="button" data-shard="day" data-section="contact" aria-label="联系我" data-i18n-label="contact">
           <img src="./media/contact-phone.jpg" alt="">
           <span class="facet-shard-label" data-i18n="contact">联系我</span>
         </button>
@@ -90,6 +92,8 @@
     <div class="project-edge-blur" aria-hidden="true"><span></span><span></span><span></span></div>
     <canvas class="facet-back-glass" aria-hidden="true" hidden></canvas>
     <a class="facet-back" href="#hero"><span data-i18n="backToGallery">← 返回</span><span data-i18n="portfolioBackToGlobe">← 回到地球</span></a>
+    <div class="facet-scroll-content">
+      <div class="facet-scroll-surface" aria-hidden="true"><canvas class="facet-scroll-glass" hidden></canvas></div>
     <article class="paper-column">
       <h2 id="paper-title" tabindex="-1" data-i18n="paperTitle">实时玻璃的五个术语</h2>
       <p><strong data-i18n="iridescence">虹彩强度</strong> — <span data-i18n="iridescenceText">薄膜会随观察角度反射不同颜色，让移动的高光呈现变化的色谱。</span></p>
@@ -100,7 +104,7 @@
     </article>
     <article class="paper-column" hidden>
       <h2 id="section-title" tabindex="-1"></h2>
-      <p data-section-placeholder>Text</p>
+      <p data-section-placeholder data-i18n="researchEmpty">暂无公开研究内容。</p>
       <ul class="open-source-projects" id="open-source-projects" role="list" tabindex="-1" aria-labelledby="open-source-label" hidden>
         <li data-project="XiGua">
           <a class="facet-strip open-source-row" href="https://github.com/dyxiguajun/XiGua" target="_blank" rel="noopener">
@@ -341,8 +345,65 @@
         </dialog>
       </div>
     </article>
+    <article class="paper-column contact-panel" id="contact-details" aria-labelledby="contact-title" hidden>
+      <header class="facet-strip contact-heading">
+        <h2 id="contact-title" tabindex="-1" data-print data-i18n="contact">联系我</h2>
+      </header>
+      <div class="contact-clocks">
+        <div class="facet-strip contact-clock" data-contact-zone="America/Los_Angeles">
+          <span class="contact-label" data-print data-i18n="contactCorvallis">科瓦利斯 · 太平洋时间</span>
+          <time class="contact-time" data-print>--:--</time>
+          <span class="contact-date" data-print></span>
+        </div>
+        <div class="facet-strip contact-clock" data-contact-zone="Asia/Shanghai">
+          <span class="contact-label" data-print data-i18n="contactBeijing">北京时间</span>
+          <time class="contact-time" data-print>--:--</time>
+          <span class="contact-date" data-print></span>
+        </div>
+      </div>
+      <ul class="contact-links" role="list">
+        <li>
+          <a class="facet-strip contact-row" href="mailto:dyxiguaun@outlook.com">
+            <span class="contact-channel">
+              <span class="contact-label" data-print data-i18n="contactEmail">个人邮箱</span>
+              <span class="contact-value" data-print>dyxiguaun@outlook.com</span>
+            </span>
+            <span class="contact-action" data-print aria-hidden="true">↗</span>
+          </a>
+        </li>
+        <li>
+          <button class="facet-strip contact-row" type="button" data-contact-copy aria-label="复制 QQ 号 3464799824" data-i18n-label="contactCopyQq">
+            <span class="contact-channel">
+              <span class="contact-label" data-print>QQ</span>
+              <span class="contact-value" data-print>3464799824</span>
+            </span>
+            <span class="contact-action" data-print aria-hidden="true">复制</span>
+          </button>
+          <span class="contact-status" role="status"></span>
+        </li>
+        <li>
+          <a class="facet-strip contact-row" href="https://space.bilibili.com/402631059" target="_blank" rel="noopener noreferrer">
+            <span class="contact-channel">
+              <span class="contact-label" data-print>Bilibili</span>
+              <span class="contact-value" data-print>space.bilibili.com/402631059</span>
+            </span>
+            <span class="contact-action" data-print aria-hidden="true">↗</span>
+          </a>
+        </li>
+        <li>
+          <a class="facet-strip contact-row" href="https://github.com/dyxiguajun" target="_blank" rel="noopener noreferrer">
+            <span class="contact-channel">
+              <span class="contact-label" data-print>GitHub</span>
+              <span class="contact-value" data-print>github.com/dyxiguajun</span>
+            </span>
+            <span class="contact-action" data-print aria-hidden="true">↗</span>
+          </a>
+        </li>
+      </ul>
+    </article>
     <article class="paper-column friend-links-panel" id="friend-links" tabindex="-1" aria-labelledby="friend-links-trigger" hidden>
       <div class="friend-universe-track">
+        <span class="friend-universe-snap" aria-hidden="true"></span>
         <div class="friend-universe">
           <div class="friend-universe-haze" aria-hidden="true"></div>
           <div class="friend-universe-field">
@@ -356,82 +417,101 @@
           <button class="friend-list-jump" type="button">列表 ↓</button>
         </div>
       </div>
-      <ul class="facet-friend-links" role="list">
-        <li data-friend-site="07210700.xyz">
-          <a class="facet-strip friend-link-row" href="https://www.07210700.xyz/">
-            <img class="friend-link-avatar" src="./media/friend-07210700.webp" width="34" height="34" alt="">
-            <span class="friend-link-copy">
-              <span class="friend-link-name" data-print>无人角落 / 皮梦的个人主页</span>
-              <span class="friend-link-domain" data-print>07210700.xyz</span>
-            </span>
-            <span class="friend-link-arrow" data-print aria-hidden="true">→</span>
-          </a>
-        </li>
-        <li>
-          <a class="facet-strip friend-link-row" aria-disabled="true">
-            <span class="friend-link-avatar" aria-hidden="true"></span>
-            <span class="friend-link-copy">
-              <span class="friend-link-name" data-print data-i18n="friendSiteB">站点 B</span>
-              <span class="friend-link-domain" data-print>site-b.example</span>
-            </span>
-            <span class="friend-link-arrow" data-print aria-hidden="true">→</span>
-          </a>
-        </li>
-        <li>
-          <a class="facet-strip friend-link-row" aria-disabled="true">
-            <span class="friend-link-avatar" aria-hidden="true"></span>
-            <span class="friend-link-copy">
-              <span class="friend-link-name" data-print data-i18n="friendSiteC">站点 C</span>
-              <span class="friend-link-domain" data-print>site-c.example</span>
-            </span>
-            <span class="friend-link-arrow" data-print aria-hidden="true">→</span>
-          </a>
-        </li>
-        <li>
-          <a class="facet-strip friend-link-row" aria-disabled="true">
-            <span class="friend-link-avatar" aria-hidden="true"></span>
-            <span class="friend-link-copy">
-              <span class="friend-link-name" data-print data-i18n="friendSiteD">站点 D</span>
-              <span class="friend-link-domain" data-print>site-d.example</span>
-            </span>
-            <span class="friend-link-arrow" data-print aria-hidden="true">→</span>
-          </a>
-        </li>
-        <li>
-          <a class="facet-strip friend-link-row" aria-disabled="true">
-            <span class="friend-link-avatar" aria-hidden="true"></span>
-            <span class="friend-link-copy">
-              <span class="friend-link-name" data-print data-i18n="friendSiteE">站点 E</span>
-              <span class="friend-link-domain" data-print>site-e.example</span>
-            </span>
-            <span class="friend-link-arrow" data-print aria-hidden="true">→</span>
-          </a>
-        </li>
-      </ul>
+      <p data-friend-empty data-i18n="friendEmpty" hidden>还没有友情链接。</p>
+      <div data-friend-list-layout>
+        <ul class="facet-friend-links" role="list">
+          <li data-friend-id="07210700">
+            <a class="facet-strip friend-link-row" href="https://blog.07210700.xyz/" target="_blank" rel="noopener noreferrer"
+              data-description="这里是杂鱼皮梦的博客！">
+              <img class="friend-link-avatar" src="./media/friend-07210700.webp" data-local-friend-avatar
+                width="34" height="34" alt="" decoding="async">
+              <span class="friend-link-copy">
+                <span class="friend-link-name" data-print>皮梦の茶馆</span>
+                <span class="friend-link-domain" data-print>blog.07210700.xyz</span>
+                <span class="friend-link-description" data-print>这里是杂鱼皮梦的博客！</span>
+                <span class="friend-link-tags"><span class="friend-link-tag" data-print data-print-box>Blog</span></span>
+              </span>
+              <span class="friend-link-arrow" data-print aria-hidden="true">→</span>
+            </a>
+          </li>
+        </ul>
+        <div class="friend-info-stack" data-friend-info>
+          <div class="friend-info-stop">
+            <section class="facet-strip friend-info-card" aria-labelledby="friend-site-title">
+              <h2 id="friend-site-title" data-print data-i18n="friendInfoTitle">本站友链信息</h2>
+              <button class="friend-info-copy" type="button" data-friend-copy aria-label="复制" data-i18n-label="friendInfoCopy">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+                  stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3"/>
+                  <rect x="9" y="2" width="6" height="5" rx="1.2"/>
+                  <path class="friend-copy-success" d="m8.5 14.5 2.5 2.5 4.5-5"/>
+                  <path class="friend-copy-failure" d="m10 13 4 4m0-4-4 4"/>
+                </svg>
+              </button>
+              <span class="friend-copy-feedback" role="status"></span>
+              <dl>
+                <dt data-print data-i18n="friendInfoName">站点名称</dt>
+                <dd data-print>XiGua</dd>
+                <dt data-print data-i18n="friendInfoDescription">站点简介</dt>
+                <dd data-print data-i18n="friendInfoTagline">西瓜的正在不断拓展的小站</dd>
+                <dt data-print data-i18n="friendInfoUrl">站点网址</dt>
+                <dd><a href="https://home.dyxiguajun.dpdns.org" data-print>https://home.dyxiguajun.dpdns.org</a></dd>
+                <dt data-print data-i18n="friendInfoAvatar">头像链接</dt>
+                <dd><a href="https://home.dyxiguajun.dpdns.org/assets/xigua-portrait.webp" data-print>https://home.dyxiguajun.dpdns.org/assets/xigua-portrait.webp</a></dd>
+              </dl>
+            </section>
+          </div>
+          <div class="friend-info-stop">
+            <section class="facet-strip friend-info-card" aria-labelledby="friend-apply-title">
+              <h2 id="friend-apply-title" data-print data-i18n="friendApplyTitle">申请友链</h2>
+              <p data-print data-i18n="friendApplyAdd">先将本站添加为友链。</p>
+              <p data-print data-i18n="friendApplySend">将你的站点名称、简介、网址和头像链接发送至以下邮箱。</p>
+              <p><a href="mailto:dyxiguajun@outlook.com" data-print>dyxiguajun@outlook.com</a></p>
+              <p data-print data-i18n="friendApplyReview">发送后等待审核通过即可。</p>
+            </section>
+          </div>
+        </div>
+      </div>
     </article>
+    </div>
   </section>
 
   <dialog class="facet-studio" id="facet-studio" aria-labelledby="studio-title">
     <span class="studio-pointer-surface" aria-hidden="true"><span class="studio-pointer-glow"></span></span>
-    <header class="studio-header">
+    <header class="studio-header" data-settings-motion-row>
       <h2 id="studio-title" data-i18n="settings">设置</h2>
       <button class="studio-close" type="button" data-close-studio aria-label="关闭" data-i18n-label="close" autofocus>×</button>
     </header>
     <div class="studio-controls">
+      <label class="studio-mode" for="studio-low-power" data-settings-motion-row>
+        <span>
+          <strong id="studio-mode-label" data-i18n="liteMode">低性能模式</strong>
+          <small id="studio-mode-help" data-i18n="liteHelp">用平面动效替代实时 3D</small>
+        </span>
+        <span class="studio-mode-state" aria-hidden="true">
+          <span data-i18n="modeOff">关</span><span data-i18n="modeOn">开</span>
+        </span>
+        <input type="checkbox" id="studio-low-power" role="switch" autocomplete="off"
+          aria-labelledby="studio-mode-label" aria-describedby="studio-mode-help">
+      </label>
+      <div class="studio-lite" data-settings-motion-row hidden>
+        <span class="studio-lite-sample" aria-hidden="true"></span>
+        <p data-i18n="liteMaterial">调整下方参数，预览平面材质。</p>
+      </div>
       <fieldset class="studio-fields">
-        <legend data-i18n="glassMaterial">玻璃材质</legend>
-        <div class="studio-range">
+        <legend data-i18n="glassMaterial" data-settings-motion-row>玻璃材质</legend>
+        <div class="studio-range" data-settings-motion-row>
           <label for="studio-roughness" data-i18n="roughness">粗糙度</label>
           <output for="studio-roughness">0.36</output>
           <input id="studio-roughness" type="range" name="roughness" min="0.08" max="0.85" step="0.01" value="0.36">
         </div>
-        <div class="studio-range">
+        <div class="studio-range" data-settings-motion-row>
           <label for="studio-iridescence" data-i18n="iridescence">虹彩强度</label>
           <output for="studio-iridescence">0.55</output>
           <input id="studio-iridescence" type="range" name="iridescence" min="0" max="1" step="0.01" value="0.55">
         </div>
       </fieldset>
-      <fieldset class="studio-fields studio-language">
+      <fieldset class="studio-fields studio-language" data-settings-motion-row>
         <legend data-i18n="language">语言</legend>
         <div class="studio-language-options">
           <label><input type="radio" name="language" value="zh-CN" checked><span lang="zh-CN">中文</span></label>

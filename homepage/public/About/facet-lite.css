@@ -1,0 +1,211 @@
+/* Keep each photo, its label and its hit target on one flat moving surface. */
+:root[data-about-mode="lite"] {
+  --label-edge-gap: clamp(5px, .75vw, 14px);
+  --sample-roughness: .36;
+  --sample-iridescence: .55;
+  --lite-sheen: linear-gradient(138deg,
+    rgb(186 204 255 / calc(.18 * var(--sample-iridescence))), transparent 42%,
+    rgb(195 162 228 / calc(.12 * var(--sample-iridescence))));
+  --glass-face: var(--lite-sheen), linear-gradient(140deg, #26262e, #15151b 65%, #101015);
+}
+:root[data-about-mode="lite"] :is(canvas, .facet-loader, .project-edge-blur, .studio-pointer-surface),
+:root[data-about-mode="lite"] .facet-stars::before,
+:root[data-about-mode="lite"] .facet-stars::after { display: none; animation: none; }
+:root[data-about-mode="lite"] :is(.facet-shell, .facet-paper, .facet-back, .facet-shard img),
+:root[data-about-mode="lite"] .facet-nav::before { transition: none; }
+:root[data-about-mode="lite"] .facet-shell { translate: none; }
+:root[data-about-mode="lite"] .facet-shards { overflow: clip; }
+:root[data-about-mode="lite"][data-friend-view][data-view="paper"] .facet-panel { visibility: hidden; }
+:root[data-about-mode="lite"] .facet-paper { overflow-x: hidden; }
+:root[data-about-mode="lite"] .story-glass:not([data-physical]) > * { opacity: 1; }
+
+/* Wait only for the small controller, not for photos, fonts or WebGL. */
+:root[data-about-mode="lite"]:not([data-enhanced]) .facet-shell { animation: facet-await-script 1s step-end both; }
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-about-mode="lite"] .facet-shell { transition: translate 260ms cubic-bezier(.22,1,.36,1); }
+  :root[data-about-mode="lite"][data-studio-open] .facet-shell { translate: max(-4vw, -52px) 0; }
+  :root[data-about-mode="lite"] .facet-studio::backdrop { transition: opacity 180ms ease; }
+  :root[data-about-mode="lite"] .facet-shard img { transition: scale 260ms cubic-bezier(.22,1,.36,1); }
+  :root[data-about-mode="lite"] :is(.facet-strip, .facet-back, .facet-up, .facet-shard-label) {
+    transition: translate 180ms cubic-bezier(.22,1,.36,1), color 160ms ease;
+  }
+  :root[data-about-mode="lite"] .facet-shard:active img { scale: 1.02; }
+  :root[data-about-mode="lite"] .facet-strip:active { translate: 0 2px; }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :root[data-about-mode="lite"] .facet-shard:is(:hover, :focus-visible) img { scale: 1.055; }
+  :root[data-about-mode="lite"] .facet-strip:is(a, button):is(:hover, :focus-visible) { translate: 0 -3px; }
+  :root[data-about-mode="lite"] :is(.facet-back, .facet-up):is(:hover, :focus-visible) { translate: -4px 0; }
+}
+:root[data-about-mode="lite"] .facet-shard img {
+  opacity: calc(var(--photo-opacity) * (1.15 - .4 * var(--sample-roughness)));
+  scale: none;
+}
+:root[data-about-mode="lite"] .facet-shard-label {
+  filter: none;
+  color: #f4f6ff;
+  text-shadow: 0 1px 4px #08061480;
+}
+@supports (-webkit-text-stroke: 1px white) {
+  :root[data-about-mode="lite"] .facet-shard-label {
+    color: #f4f6ff12;
+    -webkit-text-stroke: clamp(1px, .1vw, 1.8px) #f4f6ff;
+    text-shadow: none;
+  }
+}
+:root[data-about-mode="lite"] .facet-shard:is(:focus-visible, :hover) .facet-shard-label { color: #f4f6ff; }
+:root[data-about-mode="lite"] .facet-strip { transform: none; }
+:root[data-about-mode="lite"] .story-chapter .story-glass { clip-path: none; }
+:root[data-about-mode="lite"] .story-chapters { background: var(--glass-face); backdrop-filter: none; }
+
+/* In the absence of WebGL's edge fitting, inset the labels one half line
+   plus a gutter and follow the actual cut instead of a fixed screen angle. */
+@media (orientation: landscape) {
+  :root[data-about-mode="lite"] .facet-shard:is([data-shard="night"], [data-shard="day"]) {
+    --label-y: 50%;
+    --label-shift-x: calc(.52em + var(--label-edge-gap));
+  }
+  :root[data-about-mode="lite"] .facet-shard[data-shard="day"] {
+    --label-shift-x: calc(-.52em - var(--label-edge-gap));
+  }
+  :root[data-about-mode="lite"] .facet-shard[data-shard="coast"] {
+    --label-shift-y: calc(-.52em - var(--label-edge-gap));
+  }
+  :root[data-about-mode="lite"] .facet-shard[data-shard="portrait"] {
+    --label-y: 35.75%;
+    --cut-angle: atan2(calc(.715 * var(--panel-height)), calc(.164 * var(--block-width)));
+  }
+  :root[data-about-mode="lite"] .facet-shard[data-shard="sunset"] {
+    --label-x: 50.05%;
+    --label-y: 30.75%;
+    --cut-angle: atan2(calc(.615 * var(--panel-height)), calc(-.035 * var(--block-width)));
+  }
+  :root[data-about-mode="lite"] .facet-shard:is([data-shard="portrait"], [data-shard="sunset"]) .facet-shard-label {
+    translate: -50% 0;
+    rotate: var(--cut-angle);
+    transform-origin: 50% 0;
+    transform: translateY(calc(-100% - var(--label-edge-gap)));
+  }
+  :root[data-about-mode="lite"] .facet-shard .facet-shard-label:lang(en) {
+    font-size: min(5.9vw, calc(.155 * var(--panel-height)), 108px);
+  }
+  :root[data-about-mode="lite"] .facet-shard[data-shard="portrait"] .facet-shard-label:lang(en) {
+    font-size: min(4.4vw, calc(.118 * var(--panel-height)), 80px);
+  }
+  :root[data-about-mode="lite"] .facet-shard[data-shard="sunset"] .facet-shard-label:lang(en) {
+    font-size: min(3.6vw, calc(.075 * var(--panel-height)), 65px);
+  }
+}
+
+/* The 3D star field never takes ownership of these links. Show the two
+   information plates from the start, including for an empty directory. */
+:root[data-about-mode="lite"] .friend-links-panel .friend-info-card { opacity: 1; }
+:root[data-about-mode="lite"] .friend-link-copy :is(.friend-link-domain, .friend-link-tag) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+:root[data-about-mode="lite"][data-open-source-view] .facet-paper { scrollbar-width: auto; }
+:root[data-about-mode="lite"][data-open-source-view] .facet-paper::-webkit-scrollbar { display: initial; }
+:root[data-about-mode="lite"] .open-source-projects:not([hidden]) {
+  min-block-size: 0;
+  padding-block: max(4rem, 10dvh) max(2rem, var(--safe-bottom));
+}
+@media (width <= 700px) {
+  :root[data-about-mode="lite"] .open-source-projects:not([hidden]) {
+    padding-block-start: max(calc(var(--safe-top) + 64px), calc(8dvh + 38px));
+  }
+}
+
+/* A single, stable return target stays clear of chapter headings and lists. */
+:root[data-about-mode="lite"] .facet-back {
+  top: calc(var(--safe-top) + 16px);
+  left: max(var(--safe-left), calc((100vw - var(--block-width)) / 2));
+  translate: none;
+  width: auto;
+  height: 44px;
+  padding-inline: .9rem;
+  border-radius: 999px;
+  font-size: .8rem;
+}
+:root[data-about-mode="lite"] .facet-strip { scroll-margin-block-start: calc(var(--safe-top) + 72px); }
+@media (width <= 680px) {
+  :root[data-about-mode="lite"] .story-chapters {
+    top: calc(var(--safe-top) + 68px);
+    justify-content: start;
+    overflow-x: auto;
+    margin-top: 0;
+  }
+  :root[data-about-mode="lite"] .story-chapter { padding-block-start: calc(var(--safe-top) + 8.75rem); }
+}
+
+/* Give the studio an opaque surface instead of relying on backdrop blur.
+   Both material controls still change the sample and the static front page. */
+:root[data-about-mode="lite"] .facet-studio {
+  --studio-edge: 0px;
+  background: linear-gradient(145deg, #22212b, #121116);
+  border: 1px solid #e9dbff24;
+  border-radius: 20px 0 0 20px;
+}
+:root[data-about-mode="lite"] .facet-studio::backdrop {
+  background: #050507a6;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  mask-image: none;
+}
+/* Same positive, state-labelled control in both About renderers. */
+.studio-mode {
+  min-height: 56px;
+  display: flex;
+  gap: .65rem;
+  align-items: center;
+  padding-block: 6px;
+  margin: 0 0 1rem;
+  cursor: pointer;
+  font-size: .9rem;
+}
+.studio-mode small { display: block; margin-top: .3em; color: #c9c5d6; line-height: 1.45; }
+.studio-mode-state { margin-inline-start: auto; font-size: .8rem; color: #c9c5d6; }
+.studio-mode:has(:checked) .studio-mode-state span:first-child,
+.studio-mode:not(:has(:checked)) .studio-mode-state span:last-child { display: none; }
+.studio-mode input {
+  appearance: none;
+  margin: 0;
+  width: 54px;
+  height: 30px;
+  flex: none;
+  border: 1px solid #ffffff36;
+  border-radius: 999px;
+  background: #55515e;
+  cursor: inherit;
+}
+.studio-mode input::before {
+  display: block;
+  content: "";
+  inline-size: 22px;
+  block-size: 22px;
+  margin: 3px;
+  border-radius: 50%;
+  background: #fff;
+}
+.studio-mode input:checked { background: #8866de; }
+.studio-mode input:checked::before { translate: 24px; }
+@media (prefers-reduced-motion: no-preference) {
+  .studio-mode input::before { transition: translate 180ms cubic-bezier(.22,1,.36,1); }
+}
+@media (forced-colors: active) { .studio-mode input { appearance: auto; } .studio-mode input::before { display: none; } }
+:root[data-about-mode="lite"] .studio-lite {
+  display: grid;
+  grid-template-columns: clamp(2.6rem, 6vw, 3.5rem) 1fr;
+  gap: .9rem;
+  align-items: center;
+  margin-block: 0 1.4rem;
+  font-size: .82rem;
+}
+:root[data-about-mode="lite"] .studio-lite p { margin: .25em 0 0; color: #c6bfda; line-height: 1.55; }
+:root[data-about-mode="lite"] .studio-lite-sample {
+  aspect-ratio: 1;
+  border-radius: 28%;
+  background: linear-gradient(135deg, transparent 24%, rgb(255 255 255 / calc(.7 - .7 * var(--sample-roughness))) 44%, transparent 52%),
+    linear-gradient(48deg, rgb(183 169 255 / var(--sample-iridescence)), transparent 64%, rgb(125 222 205 / var(--sample-iridescence))), #42414c;
+  box-shadow: inset 0 0 0 1px #e9e6ff4d;
+}

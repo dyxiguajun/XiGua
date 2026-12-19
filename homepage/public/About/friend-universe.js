@@ -1,4 +1,4 @@
-import { stepSpring } from "./motion.js";
+import { stepSpring } from "./motion.js?v=list-rig";
 
 const poses = [
   [.52, .46, 1, -8, 9, -3],
@@ -14,7 +14,40 @@ const smooth = amount => amount * amount * (3 - 2 * amount);
 const wrap = (value, period) => ((value % period) + period) % period;
 const spring = () => ({ value: 0, velocity: 0, target: 0 });
 const between = (min, max) => mix(min, max, Math.random());
-const FALL_MS = 840;
+const FALL_BANDS = 5;
+const TOP_FALL_MS = 1800;
+const FALL_BAND_STEP_MS = 180;
+const ATMOSPHERE_FALL_MS = 1250;
+// The visual guide covers 99% of the remaining distance in the 280 ms panel timing.
+const SNAP_DECAY = Math.log(100) / .28;
+
+function fallPiece(piece, width, height) {
+  const band = clamp(Math.floor(piece.y / height * FALL_BANDS), 0, FALL_BANDS - 1);
+  // Allow for the widest projected silhouette as the glass tumbles.
+  const extent = Math.hypot(piece.w, piece.h) * .65 + 24;
+  const drift = Math.min(240, width * .2);
+  return {
+    ...piece, extent, drop: height + 2 * extent, duration: TOP_FALL_MS - band * FALL_BAND_STEP_MS,
+    vx: between(-drift, drift), vy: between(-160, 135),
+    vp: between(-100, 100), vyaw: between(-125, 125), vr: between(-100, 100),
+  };
+}
+
+function inFallViewport(piece, x, y, width, height) {
+  const { extent } = piece;
+  return x + extent >= 0 && x - extent <= width && y + extent >= 0 && y - extent <= height;
+}
+
+function fallPose(piece, elapsed) {
+  const t = elapsed / piece.duration;
+  return {
+    x: piece.x + piece.vx * t,
+    y: piece.y + piece.vy * t + piece.drop * t * t,
+    pitch: piece.pitch + piece.vp * t,
+    yaw: piece.yaw + piece.vyaw * t,
+    roll: piece.roll + piece.vr * t,
+  };
+}
 
 function randomCell(seed, x, y, index) {
   let value = seed ^ Math.imul(x + 1, 1597334677) ^ Math.imul(y + 1, 3812015801) ^ Math.imul(index + 1, 2246822519);
@@ -35,6 +68,8 @@ function makeFace(row, reverse = false) {
   const detail = document.createElement("span");
   detail.className = reverse ? "friend-universe-description" : "friend-universe-url";
   copy.append(title, detail);
+  const tags = row.querySelector(".friend-link-tags");
+  if (tags) copy.append(tags.cloneNode(true));
   face.append(copy);
   return { face, title, detail };
 }
@@ -45,25 +80,66 @@ export function attachFriendUniverse(viewport, panel, motion) {
   const stage = track.querySelector(".friend-universe");
   const field = stage.querySelector(".friend-universe-field");
   const haze = stage.querySelector(".friend-universe-haze");
-  const list = panel.querySelector(".facet-friend-links");
+  const listLayout = panel.querySelector("[data-friend-list-layout]");
+  const list = listLayout.querySelector(".facet-friend-links");
+  const info = listLayout.querySelector("[data-friend-info]");
+  const infoRows = [...info.querySelectorAll(".friend-info-card")];
+  function sizeListEnd() {
+    const lastRow = list.lastElementChild;
+    if (!lastRow || !usesUniverse() || panel.hidden) return;
+    const row = lastRow.getBoundingClientRect();
+    listLayout.style.setProperty("--friend-last-row-size", `${row.height}px`);
+    // A short viewport can scroll within this final snap area to read both cards.
+    const tail = info.getBoundingClientRect().bottom - row.bottom;
+    listLayout.style.setProperty("--friend-tail-size", `${tail}px`);
+  }
+  const listEndObserver = new ResizeObserver(sizeListEnd);
+  listEndObserver.observe(list);
+  listEndObserver.observe(info);
+  const infoGuides = infoRows.map((row, index) => ({ row, start: .5 + index * .1 }));
+  function showInfo(ready, scrollPhase = 1, settled = true, viewportBottom = 0) {
+    info.inert = !ready || !settled;
+    info.toggleAttribute("data-info-ready", ready);
+    for (const { row, start } of infoGuides) {
+      const phase = smooth(clamp((scrollPhase - start) / (1 - start), 0, 1));
+      row.toggleAttribute("data-info-arrived", ready && phase > 0);
+      const distance = phase === 1 ? 0 : Math.max(row.offsetHeight, viewportBottom - row.offsetTop + 36);
+      row.style.setProperty("--friend-info-offset", `${distance * (1 - phase)}px`);
+    }
+  }
   const tools = stage.querySelector(".friend-universe-tools");
   const flip = tools.querySelector("[data-friend-flip]");
   const visit = stage.querySelector("[data-friend-visit]");
   const close = tools.querySelector("[data-friend-close]");
   const jump = stage.querySelector(".friend-list-jump");
   const cardByButton = new WeakMap();
-  const groups = [...list.querySelectorAll(".friend-link-row")].map((row, index) => ({
-    row, index,
-    cards: repeats.map(([repeatX, repeatY]) => makeCard(row, repeatX, repeatY)),
-    landing: null,
-  }));
+  let groups = buildGroups([...list.querySelectorAll(".friend-link-row")]);
 
   let active = false, frame = 0, firstPaintTimer = 0, last = 0, time = 0;
   let selected, returning, hovered, drag, ignoreClickUntil = 0, focusAtList = false, progress = 0;
   let panX = 0, panY = 0, targetX = 0, targetY = 0;
   let sheets = [], atmosphere, exit, seed = 0, entryElapsed = 0;
   const turn = spring(), pitch = spring(), yaw = spring();
+  const listGuide = spring();
+  const landingOffset = spring();
+  const fallingInfo = new Map();
+  let followingList = false, listOffset = 0, sampledScroll = 0, snapPosition = 0;
   const cameraX = spring(), cameraY = spring();
+
+  function moveList(offset, scroll = viewport.scrollTop) {
+    sampledScroll = scroll;
+    if (offset === listOffset) return;
+    listOffset = offset;
+    listLayout.style.setProperty("--friend-list-offset", `${offset}px`);
+  }
+
+  function buildGroups(rows) {
+    return rows.map((row, index) => ({
+      row, index,
+      cards: repeats.map(([repeatX, repeatY]) => makeCard(row, repeatX, repeatY)),
+      landing: null,
+    }));
+  }
 
   function makeCard(row, repeatX, repeatY) {
     const button = document.createElement("button");
@@ -77,7 +153,8 @@ export function attachFriendUniverse(viewport, panel, motion) {
     shell.append(front.face, rear.face);
     button.append(shell);
     field.append(button);
-    const card = { button, shell, row, front, rear, repeatX, repeatY, focus: 0, hover: 0 };
+    const tags = Array.from(row.querySelectorAll(".friend-link-tag"), tag => tag.textContent);
+    const card = { button, shell, row, front, rear, tags, repeatX, repeatY, focusGuide: spring(), hoverGuide: spring(), focus: 0, hover: 0 };
     cardByButton.set(button, card);
     button.addEventListener("click", () => reveal(card));
     return card;
@@ -147,8 +224,16 @@ export function attachFriendUniverse(viewport, panel, motion) {
     if ((active || exit) && desktop.matches && !frame) frame = requestAnimationFrame(paint);
   }
 
+  let lastPaint;
+  function flushFrame(now) {
+    if (!frame || lastPaint === now) return;
+    cancelAnimationFrame(frame);
+    paint(now);
+  }
+
   function paint(now, initial = false) {
     frame = 0;
+    lastPaint = now;
     if (exit) {
       paintFall(now);
       return;
@@ -160,18 +245,48 @@ export function attachFriendUniverse(viewport, panel, motion) {
     const width = stage.clientWidth, height = stage.clientHeight;
     if (!width || !height) return;
     const travel = Math.max(1, track.offsetHeight - height);
+    const scroll = viewport.scrollTop;
     const previousProgress = progress;
-    progress = viewport.scrollTop >= travel - 1 ? 1 : clamp(viewport.scrollTop / travel, 0, 1);
+    const dt = last ? Math.min(.05, (now - last) / 1000) : 1 / 60;
+    const scrollTarget = scroll >= travel - 1 ? 1 : clamp(scroll / travel, 0, 1);
+    if (initial || motion.matches) {
+      listGuide.value = scrollTarget;
+      listGuide.velocity = 0;
+    } else {
+      const returning = scrollTarget < listGuide.value;
+      stepSpring(listGuide, scrollTarget, dt, returning ? 42 : 120, returning ? 13 : 22);
+      if (Math.abs(listGuide.value - scrollTarget) < .001 && Math.abs(listGuide.velocity) < .012) {
+        listGuide.value = scrollTarget;
+        listGuide.velocity = 0;
+      }
+    }
+    progress = clamp(listGuide.value, 0, 1);
     if (previousProgress === 0 && progress > 0) {
       targetX = panX;
       targetY = panY;
       cameraX.velocity = cameraY.velocity = 0;
     }
-    const assembled = progress === 1;
+    const stageTop = stage.getBoundingClientRect().top;
+    const viewportTop = viewport.getBoundingClientRect().top;
+    // Native scroll chooses the stop. The motion guides follow from their current pose.
+    const snapTarget = Math.max(0, scroll - travel);
+    const remaining = snapTarget - snapPosition;
+    snapPosition = initial || motion.matches || Math.abs(remaining) < .35
+      ? snapTarget : snapPosition + remaining * (1 - Math.exp(-SNAP_DECAY * dt));
+    const offsetTarget = stageTop - viewportTop + snapTarget - snapPosition;
+    if (initial || motion.matches || followingList) {
+      landingOffset.value = offsetTarget;
+      landingOffset.velocity = 0;
+    } else {
+      stepSpring(landingOffset, offsetTarget, dt, 90, 19);
+    }
+    const assembled = progress === 1 && Math.abs(landingOffset.value - offsetTarget) < .5;
+    followingList = assembled;
+    if (assembled) landingOffset.value = offsetTarget;
+    const stageGuideY = viewportTop + landingOffset.value;
+    moveList(stageGuideY - stageTop - Math.max(0, travel - scroll), scroll);
     const returnAmount = smooth(progress);
     const rowOpacity = Number(assembled);
-    const dt = last ? Math.min(.05, (now - last) / 1000) : 1 / 60;
-    const response = motion.matches ? 1 : 1 - Math.exp(-dt / .10);
     entryElapsed = initial ? 2 : Math.min(2, entryElapsed + dt);
     const entryTime = motion.matches ? 2 : entryElapsed;
     const flight = smooth(clamp(entryTime / 1.75, 0, 1));
@@ -188,6 +303,8 @@ export function attachFriendUniverse(viewport, panel, motion) {
     stage.toggleAttribute("data-dragging", Boolean(drag?.moved && !drag.card));
     list.inert = !assembled;
     stage.inert = assembled;
+    if (motion.matches) showInfo(assembled);
+    else showInfo(progress > .5, progress, assembled, height + travel - listLayout.offsetTop);
     if (assembled && focusAtList) {
       focusAtList = false;
       list.querySelector("a[href]")?.focus({ preventScroll: true });
@@ -207,8 +324,6 @@ export function attachFriendUniverse(viewport, panel, motion) {
     const column = Math.floor((width / 2 - worldX) / periodX);
     const line = Math.floor((height / 2 - worldY) / periodY);
     const rowWidth = list.offsetWidth;
-    const listOffset = list.offsetTop - track.offsetTop - travel;
-    const stageTop = viewport.offsetTop + stage.getBoundingClientRect().top - viewport.getBoundingClientRect().top;
     const hasGlass = document.documentElement.hasAttribute("data-webgl");
     sheets = [];
     atmosphere = {
@@ -248,7 +363,8 @@ export function attachFriendUniverse(viewport, panel, motion) {
       const centerDistance = card => Math.hypot((card.x - width / 2) / width, (card.y - height / 2) / height);
       const closest = cards.reduce((nearest, card) => centerDistance(card) < centerDistance(nearest) ? card : nearest);
       if (progress === 0 || !group.landing) group.landing = closest;
-      const itemY = listOffset + row.parentElement.offsetTop + row.parentElement.offsetHeight / 2;
+      const itemBox = row.parentElement.getBoundingClientRect();
+      const itemY = itemBox.top - stageGuideY + itemBox.height / 2 + listOffset;
       const rowHeight = row.parentElement.offsetHeight;
 
       for (const card of cards) {
@@ -256,16 +372,16 @@ export function attachFriendUniverse(viewport, panel, motion) {
         const focused = selected === card;
         const landing = card === group.landing;
         const settle = landing ? returnAmount : 0;
-        card.focus = mix(card.focus, Number(focused), response);
-        card.hover = mix(card.hover, Number(hovered === card && !drag), response);
-        const itemBox = assembled && landing ? row.parentElement.getBoundingClientRect() : null;
+        card.focus = motion.matches ? Number(focused) : clamp(stepSpring(card.focusGuide, Number(focused), dt, focused ? 120 : 48, focused ? 22 : 14), 0, 1);
+        const hoverTarget = Number(hovered === card && !drag);
+        card.hover = motion.matches ? hoverTarget : clamp(stepSpring(card.hoverGuide, hoverTarget, dt, 135, 23), 0, 1);
         const arrival = smooth(clamp((entryTime - card.drift.entryDelay) / card.drift.entryDuration, 0, 1));
         const entry = motion.matches || selected ? 1 : mix(arrival, 1, returnAmount);
         const push = mix(.24, 1, entry);
         const inboundX = width / 2 + (card.x - width / 2) * push;
         const inboundY = height / 2 + (card.y - height / 2) * push;
-        const centerX = itemBox ? itemBox.left + itemBox.width / 2 : mix(mix(inboundX, width / 2, card.focus), width / 2, settle);
-        const centerY = itemBox ? itemBox.top - stageTop + itemBox.height / 2 : mix(mix(inboundY, height * .47, card.focus), itemY, settle);
+        const centerX = mix(mix(inboundX, width / 2, card.focus), itemBox.left + itemBox.width / 2, settle);
+        const centerY = mix(mix(inboundY, height * .47, card.focus), itemY, settle);
         const cardWidth = mix(fieldWidth * card.drift.size * (1 + .045 * card.hover), focusWidth, card.focus);
         const inboundScale = mix(.36, 1, entry);
         const w = mix(cardWidth * inboundScale, rowWidth, settle);
@@ -279,7 +395,7 @@ export function attachFriendUniverse(viewport, panel, motion) {
         const pad = 12 + w * .08;
         const halfWidth = (w * cos + h * sin) / 2 + pad;
         const halfHeight = (w * sin + h * cos) / 2 + pad;
-        const screenY = centerY + stageTop;
+        const screenY = centerY + stageGuideY;
         const outside = Math.max(-centerX - halfWidth, centerX - width - halfWidth,
           -screenY - halfHeight, screenY - height - halfHeight);
         let detail = 0;
@@ -314,7 +430,7 @@ export function attachFriendUniverse(viewport, panel, motion) {
         button.style.opacity = opacity;
         const depth = focused ? 1000 : lift - (1 - entry) * 150;
         button.style.zIndex = Math.round(400 + depth * 2);
-        button.style.transform = `translate3d(${centerX - w / 2}px, ${centerY - h / 2}px, 0) rotateX(${pitchAngle}deg) rotateY(${yawAngle}deg) rotateZ(${rollAngle}deg)`;
+        button.style.transform = `translate3d(${centerX - w / 2}px, ${screenY - stageTop - h / 2}px, 0) rotateX(${pitchAngle}deg) rotateY(${yawAngle}deg) rotateZ(${rollAngle}deg)`;
         shell.style.transform = `rotateX(${facePitch}deg) rotateY(${turnAngle}deg)`;
         const foreground = selected ?? returning;
         const behindFocus = foreground && foreground !== card && Math.abs(centerX - width / 2) < (focusWidth + w) / 2
@@ -326,31 +442,46 @@ export function attachFriendUniverse(viewport, panel, motion) {
           visit.style.top = `${centerY + h / 2 - 30}px`;
           visit.style.setProperty("--friend-visit-opacity", previewArrow);
         }
-        sheets.push({ card, x: centerX, y: screenY, w, h, fontSize, opacity, detail, roll: rollAngle, rowArt: settle > .82,
+        sheets.push({ card, x: centerX, y: screenY, w, h, fontSize, opacity, detail, roll: rollAngle, layoutProgress: settle,
           rowArrow: smooth(clamp((progress - .83) / .17, 0, 1)), previewArrow, assembled, depth,
           pitch: pitchAngle + facePitch, yaw: yawAngle + turnAngle, hover: card.hover,
-          lift, focused });
+          lift, focused, scrollOffset: assembled ? listOffset : 0 });
       }
     }
     if (returning && (assembled || returning.focus < .004)) returning = undefined;
-    if (!assembled && !motion.matches) refresh();
+    if ((!assembled || progress !== scrollTarget || snapPosition !== snapTarget) && !motion.matches) refresh();
   }
 
   function startExit() {
     if (!desktop.matches || motion.matches || !active) return false;
     const box = stage.getBoundingClientRect();
+    const width = viewport.clientWidth;
+    const height = viewport.clientHeight;
+    const onscreen = piece => piece.opacity > .005 && inFallViewport(piece, piece.x, piece.y, width, height);
     const visible = sheets.length ? sheets : groups.map(({ row, landing, cards }) => {
       const rect = row.parentElement.getBoundingClientRect();
       return { card: landing ?? cards[0], x: rect.left + rect.width / 2, y: rect.top + rect.height / 2,
-        w: rect.width, h: rect.height, fontSize: 14.4, rowArt: true, rowArrow: 1, opacity: 1, detail: 1, pitch: 0, yaw: 0, roll: 0, lift: 0 };
+        w: rect.width, h: rect.height, fontSize: 14.4, layoutProgress: 1, rowArrow: 1, opacity: 1, detail: 1, pitch: 0, yaw: 0, roll: 0, lift: 0 };
     });
+    const infoPieces = infoRows.filter(row => row.hasAttribute("data-info-arrived")).map(row => {
+      const { left, top, width: w, height: h } = row.getBoundingClientRect();
+      return fallPiece({ row, x: left + w / 2, y: top + h / 2, w, h, pitch: 0, yaw: 0, roll: 0, opacity: 1 }, width, height);
+    }).filter(onscreen);
     exit = {
       start: performance.now(), box,
-      pieces: visible.map(sheet => ({ ...sheet, vx: between(-240, 240), vy: between(-160, 135),
-        vp: between(-100, 100), vyaw: between(-125, 125), vr: between(-100, 100) })),
+      pieces: visible.map(sheet => fallPiece(sheet, width, height)).filter(onscreen),
+      infoPieces, hazeOpacity: Number(haze.style.opacity), starOpacity: atmosphere?.opacity ?? 0,
     };
+    document.documentElement.setAttribute("data-friend-fall", "");
     panel.style.setProperty("--friend-row-opacity", 0);
     list.inert = true;
+    stage.inert = true;
+    info.inert = true;
+    const drawn = new Set(exit.pieces.map(piece => piece.card));
+    for (const { cards } of groups) {
+      for (const card of cards) if (!drawn.has(card)) card.button.style.visibility = "hidden";
+    }
+    for (const row of infoRows) row.toggleAttribute("data-fall-hidden", !infoPieces.some(piece => piece.row === row));
     jump.hidden = true;
     dismiss(false);
     cancelAnimationFrame(frame);
@@ -359,33 +490,77 @@ export function attachFriendUniverse(viewport, panel, motion) {
   }
 
   function paintFall(now) {
-    const { start, box, pieces } = exit;
+    const { start, box, hazeOpacity, starOpacity } = exit;
     const elapsed = Math.max(0, now - start);
-    const t = Math.min(elapsed, FALL_MS) / 1000;
-    const fade = 1 - smooth(clamp((elapsed - 400) / (FALL_MS - 400), 0, 1));
-    if (atmosphere) atmosphere.opacity = fade * .38;
-    const gravity = 2100 + box.height * 1.65;
-    haze.style.opacity = fade * .95;
-    sheets = pieces.map(piece => {
+    const width = viewport.clientWidth;
+    const height = viewport.clientHeight;
+    const fade = 1 - smooth(clamp((elapsed - 400) / (ATMOSPHERE_FALL_MS - 400), 0, 1));
+    if (atmosphere) atmosphere.opacity = fade * starOpacity;
+    haze.style.opacity = fade * hazeOpacity;
+    const hasGlass = document.documentElement.hasAttribute("data-webgl");
+    sheets = [];
+    exit.pieces = exit.pieces.filter(piece => {
       const { button, shell } = piece.card;
-      const x = piece.x + piece.vx * t;
-      const y = piece.y + piece.vy * t + .5 * gravity * t * t;
-      const pitch = piece.pitch + piece.vp * t;
-      const yaw = piece.yaw + piece.vyaw * t;
-      const roll = piece.roll + piece.vr * t;
-      const opacity = y - piece.h / 2 > box.bottom + 32 ? 0 : piece.opacity * fade;
-      button.style.visibility = opacity > .005 && (piece.detail > .08 || !document.documentElement.hasAttribute("data-webgl"))
-        ? "visible" : "hidden";
-      button.style.width = `${piece.w}px`;
-      button.style.height = `${piece.h}px`;
-      button.style.fontSize = `${piece.fontSize}px`;
-      button.style.opacity = opacity;
-      button.style.transform = `translate3d(${x - box.left - piece.w / 2}px, ${y - box.top - piece.h / 2}px, 0) rotateX(${pitch}deg) rotateY(${yaw}deg) rotateZ(${roll}deg)`;
-      shell.style.transform = "";
-      return { ...piece, x, y, pitch, yaw, roll, opacity, hover: 0, focused: false };
-    }).filter(piece => piece.opacity > .005);
-    if (elapsed < FALL_MS) refresh();
-    else exit = undefined;
+      const pose = fallPose(piece, elapsed);
+      const visible = inFallViewport(piece, pose.x, pose.y, width, height);
+      if (!visible) {
+        button.style.visibility = "hidden";
+        return false;
+      }
+      if (!hasGlass) {
+        const { x, y, pitch, yaw, roll } = pose;
+        button.style.visibility = "visible";
+        button.style.width = `${piece.w}px`;
+        button.style.height = `${piece.h}px`;
+        button.style.fontSize = `${piece.fontSize}px`;
+        button.style.opacity = piece.opacity;
+        button.style.transform = `translate3d(${x - box.left - piece.w / 2}px, ${y - box.top - piece.h / 2}px, 0) rotateX(${pitch}deg) rotateY(${yaw}deg) rotateZ(${roll}deg)`;
+        shell.style.transform = "";
+      } else {
+        button.style.visibility = "hidden";
+      }
+      sheets.push({ ...piece, ...pose, hover: 0, focused: false, previewArrow: 0, scrollOffset: 0 });
+      return true;
+    });
+    fallingInfo.clear();
+    exit.infoPieces = exit.infoPieces.filter(piece => {
+      const { row } = piece;
+      const pose = fallPose(piece, elapsed);
+      if (!inFallViewport(piece, pose.x, pose.y, width, height)) {
+        row.setAttribute("data-fall-hidden", "");
+        return false;
+      }
+      const dx = pose.x - piece.x;
+      const dy = pose.y - piece.y;
+      fallingInfo.set(row, { ...pose, x: dx, y: dy });
+      if (!hasGlass) {
+        row.style.translate = `${dx}px calc(${dy}px + var(--friend-list-offset, 0px) + var(--friend-info-offset, 0px))`;
+        row.style.rotate = `${pose.roll}deg`;
+      }
+      return true;
+    });
+    if (sheets.length || fallingInfo.size || fade * Math.max(hazeOpacity, starOpacity) > .005) refresh();
+    else cancelExit();
+  }
+
+  function cancelExit() {
+    if (!exit) return;
+    cancelAnimationFrame(frame);
+    frame = 0;
+    for (const { card } of exit.pieces) card.button.style.visibility = "hidden";
+    for (const row of infoRows) {
+      row.removeAttribute("data-fall-hidden");
+      row.style.removeProperty("translate");
+      row.style.removeProperty("rotate");
+    }
+    showInfo(false);
+    moveList(0);
+    sheets = [];
+    fallingInfo.clear();
+    atmosphere = undefined;
+    haze.style.opacity = "0";
+    exit = undefined;
+    document.documentElement.removeAttribute("data-friend-fall");
   }
 
   function setActive(next) {
@@ -393,6 +568,8 @@ export function attachFriendUniverse(viewport, panel, motion) {
     active = next;
     if (!active) {
       if (exit) return;
+      showInfo(false);
+      moveList(0);
       clearTimeout(firstPaintTimer);
       cancelAnimationFrame(frame);
       frame = 0;
@@ -405,13 +582,19 @@ export function attachFriendUniverse(viewport, panel, motion) {
       returning = undefined;
       return;
     }
-    exit = undefined;
+    cancelExit();
+    followingList = false;
+    snapPosition = Math.max(0, viewport.scrollTop - (track.offsetHeight - stage.offsetHeight));
+    landingOffset.value = landingOffset.velocity = 0;
+    listGuide.value = listGuide.velocity = 0;
     entryElapsed = 0;
     seed = (Math.random() * 0xffffffff) | 0;
     for (const group of groups) {
       group.landing = null;
       for (const card of group.cards) {
         card.drift = undefined;
+        card.focusGuide = spring();
+        card.hoverGuide = spring();
         card.focus = card.hover = 0;
       }
     }
@@ -422,20 +605,43 @@ export function attachFriendUniverse(viewport, panel, motion) {
     syncMode();
   }
 
+  function replaceRows(rows) {
+    const wasActive = active;
+    const hadFocus = stage.contains(document.activeElement);
+    cancelExit();
+    setActive(false);
+    stage.removeAttribute("data-dragging");
+    for (const { cards } of groups) {
+      for (const card of cards) card.button.remove();
+    }
+    groups = buildGroups(rows);
+    if (wasActive) setActive(true);
+    else syncMode();
+    if (hadFocus) panel.focus({ preventScroll: true });
+  }
+
+  function usesUniverse() {
+    return groups.length > 0 && desktop.matches;
+  }
+
   function syncMode() {
-    panel.toggleAttribute("data-friend-desktop", desktop.matches);
+    panel.toggleAttribute("data-friend-desktop", usesUniverse());
+    sizeListEnd();
     cancelAnimationFrame(frame);
     clearTimeout(firstPaintTimer);
     frame = 0;
-    if (!desktop.matches) {
+    if (!usesUniverse()) {
+      cancelExit();
+      moveList(0);
       last = 0;
       sheets = [];
       atmosphere = undefined;
       dismiss(false);
       list.inert = false;
       stage.inert = true;
+      showInfo(active);
       panel.style.removeProperty("--friend-row-opacity");
-    } else if (active) {
+    } else if (active || exit) {
       refresh();
       // Keep a still pose available on canvases that suspend animation frames.
       firstPaintTimer = setTimeout(() => {
@@ -492,8 +698,8 @@ export function attachFriendUniverse(viewport, panel, motion) {
     if (drag.moved) {
       ignoreClickUntil = performance.now() + 150;
       if (!drag.card && !motion.matches && event.type === "pointerup") {
-        targetX += clamp(cameraX.velocity * .18, -180, 180);
-        targetY += clamp(cameraY.velocity * .18, -145, 145);
+        targetX += clamp(cameraX.velocity * .21, -210, 210);
+        targetY += clamp(cameraY.velocity * .21, -169, 169);
       }
     }
     if (drag.card) {
@@ -534,6 +740,7 @@ export function attachFriendUniverse(viewport, panel, motion) {
   window.addEventListener("resize", refresh, { passive: true });
   document.addEventListener("visibilitychange", refresh);
   motion.addEventListener("change", refresh);
-  return { setActive, syncLanguage, startExit, usesUniverse: () => desktop.matches,
-    getSheets: () => sheets, getAtmosphere: () => atmosphere };
+  return { setActive, replaceRows, syncLanguage, startExit, cancelExit, usesUniverse, infoRows, flushFrame,
+    getListOffset: scroll => listOffset + scroll - sampledScroll, getSheets: () => sheets, getAtmosphere: () => atmosphere,
+    getFallingInfo: () => exit ? fallingInfo : null };
 }

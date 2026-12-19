@@ -1,0 +1,162 @@
+:root[data-liquid-glass] {
+  --cover-bg: var(--liquid-page);
+  --ink: var(--liquid-ink);
+  --ink-soft: var(--liquid-muted);
+  --xigua-icon-ink: var(--liquid-ink);
+  --xigua-focus-ring: var(--liquid-accent);
+  --quote-ink: var(--liquid-muted);
+  --name-ink: #f7fbff;
+  --logo-border: var(--liquid-edge);
+  --logo-shadow: var(--liquid-panel-shadow);
+  --card-bg: var(--liquid-paper);
+  --card-border: var(--liquid-edge);
+  --card-lighting: var(--liquid-sheen);
+  --card-shadow: var(--liquid-shadow);
+  --card-hover-bg: var(--liquid-hover);
+  /* Large home cards use a translucent tint, not a broad backdrop sampling pass. */
+  --card-blur: none;
+  --profile-lighting: var(--liquid-sheen);
+  --clock-bg: var(--liquid-paper);
+  --clock-lighting: var(--liquid-sheen);
+  --glass-fallback: var(--liquid-solid);
+  --glass-strong: var(--liquid-panel);
+  --panel-edge: var(--liquid-edge);
+  --panel-lighting: var(--liquid-sheen);
+  --panel-shadow: var(--liquid-panel-shadow);
+  --panel-blur: var(--liquid-panel-frost);
+  --control-border: var(--liquid-outline);
+  --summary-bg: var(--liquid-control);
+  --highlight-bg: var(--liquid-active);
+  --highlight-hover-bg: var(--liquid-hover);
+  --tile-tint: var(--liquid-control);
+  --social-edge: var(--liquid-edge);
+  --social-shadow: var(--liquid-shadow);
+  --social-hover: var(--liquid-hover);
+  --search-lighting: var(--liquid-sheen);
+  --search-field-bg: var(--liquid-control);
+  --search-field-shadow: var(--liquid-rim);
+  --search-overlay: var(--liquid-veil);
+  --settings-overlay: var(--liquid-veil);
+  --project-overlay: var(--liquid-veil);
+  --orb-bg: var(--liquid-paper);
+  --orb-edge: var(--liquid-edge);
+  --orb-blur: var(--liquid-frost);
+  --orb-lighting: var(--liquid-sheen);
+  --orb-lighting-hover: var(--liquid-control-sheen);
+  --orb-shadow: var(--liquid-shadow);
+  --orb-shadow-hover: var(--liquid-panel-shadow);
+  --wallpaper-shade: linear-gradient(90deg, rgb(11 29 55 / 48%), transparent 76%),
+    linear-gradient(0deg, rgb(15 29 54 / 24%), transparent 37%);
+  --wallpaper-shade-narrow: linear-gradient(175deg, rgb(11 29 55 / 54%), transparent 86%);
+
+  /* Keep the existing surfaces, but give their tint a quieter, directional edge. */
+  --liquid-frost: blur(6px) saturate(1.08);
+  --liquid-panel-frost: blur(6px) saturate(1.08);
+  --panel-blur: var(--liquid-panel-frost);
+  --card-lighting: var(--liquid-sheen);
+  --panel-lighting: var(--liquid-sheen);
+  --card-shadow: var(--liquid-rim), 0 12px 28px -14px var(--liquid-shadow-color);
+}
+
+/* Add a soft directional glint where color-mix is available; the token-only
+   sheen above remains the graceful fallback for older embedded browsers. */
+@supports (color: color-mix(in srgb, white, transparent)) {
+  :root[data-liquid-glass] {
+    --card-lighting: linear-gradient(145deg, color-mix(in srgb, var(--liquid-glint) 16%, transparent), transparent 44%),
+      var(--liquid-sheen);
+    --panel-lighting: linear-gradient(145deg, color-mix(in srgb, var(--liquid-glint) 22%, transparent), transparent 48%),
+      var(--liquid-sheen);
+  }
+}
+
+:root[data-liquid-glass="light"] {
+  --home-text-rgb: 16, 40, 62;
+  --home-muted-rgb: 48, 75, 98;
+}
+
+:root[data-liquid-glass="dark"] {
+  --home-text-rgb: 242, 247, 255;
+  --home-muted-rgb: 192, 210, 230;
+}
+
+:root[data-liquid-glass] .search-surface :is(.provider-trigger, .aa-Form),
+:root[data-liquid-glass] :is(.project-card, .theme-picker, .module-action, .tour-control, .clear, .action, .tile-icon),
+:root[data-liquid-glass] .review :is(button, select),
+:root[data-liquid-glass] .engine-settings :is(.add-site, .engine-form-action),
+:root[data-liquid-glass] :is(.account, .article-search, .wallpaper-sources) :is(input:not([type="checkbox"]), select),
+:root[data-liquid-glass] :is(.monitor-options label, .readings li, .tags li, .console-links a) {
+  background-image: var(--liquid-control-sheen);
+  border-color: var(--liquid-outline);
+  box-shadow: var(--liquid-rim);
+}
+
+:root[data-liquid-glass] .engine-settings :is(.add-site, .engine-form-action),
+:root[data-liquid-glass] :is(.material-switch, .console-links a) {
+  border-radius: var(--xigua-radius-pill);
+}
+
+:root[data-liquid-glass] .social a {
+  background-color: var(--orb-bg);
+  background-image: var(--orb-lighting);
+  border: 1px solid var(--orb-edge);
+  box-shadow: var(--orb-shadow);
+  -webkit-backdrop-filter: blur(6px) saturate(1.08);
+  backdrop-filter: blur(6px) saturate(1.08);
+}
+
+:root[data-liquid-glass] :is(.project-tour, .probe-tip) {
+  background-color: var(--glass-strong);
+  background-image: var(--panel-lighting);
+  border-color: var(--panel-edge);
+  box-shadow: var(--panel-shadow);
+  -webkit-backdrop-filter: blur(6px) saturate(1.08);
+  backdrop-filter: blur(6px) saturate(1.08);
+}
+
+:root[data-liquid-glass] .probe-tip { border-radius: var(--xigua-radius-inner); }
+
+:root[data-liquid-glass] input[type="checkbox"] { accent-color: var(--liquid-switch); }
+
+:root[data-liquid-glass] .status-panel {
+  --status-up: var(--liquid-positive);
+  --status-down: var(--liquid-negative);
+}
+
+:root[data-liquid-glass] .probe[data-status="up"] {
+  background-color: color-mix(in srgb, var(--liquid-positive) 82%, var(--liquid-solid));
+}
+
+:root[data-liquid-glass] .probe[data-status="down"] {
+  background: repeating-linear-gradient(135deg, transparent 0 2px, var(--liquid-negative) 2px 3px);
+  box-shadow: inset 0 0 0 1px var(--liquid-negative);
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root[data-liquid-glass] {
+    --card-blur: none;
+    --panel-blur: none;
+    --orb-blur: none;
+    --card-lighting: none;
+    --panel-lighting: none;
+  }
+
+  :root[data-liquid-glass] :is(.social a, .project-tour, .probe-tip) {
+    background-color: var(--liquid-solid);
+    background-image: none;
+    border-color: var(--liquid-muted);
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (forced-colors: active) {
+  :root[data-liquid-glass] :is(.social a, .project-tour, .probe-tip) {
+    color: CanvasText;
+    background: Canvas;
+    border-color: ButtonText;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

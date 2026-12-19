@@ -3,12 +3,13 @@ export function attachStory(viewport, story, motion) {
   const chapters = links.map(link => story.querySelector(link.getAttribute("href")));
   const panels = chapters.map(chapter => chapter.querySelector("[data-story-glass]"));
   const touchLayout = matchMedia("(any-pointer: coarse)");
+  const lite = document.documentElement.dataset.aboutMode === "lite";
   let active;
   let frame = 0;
   function updateChapters() {
     frame = 0;
     if (story.hidden || viewport.inert) return;
-    if (!motion.matches && !touchLayout.matches) {
+    if (!lite && !motion.matches && !touchLayout.matches) {
       const height = viewport.clientHeight;
       for (const panel of panels) {
         const relativeTop = panel.getBoundingClientRect().top;
@@ -27,7 +28,7 @@ export function attachStory(viewport, story, motion) {
     });
   }
   function refresh() {
-    if (!frame) frame = requestAnimationFrame(updateChapters);
+    if (!story.hidden && !viewport.inert && !frame) frame = requestAnimationFrame(updateChapters);
   }
   viewport.addEventListener("scroll", refresh, { passive: true });
   window.addEventListener("resize", refresh, { passive: true });

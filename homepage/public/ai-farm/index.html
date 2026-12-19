@@ -1,176 +1,208 @@
 <!doctype html>
 <html lang="zh-CN" data-theme="light">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>AI Farm 控制台</title>
-<link rel="stylesheet" href="../assets/ui.css" />
-<script type="module" src="../assets/xigua-art/scene.js"></script>
-<link rel="stylesheet" href="preview/tokens.css" />
-<link rel="stylesheet" href="preview/prototype.css" />
-<script src="preview/prototype.js" defer></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="用模拟数据体验 AI Farm 工作台：跟踪 Agent 任务、预览变更并审批样例请求。">
+  <title>AI Farm 控制台 · 工作台演示</title>
+  <script src="preview/plan-theme.js?v=1219"></script>
+  <link rel="stylesheet" href="../assets/ui.css?v=1219">
+  <script type="module" src="../assets/xigua-art/scene.js"></script>
+  <link rel="stylesheet" href="preview/tokens.css?v=1219">
+  <link rel="stylesheet" href="preview/flow.css?v=1219">
+  <link rel="stylesheet" href="preview/prototype.css?v=1219">
+  <link rel="stylesheet" href="../assets/xigua-art/shell.css?v=1219">
+  <script src="../assets/xigua-art/shell.js?v=1219" data-site="farm"></script>
+  <script src="preview/prototype.js?v=1219" defer></script>
 </head>
 <body>
-
-<div class="aurora" aria-hidden="true">
-  <div class="blob"></div><div class="blob"></div><div class="blob"></div><div class="blob"></div>
-</div>
-
-<button class="capsule glass appearance-button" type="button" id="open-settings" aria-label="外观设置" title="外观设置" aria-haspopup="dialog" aria-controls="settings-dialog"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-
-<div class="page" id="overview" tabindex="-1">
-  <header class="hero">
-    <div>
-      <h1>AI Farm 控制台</h1>
-      <p class="sub">工作台演示 · 模拟数据 <a class="plan-link" href="plan.html">项目策划 ↗</a></p>
-      <nav class="xigua-dock farm-links" aria-label="站点入口">
-        <a href="../">XiGua 首页</a>
-        <a href="../blog/">博客</a>
-        <a href="https://progress.dyxiguajun.dpdns.org/">Progress ↗</a>
+  <a href="#workspace" class="skip-link">跳至工作台</a>
+  <div class="farm-page" id="overview" tabindex="-1">
+    <header class="farm-header">
+      <h1 class="farm-brand" aria-label="AI Farm 控制台">
+        <svg aria-hidden="true" viewBox="0 0 32 32"><path d="M16 22v-6C16 8 20 5 27 5c0 7-4 11-11 11Zm0-3C16 12 12 9 5 9c0 6 4 10 11 10Z"/><rect x="5" y="22" width="22" height="6" rx="3"/><path d="M10 25h2"/></svg>
+        AI Farm
+      </h1>
+      <nav class="farm-tabs glass" aria-label="AI Farm">
+        <a href="./" aria-current="page">工作台</a>
+        <a class="plan-link" href="plan.html">项目策划</a>
       </nav>
-    </div>
-    <div class="clock">
-      <time class="time" id="clock">--:--:--</time>
-      <div class="date" id="date">—</div>
-    </div>
-  </header>
+      <span class="demo-label"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 3h6m-5 0v6L4 19a1.35 1.35 0 0 0 1.2 2h13.6a1.35 1.35 0 0 0 1.2-2L14 9V3M7 14h10"/></svg>模拟数据</span>
+      <div class="clock" title="本地时间">
+        <time id="clock">--:--</time>
+        <span id="date">—</span>
+      </div>
+      <button class="glass appearance-button" type="button" id="open-settings" data-xg-settings-trigger aria-label="外观设置" title="外观设置" aria-haspopup="dialog" aria-controls="xg-settings">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m9 4 1-2h4l1 2 2 1 2.3-.1 2 3.4L20 10.5v3l1.3 2.2-2 3.4L17 19l-2 1-1 2h-4l-1-2-2-1-2.3.1-2-3.4L4 13.5v-3L2.7 8.3l2-3.4L7 5Z"/></svg>
+      </button>
+    </header>
 
-  <main class="grid" aria-label="工作台">
-    <!-- Devices -->
-    <section class="card glass span-4" id="devices" tabindex="-1" aria-labelledby="devices-title">
-      <div class="card-title">
-        <h2 id="devices-title"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>设备</h2>
-        <span class="more">4 台</span>
-      </div>
-      <div class="row">
-        <span class="icon"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>
-        <div class="meta"><div class="name">NAS 样例节点</div><div class="detail">Linux · 控制平面</div></div>
-        <span class="pill pill-ok">在线</span>
-      </div>
-      <div class="row">
-        <span class="icon"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>
-        <div class="meta"><div class="name">macOS 样例节点</div><div class="detail">macOS · Agent Worker</div></div>
-        <span class="pill pill-ok">在线</span>
-      </div>
-      <div class="row">
-        <span class="icon"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>
-        <div class="meta"><div class="name">Windows 样例节点</div><div class="detail">Windows · 待实机验证</div></div>
-        <span class="pill pill-warn">未验证</span>
-      </div>
-      <div class="row">
-        <span class="icon"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></span>
-        <div class="meta"><div class="name">Android 样例节点</div><div class="detail">Android · 审批终端候选</div></div>
-        <span class="pill pill-info">离线</span>
-      </div>
-    </section>
-
-    <!-- Agent tasks -->
-    <section class="card glass span-8" id="tasks" tabindex="-1" aria-labelledby="tasks-title">
-      <div class="card-title">
-        <h2 id="tasks-title"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Agent 任务</h2>
-        <select class="task-filter" id="task-filter" aria-label="筛选任务">
-          <option value="all">任务队列</option>
-          <option value="active">进行中</option>
-          <option value="waiting">待处理</option>
-          <option value="closed">已结束</option>
-        </select>
-      </div>
-      <div class="task" data-state="active">
-        <div class="body">
-          <div class="title">V-001 · Codex App Server 生命周期验证</div>
-          <div class="meta">macOS 样例节点 · 运行中 12 分钟</div>
-          <div class="bar" role="progressbar" aria-label="生命周期验证进度" aria-valuenow="64"><i></i></div>
+    <main class="grid" id="workspace" aria-label="工作台演示" tabindex="-1" data-xg-wave>
+      <div class="xg-null-slot" data-xg-slot><div class="xg-null-rig" data-xg-rig>
+      <section class="card glass" id="approval" tabindex="-1" aria-labelledby="approval-title">
+        <div class="card-title">
+          <h2 id="approval-title"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM8.5 11.5l2.5 2.6 5-5"/></svg>审批请求</h2>
+          <span class="pill pill-warn" id="approval-badge">1 项待审批</span>
         </div>
-        <span class="pill pill-info">进行中</span>
-      </div>
-      <div class="task" data-state="waiting">
-        <div class="body">
-          <div class="title">V-006 · Service Registry 只读对账报告</div>
-          <div class="meta">NAS 样例节点 · 排队中 · 优先级 P1</div>
+        <div class="request">
+          <h3>生成样例对账报告</h3>
+          <p id="approval-summary">允许 Agent 在临时目录新增一份服务对账报告吗？本次演示不会写入文件。</p>
         </div>
-        <span class="pill pill-warn">已排队</span>
-      </div>
-      <div class="task" data-state="waiting" id="approval-task">
-        <div class="body">
-          <div class="title">生成样例对账报告</div>
-          <div class="meta" id="approval-event">请求写入临时样例目录 · 等待人工审批</div>
+        <div class="xg-null-reveal" id="approval-actions-reveal" data-open="true">
+          <div class="xg-null-clip">
+            <div id="approval-actions">
+              <button type="button" id="review" aria-label="查看差异" aria-haspopup="dialog" aria-controls="approval-dialog">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8ZM14 2v6h6m-8 3v6m-3-3h6"/></svg>
+                <code>report.json</code><span>查看差异</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+              </button>
+              <div class="actions">
+                <button type="button" class="capsule capsule-primary" id="approve">批准样例</button>
+                <button type="button" class="capsule" id="reject">拒绝</button>
+              </div>
+            </div>
+          </div>
         </div>
-        <span class="pill pill-warn" id="approval-task-state">待审批</span>
-      </div>
-      <div class="task" data-state="closed">
-        <div class="body">
-          <div class="title">读取样例服务清单</div>
-          <div class="meta">样例报告已生成</div>
+        <div class="xg-null-reveal" id="reset-reveal">
+          <div class="xg-null-clip">
+            <button type="button" class="capsule reset-capsule" id="reset" hidden>重置样例</button>
+          </div>
         </div>
-        <span class="pill pill-ok">已完成</span>
-      </div>
-      <p id="task-empty" class="more" hidden>没有符合条件的样例任务</p>
-    </section>
-
-    <!-- Approval -->
-    <section class="card glass span-6" id="approval" tabindex="-1" aria-labelledby="approval-title">
-      <div class="card-title">
-        <h2 id="approval-title"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>待审批</h2>
-        <span class="pill pill-warn" id="approval-badge">1 项</span>
-      </div>
-      <div class="approval">
-        <p class="quote" id="approval-summary">样例任务请求在临时目录写入一份服务对账报告。预览差异后可试用批准或拒绝。</p>
-        <div class="actions" id="approval-actions">
-          <button type="button" class="capsule capsule-primary" id="approve">批准样例</button>
-          <button type="button" class="capsule" id="review">查看差异</button>
-          <button type="button" class="capsule" id="reject">拒绝</button>
-        </div>
-        <button type="button" class="capsule reset" id="reset" hidden>重置样例</button>
         <p class="visually-hidden" role="status" id="announcement"></p>
+      </section>
+      </div></div>
+
+      <div class="xg-null-slot" data-xg-slot><div class="xg-null-rig" data-xg-rig>
+      <section class="card glass" id="tasks" tabindex="-1" aria-labelledby="tasks-title">
+        <div class="card-title">
+          <h2 id="tasks-title"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 6 2 2 4-4m-6 9 2 2 4-4M13 6h8m-8 7h8M3 20h18"/></svg>Agent 任务</h2>
+          <select id="task-filter" aria-label="筛选任务">
+            <option value="all">全部任务</option>
+            <option value="active">进行中</option>
+            <option value="waiting">待处理</option>
+            <option value="closed">已结束</option>
+          </select>
+        </div>
+        <div class="task-slot xg-null-slot" data-xg-slot data-state="active"><div class="xg-null-rig">
+          <div class="task" data-state="active">
+            <div class="body">
+              <div class="title">Codex App Server 生命周期验证</div>
+              <div class="meta">V-001 · macOS · 已运行 12 分钟</div>
+              <div class="progress"><progress value="64" max="100" aria-label="生命周期验证进度"></progress>64%</div>
+            </div>
+            <span class="pill pill-info">进行中</span>
+          </div>
+        </div></div>
+        <div class="task-slot xg-null-slot" data-xg-slot data-state="waiting"><div class="xg-null-rig">
+          <div class="task" data-state="waiting">
+            <div class="body">
+              <div class="title">Service Registry 只读对账报告</div>
+              <div class="meta">V-006 · NAS · 优先级 P1</div>
+            </div>
+            <span class="pill pill-warn">已排队</span>
+          </div>
+        </div></div>
+        <div class="task-slot xg-null-slot" data-xg-slot data-state="waiting" id="approval-task-slot"><div class="xg-null-rig">
+          <div class="task" data-state="waiting" id="approval-task">
+            <div class="body">
+              <div class="title">生成样例对账报告</div>
+              <div class="meta" id="approval-event">请求写入临时目录 · 等待人工审批</div>
+            </div>
+            <span class="pill pill-warn" id="approval-task-state">待审批</span>
+          </div>
+        </div></div>
+        <div class="task-slot xg-null-slot" data-xg-slot data-state="closed"><div class="xg-null-rig">
+          <div class="task" data-state="closed">
+            <div class="body">
+              <div class="title">读取样例服务清单</div>
+              <div class="meta">样例报告已生成</div>
+            </div>
+            <span class="pill pill-ok">已完成</span>
+          </div>
+        </div></div>
+        <p id="task-empty" class="more" hidden>没有符合条件的样例任务</p>
+      </section>
+      </div></div>
+
+      <div class="xg-null-slot" data-xg-slot><div class="xg-null-rig" data-xg-rig>
+      <section class="card glass" id="devices" tabindex="-1" aria-labelledby="devices-title">
+        <div class="card-title">
+          <h2 id="devices-title"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>设备</h2>
+          <span class="more">2 / 4 台在线</span>
+        </div>
+        <div class="row">
+          <span class="icon"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h2M7 17.5h2"/></svg></span>
+          <div class="body"><div class="title">NAS</div><div class="meta">Linux · 控制平面</div></div>
+          <span class="pill pill-ok">在线</span>
+        </div>
+        <div class="row">
+          <span class="icon"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="12" rx="2"/><path d="M4 16l-2 4h20l-2-4"/></svg></span>
+          <div class="body"><div class="title">macOS</div><div class="meta">Agent Worker</div></div>
+          <span class="pill pill-ok">在线</span>
+        </div>
+        <div class="row">
+          <span class="icon"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>
+          <div class="body"><div class="title">Windows</div><div class="meta">待实机验证</div></div>
+          <span class="pill pill-warn">未验证</span>
+        </div>
+        <div class="row">
+          <span class="icon"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg></span>
+          <div class="body"><div class="title">Android</div><div class="meta">审批终端候选</div></div>
+          <span class="pill">离线</span>
+        </div>
+      </section>
+      </div></div>
+
+      <div class="xg-null-slot" data-xg-slot><div class="xg-null-rig" data-xg-rig>
+      <section class="card glass" id="services" tabindex="-1" aria-labelledby="services-title">
+        <div class="card-title">
+          <h2 id="services-title"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>服务健康</h2>
+          <span class="more">最近 10 次探测</span>
+        </div>
+        <div class="svc"><span>样例博客</span><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span>10 次正常</span></div>
+        <div class="svc"><span>进度面板</span><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span>10 次正常</span></div>
+        <div class="svc"><span>字幕工具</span><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i class="down"></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="failed">1 次失败</span></div>
+        <div class="svc"><span>家庭中枢</span><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span>10 次正常</span></div>
+        <div class="svc"><span>公网入口</span><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="unknown"></i><i></i></span><span>1 次未知</span></div>
+      </section>
+      </div></div>
+    </main>
+  </div>
+
+  <dialog id="approval-dialog" class="glass" aria-labelledby="approval-dialog-title">
+    <form method="dialog">
+      <div class="dialog-heading">
+        <h2 id="approval-dialog-title">预览样例差异</h2>
+        <button class="capsule close" value="cancel" aria-label="关闭审批" autofocus>×</button>
       </div>
-    </section>
-
-    <!-- Services -->
-    <section class="card glass span-6" id="services" tabindex="-1" aria-labelledby="services-title">
-      <div class="card-title">
-        <h2 id="services-title"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>服务健康</h2>
-        <span class="more">最近 10 次探测</span>
+      <p>在临时目录新增 1 个文件，记录样例服务的对账状态。批准或拒绝都只会更新演示界面。</p>
+      <div class="changes">
+        <strong>+ report.json</strong>
+        <pre><code>+ {
++   "service": "样例博客",
++   "status": "正常"
++ }</code></pre>
       </div>
-      <div class="svc"><span>样例博客</span><span class="dots" role="img" aria-label="10 次正常" title="10 次正常"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
-      <div class="svc"><span>进度面板</span><span class="dots" role="img" aria-label="10 次正常" title="10 次正常"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
-      <div class="svc"><span>字幕工具</span><span class="dots" role="img" aria-label="9 次正常，1 次失败" title="9 次正常，1 次失败"><i></i><i></i><i></i><i class="down"></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
-      <div class="svc"><span>家庭中枢</span><span class="dots" role="img" aria-label="10 次正常" title="10 次正常"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
-      <div class="svc"><span>公网入口</span><span class="dots" role="img" aria-label="9 次正常，1 次未知" title="9 次正常，1 次未知"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="unknown"></i><i></i></span></div>
-    </section>
-  </main>
-</div>
-
-
-<dialog id="approval-dialog" class="glass" aria-labelledby="approval-dialog-title">
-  <form method="dialog">
-    <div class="dialog-heading">
-      <h2 id="approval-dialog-title">预览样例差异</h2>
-      <button class="capsule close" value="cancel" aria-label="关闭审批" autofocus>×</button>
-    </div>
-    <p>样例将在临时目录新增一份对账报告。此演示只更新界面状态。</p>
-    <ul class="changes"><li>新增 report.json，记录样例服务名称与对账状态</li></ul>
-    <div class="dialog-actions">
-      <button class="capsule" value="cancel">取消</button>
-      <button class="capsule" value="rejected">拒绝样例</button>
-      <button class="capsule capsule-primary" value="approved">批准样例</button>
-    </div>
-  </form>
-</dialog>
-<dialog id="settings-dialog" class="glass" aria-labelledby="settings-title">
-  <form method="dialog">
-    <div class="dialog-heading">
-      <h2 id="settings-title">设置</h2>
-      <button class="capsule close" aria-label="关闭设置">×</button>
-    </div>
-    <label class="theme-picker">外观
-      <select id="theme">
-        <option value="auto">跟随系统</option>
-        <option value="light">浅色</option>
-        <option value="dark">深色</option>
-      </select>
-    </label>
-  </form>
-</dialog>
-
+      <div class="actions">
+        <button class="capsule" value="rejected">拒绝样例</button>
+        <button class="capsule capsule-primary" value="approved">批准样例</button>
+      </div>
+      <button class="capsule cancel" value="cancel">取消</button>
+    </form>
+  </dialog>
+  <dialog id="settings-dialog" class="glass" aria-labelledby="settings-title">
+    <form method="dialog">
+      <div class="dialog-heading">
+        <h2 id="settings-title">外观设置</h2>
+        <button class="capsule close" aria-label="关闭设置">×</button>
+      </div>
+      <label class="theme-picker">配色
+        <select id="theme">
+          <option value="auto">跟随系统</option>
+          <option value="light">浅色</option>
+          <option value="dark">深色</option>
+        </select>
+      </label>
+    </form>
+  </dialog>
 </body>
 </html>

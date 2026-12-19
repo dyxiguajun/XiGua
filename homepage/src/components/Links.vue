@@ -1,15 +1,11 @@
 <template>
-  <nav v-if="siteLinks.length" class="links" aria-labelledby="site-links-title">
-    <h2 id="site-links-title" class="line">
-      <Icon size="20" aria-hidden="true"><Link /></Icon>
-      <span class="title">网站列表</span>
-    </h2>
+  <nav v-if="siteLinks.length" class="links" aria-label="常用链接">
     <ul class="link-all">
       <li v-for="item in siteLinks" :key="item.link">
         <a class="item cards" :href="item.link">
-          <Icon size="26" aria-hidden="true">
-            <component :is="siteIcon[item.icon] ?? Link" />
-          </Icon>
+          <span class="tile-icon" aria-hidden="true">
+            <Icon size="22"><component :is="siteIcon[item.icon] ?? Link" /></Icon>
+          </span>
           <span class="name">{{ item.name }}</span>
         </a>
       </li>
@@ -19,75 +15,80 @@
 
 <script setup>
 import { Icon } from "@vicons/utils";
-import { Blog, ClosedCaptioning, Github, Link, Rss, Tags, Video } from "@vicons/fa";
+import { BookOpen, ChartLine, ClosedCaptioning, Github, Leaf, Link, Rss, Tag } from "@vicons/fa";
+import BilibiliLogo from "@/components/BilibiliLogo.vue";
 import siteLinks from "@/assets/siteLinks.json";
 
-const siteIcon = { Blog, ClosedCaptioning, Github, Rss, Tags, Video };
+const siteIcon = { Bilibili: BilibiliLogo, BookOpen, ChartLine, ClosedCaptioning, Github, Leaf, Rss, Tag };
 </script>
 
 <style lang="scss" scoped>
 .links {
-  .line {
-    margin: 1.8rem 0.25rem 1rem;
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-    font-size: 1.13rem;
-    font-weight: 650;
-    text-shadow: 0 0 5px #0008;
-  }
-
   .link-all {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.85rem;
+    grid-auto-rows: 1fr;
+    gap: 0.7rem;
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+
+  .item {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 4.55rem;
+    height: 100%;
+    padding: 0.75rem;
+    border-radius: var(--card-radius);
+    font-weight: 600;
+
+    &:hover,
+    &:focus-visible {
+      transform: translateY(-2px);
+      background-color: var(--card-hover-bg);
+    }
+  }
+
+  .tile-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 0.75rem;
+    color: var(--link-icon-ink);
+    background: var(--tile-tint);
+  }
+
+  .name {
+    min-width: 0;
+    font-size: 1rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 560px) {
+    .link-all {
+      gap: 0.55rem;
+    }
 
     .item {
-      display: flex;
-      align-items: center;
       justify-content: center;
-      gap: 0.5rem;
-      min-height: 6.15rem;
-      height: 100%;
-      padding: 0.7rem;
+      flex-direction: column;
+      padding: 0.55rem;
       text-align: center;
-
-      :deep(.xicon) {
-        flex: 0 0 auto;
-      }
-
-      &:hover,
-      &:focus-visible {
-        transform: scale(1.025);
-        background-color: var(--flat-strong);
-      }
-
-      &:active {
-        transform: scale(1);
-      }
     }
 
-    li:first-child .item {
-      color: #fff;
-      background: #102f29bb;
-
-      &:hover,
-      &:focus-visible {
-        background: #123d31ee;
-      }
+    .name {
+      font-size: 0.9375rem;
     }
+  }
 
-    @media (max-width: 560px) {
-      gap: 0.65rem;
-
-      .item {
-        flex-direction: column;
-        min-height: 5.6rem;
-        padding-inline: 0.45rem;
-      }
+  @media (max-width: 360px) {
+    .link-all {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 }

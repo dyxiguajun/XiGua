@@ -1,5 +1,5 @@
 <template>
-  <div class="left">
+  <div class="left xigua-enter">
     <Message />
     <SocialLinks />
   </div>

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>XiGua 预览中心</title>
+  <link rel="stylesheet" href="/assets/ui.css">
+  <link rel="stylesheet" href="/dev/index.css">
+  <script type="module" src="/dev/index.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到预览目录</a>
+  <nav class="site-nav" aria-label="预览快速访问">
+    <a data-destination="homepage" role="link" aria-disabled="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-8 9 8v10H3zM9 20v-7h6v7"/></svg>个人主页
+    </a>
+    <a data-destination="ai-farm" role="link" aria-disabled="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-7C5 14 3 11 3 6c6 0 9 3 9 8Zm0-3c0-7 3-12 10-12 0 6-3 9-10 9M7 21h10"/></svg>AI Farm
+    </a>
+    <a data-destination="progress" role="link" aria-disabled="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m8 10V4m8 16v-7" stroke-width="3"/></svg>Progress
+    </a>
+    <a data-destination="ui-lab" role="link" aria-disabled="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8m-6 0v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M8 13h8"/></svg>UI Lab
+    </a>
+    <a href="/dev/" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>预览中心
+    </a>
+  </nav>
+  <main id="main" tabindex="-1">
+    <header>
+      <p class="identity">XiGua · DEV</p>
+      <h1>预览中心</h1>
+      <p>在 Tailnet 内打开独立开发版。提交与时间来自部署记录。</p>
+    </header>
+    <div id="filters" role="search" aria-label="筛选预览" hidden>
+      <div class="categories" role="group" aria-label="项目分类">
+        <label><input type="radio" name="group" value="all" checked><span>全部</span></label>
+        <label><input type="radio" name="group" value="home-previews"><span>首页试验</span></label>
+        <label><input type="radio" name="group" value="site-previews"><span>工作台</span></label>
+        <label><input type="radio" name="group" value="lab-previews"><span>实验企划</span></label>
+      </div>
+      <input id="search" type="search" aria-label="搜索项目、说明或提交" placeholder="搜索项目、说明或提交" autocomplete="off">
+      <label class="ready-only"><input id="ready" type="checkbox">仅可验收</label>
+    </div>
+    <div class="summary">
+      <p role="status" tabindex="-1">正在读取预览记录… <a href="/dev/">重新加载</a></p>
+      <button id="retry-all" type="button" hidden>重试未就绪项</button>
+    </div>
+    <div id="empty" hidden>
+      <p>没有匹配的预览项目。</p>
+      <button id="reset" type="button">清除筛选</button>
+    </div>
+    <div id="previews">
+      <section aria-labelledby="home-previews-title" hidden>
+        <h2 id="home-previews-title">首页试验</h2>
+        <div class="previews" id="home-previews"></div>
+      </section>
+      <section aria-labelledby="site-previews-title" hidden>
+        <h2 id="site-previews-title">工作台</h2>
+        <div class="previews" id="site-previews"></div>
+      </section>
+      <section aria-labelledby="lab-previews-title" hidden>
+        <h2 id="lab-previews-title">实验与企划</h2>
+        <div class="previews" id="lab-previews"></div>
+      </section>
+    </div>
+    <noscript><p>启用 JavaScript 后可以读取各项目的部署记录。</p></noscript>
+  </main>
+  <template id="preview-card">
+    <div class="preview-slot xg-null-slot" data-xg-slot>
+      <div class="xg-null-rig" data-xg-rig>
+        <article class="preview" aria-busy="true" data-state="loading">
+          <div class="heading"><h3></h3><span class="state">读取中</span></div>
+          <p class="description"></p>
+          <p class="metadata"><span></span><code></code><time></time></p>
+          <div class="actions">
+            <a class="open" hidden>打开预览 <span aria-hidden="true">↗</span></a>
+            <button class="retry" type="button" hidden>重新读取</button>
+          </div>
+        </article>
+      </div>
+    </div>
+  </template>
+</body>
+</html>

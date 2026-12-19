@@ -1,0 +1,61 @@
+:root {
+  color-scheme: light;
+  --home-text-rgb: 24, 24, 24;
+  --home-muted-rgb: 74, 74, 74;
+  --ink: #181818;
+  --ink-soft: #454545;
+  --xigua-icon-ink: #2a2a2a;
+  --xigua-focus-ring: #404040;
+  --card-bg: rgb(245 245 245 / 80%);
+  --card-lighting: none;
+  --card-blur: blur(22px) saturate(0.55);
+  --glass-strong: rgb(248 248 248 / 91%);
+  --glass-fallback: #ededed;
+  --card-border: rgb(255 255 255 / 45%);
+  --card-hover-bg: var(--glass-strong);
+  --card-shadow: 0 12px 33px #0002, inset 0 1px rgb(255 255 255 / 35%), inset 0 -1px #0001;
+  --highlight-bg: rgb(77 77 77 / 10%);
+  --highlight-hover-bg: rgb(77 77 77 / 17%);
+  --tile-tint: rgb(65 65 65 / 8%);
+  --name-ink: #fff;
+  --name-shadow: 0 2px 3px #0009, 0 3px 16px #0008;
+  --line-shadow: 0 1px 3px #000b, 0 2px 11px #0008;
+  --cover-bg: #eee;
+  --logo-border: rgb(255 255 255 / 68%);
+  --logo-bg: #eee;
+  --logo-shadow: 0 0 0 1px #0002, 0 7px 20px #0004;
+  --social-hover: var(--glass-strong);
+  --summary-bg: rgb(74 74 74 / 6%);
+  --quote-ink: #555;
+  --control-border: var(--card-border);
+  --profile-lighting: linear-gradient(122deg, rgb(255 255 255 / 12%), transparent 56%);
+  --clock-bg: var(--card-bg);
+  --clock-lighting: none;
+  --social-edge: transparent;
+  --social-shadow: none;
+  --panel-lighting: none;
+  --panel-edge: var(--card-border);
+  --panel-shadow: var(--card-shadow);
+  --panel-blur: blur(28px) saturate(0.55);
+  --search-lighting: none;
+  --search-field-bg: transparent;
+  --search-field-shadow: none;
+  --search-field-padding: 0.2rem;
+  --search-overlay: rgb(12 12 12 / 34%);
+  --search-overlay-blur-radius: 14px;
+  --settings-overlay: rgb(12 12 12 / 31%);
+  --project-overlay: rgb(8 19 26 / 62%);
+  --wallpaper-shade: linear-gradient(90deg, #161616a8, #18181828 46%, transparent 76%),
+    linear-gradient(0deg, #1212124f, transparent 40%);
+  --wallpaper-shade-narrow: linear-gradient(175deg, #17171780, #21212144 46%, #20202025);
+  --orb-blur: blur(18px) saturate(0.55);
+  --orb-bg: var(--glass-strong);
+  --orb-edge: var(--card-border);
+  --orb-shadow: var(--card-shadow);
+  --orb-lighting: radial-gradient(ellipse at 50% 2%, var(--edge-light), transparent 66%),
+    radial-gradient(ellipse at 50% 119%, var(--edge-light), transparent 62%);
+  --orb-lighting-hover: radial-gradient(ellipse at 34% 4%, var(--edge-light), transparent 76%),
+    radial-gradient(ellipse at 67% 116%, var(--edge-light), transparent 71%);
+  --orb-shadow-hover: 0 10px 25px #0006, inset 0 1px var(--edge-light), inset 0 -1px var(--edge-light);
+  --edge-light: rgb(255 255 255 / 43%);
+}

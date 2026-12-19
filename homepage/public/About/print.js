@@ -24,7 +24,7 @@ export function createPrint(element, texture, labels = []) {
     }
     const range = document.createRange();
     const markedNodes = followsSeam ? [] : element.querySelectorAll("[data-print], [data-print-box], [data-print-icon]");
-    marks = Array.from(markedNodes, node => {
+    marks = Array.from(markedNodes).filter(node => node.getClientRects().length).map(node => {
       const box = node.getBoundingClientRect();
       const lines = [];
       let icon;

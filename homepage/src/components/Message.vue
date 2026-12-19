@@ -1,12 +1,15 @@
 <template>
   <div class="message">
-    <div class="logo">
-      <img class="logo-img" :src="avatar" alt="" width="384" height="384" />
+    <a class="logo" :href="aboutHref" data-about-link :aria-label="`${profile.name}，打开 Facet`">
+      <span class="logo-portrait">
+        <img class="logo-img" :src="avatar" alt="" width="384" height="384" />
+        <span class="logo-portrait-glow" aria-hidden="true"></span>
+      </span>
       <h1 class="name">
-        <span class="bg">{{ profile.name }}</span>
-        <span class="sm">{{ profile.author }}</span>
+        <span class="name-neon" aria-hidden="true">{{ profile.name }}</span>
+        {{ profile.name }}
       </h1>
-    </div>
+    </a>
     <div class="description cards">
       <div class="content">
         <Icon size="18" class="quote-left" aria-hidden="true"><QuoteLeft /></Icon>
@@ -25,53 +28,90 @@ import { Icon } from "@vicons/utils";
 import { QuoteLeft, QuoteRight } from "@vicons/fa";
 import profile from "@/assets/profile.json";
 import avatar from "../../../static/assets/xigua-portrait.webp";
+import { useAboutMode } from "@/aboutTransition.js";
+
+const { aboutHref } = useAboutMode();
 </script>
 
 <style lang="scss" scoped>
+$logo-neon-palette: #57ffcd, #34bdff, #825aff, #ed69ef, #57ffcd;
+
+.logo-portrait-glow {
+  inset: -3px;
+  border-radius: 50%;
+  background: conic-gradient(from 30deg, #{$logo-neon-palette});
+  box-shadow: 0 0 5px #a1ceffed, 0 0 15px #7c79ffb3;
+  animation: logo-neon-orbit 8s linear infinite paused;
+}
+
+.logo-portrait-glow, .name-neon {
+  position: absolute;
+  z-index: -1;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--xigua-motion-panel) var(--xigua-ease-out);
+}
+
 .message {
   .logo {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: clamp(0.85rem, 2vw, 1.5rem);
+    width: fit-content;
+    margin-inline: auto;
+    border-radius: var(--xigua-radius-inner);
 
-    .logo-img {
+    .logo-portrait, .name {
+      position: relative;
+      isolation: isolate;
+    }
+
+    .logo-portrait {
       display: block;
       flex: 0 0 auto;
       width: clamp(4.25rem, 8.5vw, 7.25rem);
+    }
+
+    .name-neon {
+      inset: -0.25em;
+      padding: 0.25em;
+      color: transparent;
+      background: conic-gradient(from var(--logo-neon-angle, 30deg), #{$logo-neon-palette});
+      background-clip: text;
+      -webkit-text-stroke: clamp(3px, 0.45vw, 6px) transparent;
+      text-shadow: none;
+      filter: drop-shadow(0 0 3px #a1ceffed) drop-shadow(0 0 7px #7c79ffb3);
+      animation: logo-neon-colors 8s linear infinite paused;
+    }
+
+    .logo-img {
+      display: block;
+      width: 100%;
       height: auto;
       aspect-ratio: 1;
       object-fit: cover;
-      border: 4px solid #f5fff4;
+      border: 4px solid var(--logo-border);
       border-radius: 50%;
-      background: #203d32;
-      box-shadow: 0 6px 26px #041c2190;
+      background: var(--logo-bg);
+      box-shadow: var(--logo-shadow);
     }
 
     .name {
-      display: flex;
-      align-items: baseline;
-      gap: 0.55rem;
       min-width: 0;
-      color: #fff;
+      color: var(--name-ink);
+      font-family: Pacifico, cursive;
+      font-size: clamp(2.7rem, 6vw, 5rem);
+      font-weight: 400;
       line-height: 1.35;
-      text-shadow: 0 3px 16px #1117;
-
-      .bg {
-        font-family: Pacifico, cursive;
-        font-size: clamp(2.7rem, 6vw, 5rem);
-        font-weight: 400;
-      }
-
-      .sm {
-        font-size: clamp(0.9rem, 1.75vw, 1.35rem);
-        white-space: nowrap;
-      }
+      text-shadow: var(--name-shadow);
     }
   }
 
   .description {
-    margin-top: clamp(1.4rem, 4vw, 3.5rem);
-    padding: 1.05rem;
+    margin-top: clamp(1.25rem, 3.4vw, 2.75rem);
+    padding: clamp(1.05rem, 2vw, 1.45rem);
+    background-image: var(--profile-lighting);
 
     .content {
       display: flex;
@@ -80,6 +120,7 @@ import avatar from "../../../static/assets/xigua-portrait.webp";
 
       :deep(.xicon) {
         flex: 0 0 auto;
+        color: var(--quote-ink);
       }
 
       .quote-right {
@@ -89,22 +130,39 @@ import avatar from "../../../static/assets/xigua-portrait.webp";
       .text {
         margin: 0.5rem 0;
         margin-right: auto;
+        font-size: 1.0625rem;
         line-height: 1.75;
 
         p:first-child {
           margin-bottom: 0.25rem;
           font-family: Pacifico, cursive;
-          font-size: 1.13rem;
+          font-size: 1.1875rem;
         }
       }
     }
   }
 }
 
-@media (max-width: 400px) {
-  .message .logo .name {
-    flex-wrap: wrap;
-    row-gap: 0;
+@media (hover: hover) and (pointer: fine) {
+  .message .logo:hover {
+    .logo-portrait-glow, .name-neon {
+      opacity: 1;
+      animation-play-state: running;
+    }
   }
+}
+
+@property --logo-neon-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 30deg;
+}
+
+@keyframes logo-neon-orbit {
+  to { transform: rotate(1turn); }
+}
+
+@keyframes logo-neon-colors {
+  to { --logo-neon-angle: 390deg; }
 }
 </style>

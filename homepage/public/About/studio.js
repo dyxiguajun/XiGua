@@ -1,11 +1,12 @@
 import { stepSpring } from "./motion.js";
+import { saveAboutMode } from "../assets/about-mode.js";
+import { playSettingsRows } from "../assets/settings-entrance.js?v=studio-edge";
 
 const DRAWER_DURATION = 360;
 const DRAWER_EASE = "cubic-bezier(.23,1,.32,1)";
-const OUTSIDE = "translateX(calc(100% + 72px))";
+const OUTSIDE = "translateX(calc(100% + 72px - var(--studio-edge)))";
 const ROW_DISTANCE = 56;
 const ROW_FADE_LIMIT = .76;
-const ROW_DELAYS = [0, 48, 104, 166, 234];
 const BACKDROP_EXIT = 250;
 
 export function attachStudio({ motion, currentLanguage, changeLanguage, getGraphics }) {
@@ -16,9 +17,10 @@ export function attachStudio({ motion, currentLanguage, changeLanguage, getGraph
   const hover = matchMedia("(hover: hover) and (pointer: fine)");
   const mobile = matchMedia("(width <= 700px), (pointer: coarse) and (height <= 600px) and (width <= 950px)");
   const sliders = [...drawer.querySelectorAll('input[type="range"]')];
-  const rows = [...drawer.querySelectorAll(".studio-header, .studio-fields:not(.studio-language) > legend, .studio-range, .studio-language")]
-    .map((element, index) => ({ element, delay: ROW_DELAYS[index] ?? ROW_DELAYS.at(-1), value: 0, velocity: 0 }));
+  const rows = [...drawer.querySelectorAll("[data-settings-motion-row]")]
+    .map(element => ({ element, value: 0, velocity: 0 }));
   let animation;
+  let rowEntrance;
   let closing = false;
   let rowFrame = 0;
   let finishRows;
@@ -30,11 +32,26 @@ export function attachStudio({ motion, currentLanguage, changeLanguage, getGraph
     option.checked = option.value === currentLanguage;
   }
 
+  const lite = root.dataset.aboutMode === "lite";
+  const lowPower = drawer.querySelector("#studio-low-power");
+  lowPower.checked = lite;
+  lowPower.addEventListener("change", () => {
+    // Only an explicit toggle changes the preference. A stale deep-link override
+    // must not silently undo the choice, even if storage is unavailable.
+    const choice = lowPower.checked ? "lite" : "standard";
+    const url = new URL(location.href);
+    if (saveAboutMode(choice)) url.searchParams.delete("mode");
+    else url.searchParams.set("mode", choice);
+    if (url.href === location.href) location.reload();
+    else location.replace(url.href);
+  });
+
+  const surface = lite ? root : drawer;
   function syncGraphics(graphics = getGraphics()) {
     for (const input of sliders) {
       const value = input.valueAsNumber;
       input.parentElement.querySelector("output").value = value.toFixed(2);
-      drawer.style.setProperty(`--sample-${input.name}`, value);
+      surface.style.setProperty(`--sample-${input.name}`, value);
       graphics?.setMaterial(input.name, value);
     }
   }
@@ -83,7 +100,13 @@ export function attachStudio({ motion, currentLanguage, changeLanguage, getGraph
     aimHover(0, 0, 0);
   }
 
+  function cancelRowEntrance() {
+    rowEntrance?.cancel();
+    rowEntrance = undefined;
+  }
+
   function endRows() {
+    cancelRowEntrance();
     cancelAnimationFrame(rowFrame);
     rowFrame = 0;
     for (const row of rows) {
@@ -100,43 +123,31 @@ export function attachStudio({ motion, currentLanguage, changeLanguage, getGraph
     row.element.style.opacity = Math.min(1, Math.max(0, 1 - row.value / ROW_FADE_LIMIT));
   }
 
-  function moveRows(opening) {
-    cancelAnimationFrame(rowFrame);
-    finishRows?.();
-    const target = opening ? 0 : 1;
+  function exitRows() {
+    const positions = rows.map(({ element }) => {
+      const { transform } = getComputedStyle(element);
+      return transform === "none" ? 0 : new DOMMatrixReadOnly(transform).m41;
+    });
+    cancelRowEntrance();
+    rows.forEach((row, index) => {
+      row.value = positions[index] / ROW_DISTANCE;
+      row.velocity = 0;
+      setRowPose(row);
+    });
     const started = performance.now();
     let previous = started;
-    let elapsed = 0;
-    if (opening) {
-      for (const row of rows) {
-        row.value = 1;
-        row.velocity = 0;
-        setRowPose(row);
-      }
-    }
 
     return new Promise(resolve => {
       finishRows = resolve;
       function draw(now) {
         const frameTime = Math.max(0, Math.min(32, now - previous));
-        elapsed += frameTime;
         previous = now;
-        let settled = true;
         for (const row of rows) {
-          const age = elapsed - (opening ? row.delay : 0);
-          if (age > 0) {
-            stepSpring(row, target, Math.min(frameTime, age) * .0009);
-            setRowPose(row);
-          }
-          const finished = opening
-            ? age > 0 && Math.abs(row.value) < .005 && Math.abs(row.velocity) < .05
-            : row.value >= ROW_FADE_LIMIT;
-          settled &&= finished;
+          stepSpring(row, 1, frameTime * .0009);
+          setRowPose(row);
         }
-        if (!settled || (!opening && now - started < BACKDROP_EXIT)) {
+        if (now - started < BACKDROP_EXIT || rows.some(row => row.value < ROW_FADE_LIMIT)) {
           rowFrame = requestAnimationFrame(draw);
-        } else if (opening) {
-          endRows();
         } else {
           rowFrame = 0;
           finishRows = undefined;
@@ -148,18 +159,19 @@ export function attachStudio({ motion, currentLanguage, changeLanguage, getGraph
   }
 
   drawer.addEventListener("pointermove", event => {
-    if (mobile.matches || !hover.matches || motion.matches || event.pointerType !== "mouse" || event.buttons
+    if (lite || mobile.matches || !hover.matches || motion.matches || event.pointerType !== "mouse" || event.buttons
       || !drawer.open || closing || animation?.playState === "running") return;
-    const { offsetWidth, offsetHeight, scrollTop } = drawer;
-    const { right, top } = getComputedStyle(drawer);
-    const x = event.clientX - (innerWidth - parseFloat(right) - offsetWidth);
+    const { offsetHeight, scrollTop } = drawer;
+    const width = glow.parentElement.offsetWidth;
+    const { top } = getComputedStyle(drawer);
+    const x = event.clientX - (innerWidth - drawer.offsetWidth);
     const y = event.clientY - parseFloat(top);
-    if (x < 0 || x > offsetWidth || y < 0 || y > offsetHeight) {
+    if (x < 0 || x > width || y < 0 || y > offsetHeight) {
       releaseHover();
       return;
     }
     const tipX = (2 * y / offsetHeight - 1) * 3.5;
-    const tipY = (2 * x / offsetWidth - 1) * 4.5;
+    const tipY = (2 * x / width - 1) * 4.5;
     glow.style.transform = `translate3d(${x}px, ${y + scrollTop}px, 0)`;
     drawer.dataset.pointerGlow = "";
     aimHover(tipX, tipY, 9);
@@ -174,13 +186,14 @@ export function attachStudio({ motion, currentLanguage, changeLanguage, getGraph
     trigger.setAttribute("aria-expanded", "true");
     root.dataset.studioOpen = "";
     syncGraphics();
-    if (mobile.matches) {
-      if (!motion.matches && event.detail > 0) void moveRows(true);
-    } else if (!motion.matches) {
-      animation = drawer.animate(
-        [{ transform: OUTSIDE, opacity: .35 }, { transform: "none", opacity: 1 }],
-        { delay: 45, duration: DRAWER_DURATION, easing: DRAWER_EASE, fill: "backwards" },
-      );
+    if (lite && !motion.matches) {
+      animation = drawer.animate([
+        { transform: "translateX(56px)", opacity: 0 },
+        { transform: "translateX(0)", opacity: 1 },
+      ], { id: "planar-studio-in", duration: 260, easing: DRAWER_EASE });
+      rowEntrance = playSettingsRows(drawer, { distance: 34 });
+    } else if (!motion.matches && event.detail > 0) {
+      rowEntrance = playSettingsRows(drawer, { distance: drawer.offsetWidth });
     }
   }
 
@@ -188,16 +201,17 @@ export function attachStudio({ motion, currentLanguage, changeLanguage, getGraph
     if (!drawer.open || closing) return;
     closing = true;
     delete root.dataset.studioOpen;
-    if (mobile.matches) {
-      if (!motion.matches && byPointer) await moveRows(false);
+    if (mobile.matches && !lite) {
+      if (!motion.matches && byPointer) await exitRows();
       else endRows();
     } else if (!motion.matches) {
+      rowEntrance?.pause();
       const { transform, opacity } = getComputedStyle(drawer);
       resetHover();
       animation?.cancel();
       animation = drawer.animate(
-        [{ transform, opacity }, { transform: OUTSIDE, opacity: .35 }],
-        { duration: DRAWER_DURATION, easing: DRAWER_EASE, fill: "forwards" },
+        [{ transform, opacity }, { transform: lite ? "translateX(48px)" : OUTSIDE, opacity: lite ? 0 : .35 }],
+        { duration: lite ? 180 : DRAWER_DURATION, easing: DRAWER_EASE, fill: "forwards" },
       );
       try { await animation.finished; } catch { /* Finish closing when motion preferences change. */ }
     }
@@ -205,6 +219,11 @@ export function attachStudio({ motion, currentLanguage, changeLanguage, getGraph
   }
 
   trigger.addEventListener("click", open);
+  drawer.addEventListener("keydown", event => {
+    if (event.key !== "Tab" || closing || !rowEntrance) return;
+    rowEntrance.finish();
+    drawer.scrollLeft = 0;
+  });
   drawer.querySelector("[data-close-studio]").addEventListener("click", event => void close(event.detail > 0));
   drawer.addEventListener("cancel", event => {
     event.preventDefault();
@@ -213,7 +232,9 @@ export function attachStudio({ motion, currentLanguage, changeLanguage, getGraph
   drawer.addEventListener("click", event => {
     if (event.target !== drawer) return;
     const rect = drawer.getBoundingClientRect();
-    if (event.clientX < rect.left || event.clientX > rect.right
+    const { paddingRight, paddingLeft } = getComputedStyle(drawer);
+    const rightGutter = mobile.matches ? 0 : parseFloat(paddingRight) - parseFloat(paddingLeft);
+    if (event.clientX < rect.left || event.clientX > rect.right - rightGutter
       || event.clientY < rect.top || event.clientY > rect.bottom) void close();
   });
   drawer.addEventListener("close", () => {

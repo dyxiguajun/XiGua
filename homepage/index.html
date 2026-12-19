@@ -3,20 +3,71 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eeeeee" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101010" />
-    <link rel="stylesheet" href="./assets/ui.css" vite-ignore />
-    <meta name="description" content="西瓜的个人主页，汇集 B 站字幕提取器、自制项目和 Python、Flutter、Arduino 技术笔记。" />
+    <meta name="theme-color" content="#eeeeee" />
+    <style>
+      #from-facet { display: none; }
+      @media (prefers-reduced-motion: no-preference) {
+        :root:is(:has(#from-facet:target), [data-facet-return="boot"], [data-facet-return="waiting"]),
+        :root:is(:has(#from-facet:target), [data-facet-return="boot"], [data-facet-return="waiting"]) body {
+          background: #050507;
+        }
+        :root:is(:has(#from-facet:target), [data-facet-return="boot"]) #app {
+          animation: facet-home-boot 12s step-end both;
+        }
+        #from-facet:target, [data-facet-return] #from-facet { display: block; position: fixed; z-index: 21; inset: 50% auto auto 50%; translate: -50% -50%; pointer-events: none; }
+        :is(#from-facet:target, [data-facet-return="boot"] #from-facet) {
+          animation: facet-avatar-boot 12s step-end forwards;
+        }
+        #from-facet img { display: block; box-sizing: border-box; width: clamp(128px, 22vw, 176px); height: auto; aspect-ratio: 1; object-fit: cover; border: 2px solid #c8bedc; border-radius: 50%; }
+        :is([data-facet-return="waiting"], [data-facet-return="arriving"]) #from-facet img { visibility: hidden; }
+        @keyframes facet-home-boot {
+          from { visibility: hidden; }
+          to { visibility: visible; }
+        }
+        @keyframes facet-avatar-boot { to { visibility: hidden; } }
+      }
+    </style>
+    <script>
+      (function () {
+        if (location.hash === "#from-facet" && matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+          document.documentElement.dataset.facetReturn = "boot";
+        }
+        var stored = null;
+        try {
+          stored = localStorage.getItem("xigua-theme");
+          if (!stored) {
+            // Migrate the key used by earlier versions of the homepage.
+            var legacy = localStorage.getItem("vueuse-color-scheme");
+            if (legacy) {
+              stored = legacy;
+              localStorage.setItem("xigua-theme", legacy);
+            }
+          }
+          if (stored !== "light" && stored !== "dark" && stored !== "auto") {
+            stored = null;
+            localStorage.removeItem("xigua-theme");
+          }
+        } catch (error) {}
+        var dark = stored === "dark"
+          || (stored !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.classList.toggle("dark", dark);
+        document.documentElement.classList.toggle("light", !dark);
+        var themeColor = document.querySelector('meta[name="theme-color"]');
+        if (themeColor) themeColor.setAttribute("content", dark ? "#101010" : "#eeeeee");
+      })();
+    </script>
+    <link rel="stylesheet" href="./assets/home-ui.css?v=xg-art-1215" vite-ignore />
+    <meta name="description" content="西瓜的个人主页，汇集 B 站字幕提取器、自制项目和技术笔记。" />
     <meta name="author" content="西瓜" />
     <link rel="canonical" href="%VITE_SITE_URL%/" />
-    <link rel="icon" href="./assets/xigua-favicon.png" type="image/png" sizes="64x64" vite-ignore />
+    <link rel="icon" href="../static/assets/xigua-favicon.png" type="image/png" sizes="64x64" />
     <title>XiGua 西瓜｜项目与技术博客</title>
     <link rel="alternate" type="application/rss+xml" title="XiGua 技术博客" href="./feed.xml" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="zh_CN" />
     <meta property="og:site_name" content="XiGua 西瓜" />
     <meta property="og:title" content="XiGua 西瓜｜项目与技术博客" />
-    <meta property="og:description" content="西瓜的个人主页，汇集 B 站字幕提取器、自制项目和 Python、Flutter、Arduino 技术笔记。" />
+    <meta property="og:description" content="西瓜的个人主页，汇集 B 站字幕提取器、自制项目和技术笔记。" />
     <meta property="og:url" content="%VITE_SITE_URL%/" />
     <meta property="og:image" content="%VITE_SITE_URL%/assets/xigua-portrait.webp" />
     <meta property="og:image:type" content="image/webp" />
@@ -26,7 +77,10 @@
     <meta name="twitter:card" content="summary" />
   </head>
   <body>
-    <div id="app"><!-- home-summary --></div>
+    <span id="from-facet">
+      <img src="../static/assets/xigua-portrait.webp" width="384" height="384" alt="" fetchpriority="high">
+    </span>
+    <div id="app"></div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

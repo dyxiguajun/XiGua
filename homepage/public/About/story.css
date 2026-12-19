@@ -123,24 +123,19 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .story-glass { --story-reveal: 1; }
-  .story-glass:not(:focus-within) > * {
+  .story-glass:not([data-physical], :focus-within) > * {
     opacity: var(--story-reveal);
-    translate: 0 calc((1 - var(--story-reveal)) * 24px);
   }
-  .story-profile .story-glass:not(:focus-within) { clip-path: circle(calc(var(--story-reveal) * 80%) at 50% 52%); }
-  .story-thoughts .story-glass:not(:focus-within) {
+  .story-profile .story-glass:not([data-physical], :focus-within) { clip-path: circle(calc(var(--story-reveal) * 80%) at 50% 52%); }
+  .story-thoughts .story-glass:not([data-physical], :focus-within) {
     clip-path: polygon(0 calc((1 - var(--story-reveal)) * 82%), 100% calc((1 - var(--story-reveal)) * 103%), 100% 100%, 0 100%);
   }
-  .story-experience .story-glass:not(:focus-within) > * { scale: calc(.94 + var(--story-reveal) * .06); }
 }
 
 @media (any-pointer: coarse) {
-  .xi-story .story-chapters { backdrop-filter: none; }
   .story-chapter .story-glass:not(:focus-within) { clip-path: none; }
   .story-chapter .story-glass:not(:focus-within) > * {
     opacity: 1;
-    translate: none;
-    scale: none;
   }
 }
 

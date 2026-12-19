@@ -1,10 +1,11 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { centerOf, clamp, clipCellToDisk, groupTriangleCorners, homography, insetPolygon, interpolateTriangleCorners, liveCells } from "./geometry.js";
-import { createPrint } from "./print.js";
+import { createPrint } from "./print.js?v=friend-copy";
 import { MAX_SHARD_FLIGHT_SPEED, randomFlightTiming, stepSpring as spring } from "./motion.js";
-import { createFriendStars } from "./friend-stars.js?v=wide-field";
+import { createFriendStars } from "./friend-stars.js?v=firefly-glow";
 import { createFriendBillboards } from "./friend-billboards.js";
+import { loadFriendAvatar } from "./friend-directory.js?v=friend-depth";
 
 const RADIANS = Math.PI / 180;
 const VIEW_ANGLE = 30;
@@ -18,6 +19,10 @@ const LANDSCAPE_ARRIVAL_FLIGHT = .86;
 const CLEARCOAT_ROUGHNESS = .12;
 const SPECULAR_INTENSITY = .7;
 const FRAME = 1 / 45;
+const SCROLL_LAYER = 3;
+const FRIEND_AVATAR_X = 22;
+const FRIEND_AVATAR_Y = 66;
+const FRIEND_AVATAR_SIZE = 48;
 const PORTRAIT_CAPTION_EDGES = [[2, 1], [2, 1], [2, 1], [3, 2], [2, 1]];
 
 function roundedShape(points, radius) {
@@ -186,7 +191,8 @@ function shapePiece(piece, points, rect, depth, bevel, radius, detailed = piece.
 }
 
 export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, initialView = "") {
-  const { canvas, transitionGlass, shell, nav, panel, back, shards, studioDialog, paper: paperRegion, stripRows, storyPanel, friendUniverse, backGlass } = elements;
+  const { canvas, transitionGlass, shell, nav, panel, back, shards, studioDialog,
+    paper: paperRegion, stripRows, storyPanel, friendUniverse, backGlass, scrollGlass } = elements;
   const touchLayout = matchMedia("(any-pointer: coarse)").matches;
   let keepNavigation = initialView === "friend-links";
   let stripView = initialView;
@@ -208,7 +214,10 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
   const fill = new THREE.DirectionalLight(0xb8acf5, .37);
   fill.position.set(5, -2, 4);
   const ambient = new THREE.AmbientLight(0xc9c9dd, .33);
-  for (const light of [key, fill, ambient]) light.layers.enable(1);
+  for (const light of [key, fill, ambient]) {
+    light.layers.enable(1);
+    light.layers.enable(SCROLL_LAYER);
+  }
   scene.add(key, fill, ambient);
 
   const slab = new THREE.Group();
@@ -243,16 +252,23 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
   const detailLength = FLIGHT + STAGGER * (pieces.length - 1);
   const pickable = pieces.map(piece => piece.glass);
   let stripOrder = pieces.length;
-  const stripGroups = new Map([...stripRows].map(([view, rows]) => [view, rows.map(row => {
+  function createStrip(row) {
     const texture = inkTexture();
     const piece = newPiece(slab, glow, texture, stripOrder++);
+    piece.node.traverse(object => object.layers.set(SCROLL_LAYER));
     piece.node.visible = false;
     piece.glass.material.transparent = true;
     return { row, piece, print: createPrint(row, texture), bounds: null };
-  })]));
-  const strips = [...stripGroups.values()].flat();
+  }
+  const stripGroups = new Map([...stripRows].map(([view, rows]) => [view, rows.map(createStrip)]));
+  const dirtyStripPrints = new WeakSet();
+  const infoStrips = friendUniverse.infoRows.map(row => ({ ...createStrip(row), info: true }));
+  let strips = [...stripGroups.values()].flat().concat(infoStrips);
   const friendSheets = [];
-  const friendShapes = new Map();
+  // Keep the four corner arcs rigid while the straight edges change length.
+  const cornerTemplate = { order: 0, projectedCenter: new THREE.Vector3(),
+    glass: { geometry: new THREE.BufferGeometry() }, rim: { geometry: new THREE.BufferGeometry() } };
+  shapePiece(cornerTemplate, [[0, 0], [64, 0], [64, 64], [0, 64]], null, 13, 2.6, 12);
   let friendWarmed = false;
   const stars = createFriendStars();
   const billboards = createFriendBillboards(45);
@@ -260,6 +276,24 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
   scene.add(billboards.mesh);
   let focusedFriend;
   const friendPrints = new Map();
+  const friendAvatars = new WeakMap();
+
+  function friendAvatar(row) {
+    const bundled = row.querySelector("img[data-local-friend-avatar]");
+    if (bundled) return bundled.complete && bundled.naturalWidth ? bundled : undefined;
+    if (!friendAvatars.has(row)) {
+      friendAvatars.set(row, undefined);
+      const id = row.parentElement.dataset.friendId;
+      if (id) {
+        void loadFriendAvatar(id, listeners.signal).then(avatar => {
+          if (avatar && listeners.signal.aborted) avatar.close();
+          else friendAvatars.set(row, avatar);
+        }).catch(() => {});
+      }
+    }
+    return friendAvatars.get(row);
+  }
+
   const friendArrow = inkTexture();
   const arrowCanvas = friendArrow.image;
   arrowCanvas.width = arrowCanvas.height = 44;
@@ -277,17 +311,78 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
   arrowPen.stroke();
   friendArrow.needsUpdate = true;
 
-  function friendInk(card, reverse, rowArt = false) {
+  function drawFriendAvatar(context, avatar, x, y, size) {
+    const cx = x + size / 2;
+    const cy = y + size / 2;
+    context.save();
+    context.beginPath();
+    context.arc(cx, cy, size / 2, 0, Math.PI * 2);
+    context.clip();
+    if (avatar) {
+      const width = avatar.naturalWidth ?? avatar.width;
+      const height = avatar.naturalHeight ?? avatar.height;
+      const crop = Math.min(width, height);
+      context.drawImage(avatar, (width - crop) / 2, (height - crop) / 2, crop, crop, x, y, size, size);
+    } else {
+      context.fillStyle = "#746c88";
+      context.fillRect(x, y, size, size);
+      context.fillStyle = "#bdb4d3";
+      context.beginPath();
+      context.arc(cx, cy - size * .125, size * .146, 0, Math.PI * 2);
+      context.arc(cx, cy + size / 3, size * .27, 0, Math.PI * 2);
+      context.fill();
+    }
+    context.restore();
+  }
+
+  function friendRowInk(row, copies, avatar) {
+    const width = row.offsetWidth;
+    const height = row.offsetHeight;
+    const cached = copies[1];
+    if (cached?.width === width && cached.height === height && cached.avatar === avatar) return cached.texture;
+    const texture = cached?.texture ?? inkTexture();
+    const print = cached?.print ?? createPrint(row, texture);
+    print.measure();
+    const bounds = row.getBoundingClientRect();
+    const portrait = row.querySelector(".friend-link-avatar").getBoundingClientRect();
+    const context = texture.image.getContext("2d");
+    context.setTransform(texture.image.width / width, 0, 0, texture.image.height / height, 0, 0);
+    drawFriendAvatar(context, avatar, portrait.left - bounds.left, portrait.top - bounds.top, portrait.width);
+    texture.needsUpdate = true;
+    texture.userData.rowSize = { width, height };
+    const box = (element, tight = false) => {
+      if (!element) return null;
+      let rect = element.getBoundingClientRect();
+      if (tight && element.textContent) {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        rect = range.getBoundingClientRect();
+      }
+      return { x: rect.left - bounds.left, y: rect.top - bounds.top, w: rect.width, h: rect.height };
+    };
+    texture.userData.elements = {
+      avatar: box(row.querySelector(".friend-link-avatar")),
+      title: box(row.querySelector(".friend-link-name"), true),
+      detail: box(row.querySelector(".friend-link-description"), true),
+      tags: [...row.querySelectorAll(".friend-link-tag")].map(tag => box(tag)),
+      arrow: box(row.querySelector(".friend-link-arrow")),
+    };
+    copies[1] = { texture, print, width, height, avatar };
+    return texture;
+  }
+
+  function friendInk(card, reverse, rowArt) {
     let copies = friendPrints.get(card.row);
     if (!copies) friendPrints.set(card.row, copies = []);
     const copy = reverse ? card.rear : card.front;
-    const avatar = reverse ? null : copy.face.querySelector("img");
-    const ready = Boolean(avatar?.complete && avatar.naturalWidth);
+    const avatar = reverse ? undefined : friendAvatar(card.row);
+    if (rowArt && !reverse && card.row.offsetWidth) return friendRowInk(card.row, copies, avatar);
     const title = copy.title.textContent;
     const subtitle = copy.detail.textContent;
-    const stamp = JSON.stringify([title, subtitle, ready]);
-    const side = rowArt && !reverse ? 2 : Number(reverse);
-    const width = side === 2 ? 640 : 320;
+    const tags = card.tags;
+    const stamp = JSON.stringify([title, subtitle, tags, Boolean(avatar)]);
+    const side = reverse ? 2 : 0;
+    const width = 320;
     let print = copies[side];
     if (print?.stamp === stamp) return print.texture;
     if (!print) {
@@ -300,23 +395,7 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
     const context = texture.image.getContext("2d");
     context.setTransform(2, 0, 0, 2, 0, 0);
     context.clearRect(0, 0, width, 180);
-    if (!reverse) {
-      context.save();
-      context.beginPath();
-      context.arc(46, 90, 24, 0, Math.PI * 2);
-      context.clip();
-      context.fillStyle = "#746c88";
-      context.fillRect(22, 66, 48, 48);
-      if (ready) context.drawImage(avatar, 22, 66, 48, 48);
-      else {
-        context.fillStyle = "#bdb4d3";
-        context.beginPath();
-        context.arc(46, 84, 7, 0, Math.PI * 2);
-        context.arc(46, 106, 13, 0, Math.PI * 2);
-        context.fill();
-      }
-      context.restore();
-    }
+    if (!reverse) drawFriendAvatar(context, avatar, FRIEND_AVATAR_X, FRIEND_AVATAR_Y, FRIEND_AVATAR_SIZE);
     const x = reverse ? 22 : 86;
     context.font = "650 20px Inter, system-ui, sans-serif";
     const lines = [""];
@@ -325,12 +404,35 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
       lines[lines.length - 1] += character;
     }
     const letters = lines.slice(0, 2);
-    const top = 90 - letters.length * 9;
+    const titleLineHeight = 24;
+    const subtitleLineHeight = 18;
+    const copyHeight = letters.length * titleLineHeight + subtitleLineHeight;
+    const top = (180 - copyHeight) / 2;
     context.fillStyle = "#f4efff";
-    letters.forEach((text, index) => context.fillText(text, x, top + index * 24));
+    letters.forEach((text, index) => context.fillText(text, x, top + index * titleLineHeight + 19));
     context.font = "400 16px Inter, system-ui, sans-serif";
     context.fillStyle = "#d1c2e9";
-    context.fillText(subtitle, x, top + letters.length * 24, width - 14 - x);
+    context.fillText(subtitle || "", x, top + copyHeight - 4, width - 14 - x);
+    context.font = "400 12px Inter, system-ui, sans-serif";
+    let tagX = x;
+    let tagY = top + copyHeight + 4;
+    const tagHeight = 19;
+    const right = width - 14;
+    for (const tag of tags) {
+      const chipWidth = Math.min(context.measureText(tag).width + 14, right - x);
+      if (tagX + chipWidth > right) {
+        tagX = x;
+        tagY += tagHeight + 5;
+      }
+      if (tagY + tagHeight > 175) break;
+      context.fillStyle = "#514563";
+      context.beginPath();
+      context.roundRect(tagX, tagY, chipWidth, tagHeight, tagHeight / 2);
+      context.fill();
+      context.fillStyle = "#e4d9f5";
+      context.fillText(tag, tagX + 7, tagY + (tagHeight + 9) / 2, chipWidth - 14);
+      tagX += chipWidth + 5;
+    }
     texture.needsUpdate = true;
     print.stamp = stamp;
     return texture;
@@ -352,19 +454,33 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
     piece.node.visible = false;
     piece.glass.material.transparent = true;
   }
+  for (const { piece } of storyCards) piece.node.traverse(object => object.layers.set(SCROLL_LAYER));
   const sliver = newPiece(scene, null, null, -1);
   const backGlassContext = backGlass.getContext("2d");
+  const scrollGlassContext = scrollGlass.getContext("2d");
   const transitionGlassContext = transitionGlass?.getContext("2d");
   let backGlassBounds;
 
   const mouse = new THREE.Vector2(-2, -2);
   const raycast = new THREE.Raycaster();
+  raycast.layers.enable(SCROLL_LAYER);
   const glassPlane = new THREE.Plane();
   const rayPoint = new THREE.Vector3();
   const slabPoint = new THREE.Vector3();
   const slabNormal = new THREE.Vector3();
   const tipPoint = new THREE.Vector3();
-  const friendRowTip = new THREE.Vector2();
+  const friendPlane = new THREE.Group();
+  scene.add(friendPlane);
+  const friendOrigin = new THREE.Vector3();
+  const planePitch = { value: 0, velocity: 0 };
+  const planeYaw = { value: 0, velocity: 0 };
+  for (const strip of infoStrips) {
+    strip.scrollGuide = new THREE.Group();
+    strip.arrivalGuide = new THREE.Group();
+    friendPlane.add(strip.scrollGuide);
+    strip.scrollGuide.add(strip.arrivalGuide);
+    strip.arrivalGuide.add(strip.piece.node);
+  }
   const hitPoint = new THREE.Vector3();
   const quaternion = new THREE.Quaternion();
   const tumble = new THREE.Quaternion();
@@ -372,6 +488,7 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
   let touchPointer;
   let leavingHome = false;
   let phase = initiallyPaper ? "rest" : fromHome ? "ready" : "in";
+  let onArrivalComplete;
   let phaseAt = performance.now() / 1000;
   let last = phaseAt, rebuilt = phaseAt, hovering = -1;
   let cutTime = 0, wakeAt = -Infinity, sliverResetAt = -Infinity;
@@ -435,9 +552,11 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
 
   function measure(time) {
     stripsDirty = true;
-    if (width !== innerWidth || height !== innerHeight) restoredFaces = undefined;
-    width = innerWidth;
-    height = innerHeight;
+    const canvasWidth = canvas.clientWidth;
+    const canvasHeight = canvas.clientHeight;
+    if (width !== canvasWidth || height !== canvasHeight) restoredFaces = undefined;
+    width = canvasWidth;
+    height = canvasHeight;
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, touchLayout ? 1.5 : 2));
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
@@ -546,7 +665,6 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
   }
 
   function startDetailMorph(piece, opening) {
-    transitionGlass?.style.removeProperty("--facet-shadow-strength");
     if (opening) {
       sliver.node.position.copy(sliver.home);
       sliver.node.rotation.set(0, 0, 0);
@@ -604,10 +722,8 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
     const { piece, groups, opening } = detailMorph;
     const progress = clamp(elapsed / .76);
     const amount = progress * progress * (3 - 2 * progress);
-    if (touchLayout && !opening) {
-      transitionGlass?.style.setProperty("--facet-shadow-strength", 1 - amount);
-    }
     const backness = opening ? amount : 1 - amount;
+    transitionGlass?.style.setProperty("--facet-shadow-strength", backness);
     if (opening && backness > .83 && !back.hasAttribute("data-morph-ready")) {
       positionBackLabel();
       back.dataset.morphReady = "";
@@ -652,6 +768,7 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
     shapePiece(piece, panelPoints, panelBounds, 13 * scale, 2.6 * scale, 20 * scale);
     localHome(piece, panelBounds);
     detailMorph = undefined;
+    transitionGlass?.style.removeProperty("--facet-shadow-strength");
     sliverResetAt = now;
   }
 
@@ -667,13 +784,13 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
     }
   }
 
-  function projectCopy(element, rect, mesh, x, y) {
+  function projectCopy(element, rect, mesh, x, y, property = "transform", depth = 2.6 * scale) {
     const points = [[x, y], [x + rect.width, y], [x + rect.width, y - rect.height], [x, y - rect.height]];
     const corners = points.map(([px, py]) => {
-      const [sx, sy] = screen(mesh.localToWorld(new THREE.Vector3(px, py, 2.6 * scale)));
+      const [sx, sy] = screen(mesh.localToWorld(new THREE.Vector3(px, py, depth)));
       return [sx - rect.left, sy - rect.top];
     });
-    element.style.transform = homography(corners, rect.width, rect.height);
+    element.style.setProperty(property, homography(corners, rect.width, rect.height));
   }
 
   function projectShard(piece) {
@@ -834,27 +951,35 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
   }
 
   function updateStrips(group) {
-    if (!stripsDirty || !group?.[0]?.row.offsetWidth) return;
+    if (!group?.[0]?.row.offsetWidth) return;
+    const reflow = stripsDirty || group.some(strip => !strip.bounds);
     for (const strip of group) {
       const { row, piece, print } = strip;
-      strip.bounds = detailLayout(row);
-      const { width: w, height: h } = strip.bounds;
-      shapePiece(piece, [[0, 0], [w, 0], [w, h], [0, h]], strip.bounds, 13 * scale, 2.6 * scale, 12 * scale);
-      localHome(piece, strip.bounds);
-      print.measure();
+      if (reflow) {
+        strip.bounds = detailLayout(row);
+        const { width: w, height: h } = strip.bounds;
+        shapePiece(piece, [[0, 0], [w, 0], [w, h], [0, h]], strip.bounds, 13 * scale, 2.6 * scale, 12 * scale);
+        localHome(piece, strip.bounds);
+      }
+      if (dirtyStripPrints.delete(row) || reflow) print.measure();
     }
     stripsDirty = false;
   }
 
-  function drawStrips(dt, activeGroup) {
-    const scroll = paperRegion.scrollTop;
+  function drawStrips(dt, activeGroup, fallingInfo, scroll) {
+    const listOffset = friendUniverse.getListOffset(scroll);
     for (const strip of strips) {
-      const { row, piece, bounds } = strip;
-      const active = activeGroup?.includes(strip);
+      const { row, piece, bounds, info } = strip;
+      const fall = fallingInfo?.get(row);
+      const active = activeGroup?.includes(strip) && (!fallingInfo || fall);
       const style = active ? getComputedStyle(row) : null;
-      const flight = style ? Number(style.getPropertyValue("--strip-flight")) : 0;
-      const opacity = style ? Number(style.opacity) * Number(style.getPropertyValue("--friend-row-opacity") || 1) : 0;
-      const top = bounds ? bounds.top - scroll : 0;
+      const flight = style && !info ? Number(style.getPropertyValue("--strip-flight")) : 0;
+      const opacity = style ? Number(style.opacity) * (info ? 1 : Number(style.getPropertyValue("--friend-row-opacity") || 1)) : 0;
+      const baseTop = bounds ? bounds.top - scroll : 0;
+      const infoOffset = style && info
+        ? (parseFloat(style.getPropertyValue("--friend-info-offset")) || 0) + (fall?.y ?? 0)
+        : 0;
+      const top = baseTop + (info ? listOffset + infoOffset : 0);
       const onscreen = bounds && top + bounds.height > -48 && top < height + 48;
       piece.node.visible = opacity > .001 && Boolean(bounds) && (onscreen || flight !== 0);
       if (!piece.node.visible) {
@@ -862,17 +987,24 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
         continue;
       }
       const side = Number(row.style.getPropertyValue("--strip-side"));
-      const { x, y, z } = hoverPose(piece, dt, paper && Math.abs(flight) < .02 && hovering === piece.order, .8);
+      const raised = !fall && paper && Math.abs(info ? infoOffset : flight) < .02 && hovering === piece.order;
+      const { x, y, z } = hoverPose(piece, dt, raised, .8);
       piece.node.position.copy(piece.home);
-      piece.node.position.x += flight * side * Math.min(width * .46, 540);
-      piece.node.position.y += scroll - flight * height * 1.12;
-      piece.node.position.z = z - flight * height * .2;
-      piece.node.rotation.set(x + flight * 24 * RADIANS, y - flight * side * 16 * RADIANS, 0);
+      if (info) piece.node.position.add(slab.position);
+      piece.node.position.x += flight * (info ? 0 : side * Math.min(width * .46, 540));
+      if (info) {
+        strip.scrollGuide.position.y = -listOffset;
+        strip.arrivalGuide.position.set(fall?.x ?? 0, -infoOffset, 0);
+      }
+      piece.node.position.y += scroll - (info ? 0 : flight * height * 1.12);
+      piece.node.position.z = z - (info ? 0 : flight * height * .2);
+      piece.node.rotation.set(x + (info ? 0 : flight * 24 * RADIANS), y - flight * side * 16 * RADIANS, 0);
+      if (fall) piece.node.rotation.set(x - fall.pitch * RADIANS, y + fall.yaw * RADIANS, -fall.roll * RADIANS);
       piece.glass.material.opacity = opacity;
       piece.glass.material.depthWrite = opacity >= .995;
       piece.rim.material.opacity *= opacity;
       piece.ink.material.opacity = opacity * textOpacity;
-      const rect = { ...bounds, top: bounds.top - scroll };
+      const rect = { ...bounds, top: baseTop };
       projectCopy(row, rect, piece.node, -piece.projectedCenter.x, piece.projectedCenter.y);
     }
   }
@@ -892,13 +1024,105 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
     };
   }
 
+  // Draw each shared mark once, on one front surface, at its interpolated local anchor.
+  function movingFront(card) {
+    const { row, front } = card.card;
+    const atlas = friendInk(card.card, false, true);
+    const parts = atlas.userData.elements;
+    if (!parts) return atlas;
+    const t = card.layoutProgress ?? 0;
+    if (t === 1) return atlas;
+    const copies = friendPrints.get(row);
+    const slot = t === 0 ? 3 : 4;
+    const cache = copies[slot] ??= { texture: inkTexture() };
+    const texture = cache.texture;
+    const w = t === 0 ? 320 : card.w, h = t === 0 ? 180 : card.h;
+    const key = [t, w, h, atlas.version, front.detail.textContent].join("|");
+    if (cache.key === key) return texture;
+    cache.key = key;
+    const { width, height } = atlas.userData.rowSize;
+    const canvas = texture.image;
+    const px = Math.ceil((t === 0 ? 320 : Math.max(width, 320)) * 1.5);
+    const py = Math.ceil(Math.max(height, 180) * 1.5);
+    if (canvas.width !== px || canvas.height !== py) {
+      texture.dispose();
+      canvas.width = px; canvas.height = py;
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(px / w, 0, 0, py / h, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const sx = atlas.image.width / width, sy = atlas.image.height / height;
+    const mix = (a, b) => THREE.MathUtils.lerp(a, b, t);
+    const field = t === 0 ? 1 : card.fontSize / 20;
+    function stamp(box, x, y, scale) {
+      if (!box || box.w <= 0 || box.h <= 0) return;
+      ctx.drawImage(atlas.image, box.x * sx, box.y * sy, box.w * sx, box.h * sy,
+        x, y, box.w * scale, box.h * scale);
+    }
+    function translate(box, x, y, size) {
+      stamp(box, mix(x, box.x), mix(y, box.y), mix(size, 1));
+    }
+    const portrait = parts.avatar;
+    translate(portrait, 22 * field, (h - 48 * field) / 2, 48 * field / portrait.w);
+    const title = parts.title;
+    const titleScale = Math.min(20 / 14.4, 216 / Math.max(1, title.w)) * field;
+    const left = 86 * field;
+    const titleY = (h - title.h * titleScale - 20 * field) / 2;
+    translate(title, left, titleY, titleScale);
+
+    const subtitle = front.detail.textContent;
+    const description = row.querySelector(".friend-link-description")?.textContent || "";
+    const detail = parts.detail;
+    const fieldY = titleY + title.h * titleScale + 2 * field;
+    const x = mix(left, detail?.x ?? title.x), y = mix(fieldY, detail?.y ?? title.y + title.h);
+    const textSize = mix(16 * field, 11.52);
+    const change = subtitle === description ? 1 : THREE.MathUtils.smoothstep(t, .25, .80);
+    if (change < 1) {
+      ctx.globalAlpha = 1 - change;
+      ctx.font = `400 ${textSize}px Inter, system-ui, sans-serif`;
+      ctx.textBaseline = "top";
+      ctx.fillStyle = "#d1c2e9";
+      ctx.fillText(subtitle, x, y, Math.max(1, w - x - 14 * field));
+    }
+    ctx.globalAlpha = change;
+    stamp(detail, x, y, textSize / 11.52);
+    ctx.globalAlpha = 1;
+
+    let tagX = left, tagY = fieldY + 21 * field;
+    for (const tag of parts.tags) {
+      const size = Math.min(12 / 11.52, 216 / Math.max(tag.w, 1)) * field;
+      if (tagX > left && tagX + tag.w * size > w - 14 * field) {
+        tagX = left; tagY += 22 * field;
+      }
+      translate(tag, tagX, tagY, size);
+      tagX += tag.w * size + 5 * field;
+    }
+    ctx.globalAlpha = THREE.MathUtils.smoothstep(t, .8, 1);
+    if (parts.arrow) stamp(parts.arrow, w - (width - parts.arrow.x), (h - parts.arrow.h) / 2, 1);
+    ctx.globalAlpha = 1;
+    texture.needsUpdate = true;
+    return texture;
+  }
+
   function makeFriendSheet() {
-    const piece = newPiece(scene, glow, null, stripOrder++);
+    const pose = new THREE.Group();
+    const size = new THREE.Group();
+    const tiltGuide = new THREE.Group();
+    const scrollGuide = new THREE.Group();
+    scene.add(tiltGuide);
+    tiltGuide.add(scrollGuide);
+    scrollGuide.add(pose);
+    pose.add(size);
+    const piece = newPiece(size, glow, null, stripOrder++);
+    piece.tiltGuide = tiltGuide;
+    piece.scrollGuide = scrollGuide;
+    piece.poseGuide = pose;
+    piece.sizeGuide = size;
     piece.glass.material.transparent = true;
     piece.friendInk = [false, true].map(reverse => {
       const material = new THREE.MeshBasicMaterial({ map: friendArrow,
         transparent: true, alphaTest: .04, depthWrite: false, toneMapped: false });
-      const face = new THREE.Mesh(new THREE.PlaneGeometry(320, 180), material);
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material);
       face.renderOrder = 3;
       face.position.z = reverse ? -15.95 : 2.95;
       if (reverse) face.rotation.y = Math.PI;
@@ -920,24 +1144,27 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
   }
 
   function setFriendShape(piece, w, h) {
-    if (piece.friendWidth === w) return;
-    let shape = friendShapes.get(w);
-    if (!shape) {
-      shape = { order: 0, projectedCenter: new THREE.Vector3(),
-        glass: { geometry: new THREE.BufferGeometry() }, rim: { geometry: new THREE.BufferGeometry() } };
-      shapePiece(shape, [[0, 0], [w, 0], [w, h], [0, h]], null, 13, 2.6, 12);
-      friendShapes.set(w, shape);
+    if (piece.friendWidth === w && piece.friendHeight === h) return;
+    for (const part of ["glass", "rim"]) {
+      const template = cornerTemplate[part].geometry;
+      if (!piece.friendWidth) {
+        piece[part].geometry.dispose();
+        piece[part].geometry = template.clone();
+      }
+      const geometry = piece[part].geometry;
+      const source = template.attributes.position;
+      const target = geometry.attributes.position;
+      for (let i = 0; i < source.count; i++) {
+        const x = source.getX(i), y = source.getY(i);
+        target.setXY(i, x + Math.sign(x) * (w - 64) / 2, y + Math.sign(y) * (h - 64) / 2);
+      }
+      target.needsUpdate = true;
+      geometry.computeBoundingSphere();
     }
-    if (!piece.friendWidth) {
-      piece.glass.geometry.dispose();
-      piece.rim.geometry.dispose();
-    }
-    piece.glass.geometry = shape.glass.geometry;
-    piece.rim.geometry = shape.rim.geometry;
-    // The sharp foreground pass projects the outline of the shared shape.
-    piece.facePoints = shape.facePoints;
-    piece.projectedCenter.copy(shape.projectedCenter);
+    piece.projectedCenter.set(w / 2, h / 2, 0);
+    piece.facePoints = [[0, 0], [w, 0], [w, h], [0, h]];
     piece.friendWidth = w;
+    piece.friendHeight = h;
   }
 
   function warmFriendEntrance() {
@@ -954,13 +1181,31 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
     void renderer.compileAsync(group, camera, scene).catch(() => {});
   }
 
-  function drawFriendSheets(cards, dt) {
+  function drawFriendSheets(cards, dt, canHoverRow, scroll, exiting) {
     focusedFriend = undefined;
-    const sorted = cards.toSorted((a, b) => (a.depth ?? a.lift) - (b.depth ?? b.lift));
-    const band = .42 / Math.max(1, sorted.length);
-    const canHoverRow = pointerPresent && touchPointer === undefined && !studioDialog.open;
+    const assembled = cards.some(card => card.assembled);
+    const hoveredRow = assembled && canHoverRow
+      ? document.elementFromPoint((mouse.x + 1) * width / 2, (1 - mouse.y) * height / 2)?.closest(".friend-link-row")
+      : null;
+    const activeRow = assembled && paper
+      ? hoveredRow ?? paperRegion.querySelector(".facet-friend-links:not([inert]) .friend-link-row:focus-visible")
+      : null;
+    const entries = cards.map(card => {
+      const zoom = 1 - card.lift / camera.position.z;
+      const origin = card.assembled
+        ? friendOrigin.set((card.x - width / 2) * zoom, (height / 2 - card.y) * zoom, 0)
+          .applyMatrix4(friendPlane.matrixWorld).z
+        : card.depth ?? card.lift;
+      return { card, zoom, origin, layer: 0 };
+    });
+    const front = activeRow ? Math.max(...entries.map(entry => entry.origin)) + 1 : 0;
+    const depthOf = ({ card, origin }) => card.assembled && card.card.row === activeRow ? front : origin;
+    const sorted = entries.toSorted((a, b) => depthOf(a) - depthOf(b));
+    sorted.forEach((entry, layer) => { entry.layer = layer; });
+    const band = .42 / Math.max(1, entries.length);
+    // Keep the list's spring state on its row as the drawing order changes.
     let solidCount = 0;
-    sorted.forEach((card, layer) => {
+    (assembled ? entries : sorted).forEach(({ card, zoom, layer }) => {
       const depthBand = .84 - band * layer;
       const detail = card.detail ?? 1;
       const opacity = card.opacity * detail;
@@ -969,43 +1214,85 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
       const index = solidCount++;
       let piece = friendSheets[index];
       if (!piece) piece = makeFriendSheet();
-      const baseWidth = card.rowArt ? 768 : 320;
-      const baseHeight = card.rowArt ? 60 : 180;
+      const modelScale = Math.min(1, card.h / 32, card.w / 32);
+      const baseWidth = card.w / modelScale, baseHeight = card.h / modelScale;
       setFriendShape(piece, baseWidth, baseHeight);
-      let rowPose;
-      if (card.assembled) {
-        // Keep the link's hit area still while its glass and ink tilt together.
-        const raised = canHoverRow && card.card.row.matches(":hover");
-        if (raised) friendRowTip.set((mouse.x + 1) * width / 2 - card.x, card.y - (1 - mouse.y) * height / 2);
-        rowPose = hoverPose(piece, dt, raised, .8, friendRowTip);
+      const alignment = card.layoutProgress ?? 0;
+      piece.tiltGuide.rotation.set(friendPlane.rotation.x * alignment, friendPlane.rotation.y * alignment, 0);
+      const parent = card.assembled ? friendPlane : piece.tiltGuide;
+      if (piece.scrollGuide.parent !== parent) parent.add(piece.scrollGuide);
+      const scrollOffset = card.scrollOffset ?? 0;
+      const lift = card.assembled ? 0 : card.lift;
+      const scrollsWithList = Boolean(card.assembled && paper && !exiting);
+      if (piece.node.layers.isEnabled(SCROLL_LAYER) !== scrollsWithList) {
+        piece.node.traverse(object => object.layers.set(scrollsWithList ? SCROLL_LAYER : 0));
+      }
+      piece.node.visible = true;
+      piece.scrollGuide.position.y = -scrollOffset * zoom;
+      piece.poseGuide.position.set((card.x - width / 2) * zoom, (height / 2 - card.y + scrollOffset) * zoom, lift);
+      piece.sizeGuide.scale.set(card.w / baseWidth * zoom, card.h / baseHeight * zoom, Math.min(1.2, card.w / baseWidth));
+      piece.poseGuide.rotation.set(-card.pitch * RADIANS, card.yaw * RADIANS, -card.roll * RADIANS);
+      const row = card.card.row;
+      if (piece.hoverRow !== row) {
+        for (const axis of [piece.lift, piece.tipX, piece.tipY]) axis.value = axis.velocity = 0;
+        piece.node.position.z = 0;
+        piece.node.rotation.set(0, 0, 0);
+        piece.hoverRow = row;
+      }
+      let localPoint;
+      if (card.assembled && hoveredRow === row) {
+        raycast.setFromCamera(mouse, camera);
+        piece.node.updateWorldMatrix(true, true);
+        const hit = raycast.intersectObject(piece.glass, false)[0];
+        if (hit) localPoint = piece.sizeGuide.worldToLocal(hit.point);
+      }
+      // Keep the hover pose under the shared plane and the existing flight and size guides.
+      const { x, y, z } = hoverPose(piece, dt, Boolean(localPoint), .8, localPoint);
+      piece.node.rotation.set(x, y, 0);
+      piece.node.position.z = z;
+      if (card.assembled && paper) {
+        const rect = detailLayout(row, scroll);
+        projectCopy(row, rect, piece.node, -baseWidth / 2, baseHeight / 2, "--friend-row-projection", 2.95);
+        row.style.setProperty("--friend-row-order", String(layer + 1));
+      } else if (card.assembled) {
+        piece.node.updateWorldMatrix(true, false);
       } else {
         applyGlassFinish(piece, Math.max(card.hover * .7, card.focused ? .48 : 0), card.yaw * RADIANS);
       }
-      const lift = card.lift + (rowPose?.z ?? 0);
-      const zoom = 1 - card.lift / camera.position.z;
-      piece.node.visible = true;
-      piece.node.position.set((card.x - width / 2) * zoom, (height / 2 - card.y) * zoom, lift);
-      piece.node.scale.set(card.w / baseWidth * zoom, card.h / baseHeight * zoom, Math.min(1.2, card.w / baseWidth));
-      piece.node.rotation.set(rowPose?.x ?? -card.pitch * RADIANS, rowPose?.y ?? card.yaw * RADIANS, -card.roll * RADIANS);
-      piece.friendDepth.friendCenter.value = lift - camera.position.z;
+      const center = card.assembled ? piece.node.matrixWorld.elements[14] : lift;
+      piece.friendDepth.friendCenter.value = center - camera.position.z;
       piece.friendDepth.friendBand.value = depthBand;
       piece.friendDepth.friendSpan.value = band * .43;
-      if (card.focused || card.previewArrow > 0) focusedFriend = piece;
+      const focused = card.focused || card.previewArrow > 0;
+      if (focused) focusedFriend = piece;
       piece.glass.material.opacity = opacity;
       piece.glass.material.depthWrite = opacity > .15;
       piece.rim.material.opacity *= opacity;
       piece.friendInk.forEach((ink, index) => {
-        ink.material.map = friendInk(card.card, index === 1, card.rowArt);
         ink.material.opacity = opacity;
-        const scaleX = baseWidth / 320 * (card.fontSize / 20) / (card.w / (ink.material.map.image.width / 2));
-        const scaleY = baseHeight / 180 * (card.fontSize / 20) / (card.h / 180);
-        ink.scale.set(scaleX, scaleY, 1);
-        ink.position.x = (index ? 1 : -1) * (baseWidth - 320 * scaleX) / 2;
+        if (index === 0) {
+          ink.material.map = movingFront(card);
+          ink.scale.set(baseWidth, baseHeight, 1);
+          return;
+        }
+        ink.material.map = friendInk(card.card, true, false);
+        // Keep one screen-space scale for the whole print, even while its glass changes aspect ratio.
+        const { image, userData: { rowSize } } = ink.material.map;
+        const sourceWidth = rowSize?.width ?? image.width / 2;
+        const sourceHeight = rowSize?.height ?? image.height / 2;
+        const glyphScale = Math.min(card.fontSize / (rowSize ? 14.4 : 20),
+          card.w / sourceWidth, card.h / sourceHeight);
+        const printWidth = sourceWidth * glyphScale;
+        const printHeight = sourceHeight * glyphScale;
+        const inkWidth = printWidth * baseWidth / card.w;
+        ink.scale.set(inkWidth, printHeight * baseHeight / card.h, 1);
+        ink.position.x = (index ? 1 : -1) * (baseWidth - inkWidth) / 2;
       });
       const preview = card.previewArrow ?? 0;
       const reverse = preview > 0 && Math.cos(card.yaw * RADIANS) < 0;
-      piece.friendArrow.visible = Boolean(card.rowArrow || preview);
-      piece.friendArrow.material.opacity = opacity * Math.max(card.rowArrow ?? 0, preview);
+      const arrow = preview;
+      piece.friendArrow.visible = arrow > 0;
+      piece.friendArrow.material.opacity = opacity * arrow;
       piece.friendArrow.scale.set(baseWidth / card.w, baseHeight / card.h, 1);
       piece.friendArrow.rotation.y = reverse ? Math.PI : 0;
       piece.friendArrow.position.x = (reverse ? -1 : 1) * (baseWidth / 2 - 34 * baseWidth / card.w);
@@ -1026,11 +1313,11 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
     return { left, top, width: item.offsetWidth, height: item.offsetHeight };
   }
 
-  function drawStory(dt, active) {
+  function drawStory(dt, active, scroll) {
     const opacity = active ? Number(getComputedStyle(paperRegion).opacity) : 0;
     for (const item of storyCards) {
       const { card, piece } = item;
-      const rect = active ? detailLayout(card, paperRegion.scrollTop) : null;
+      const rect = active ? detailLayout(card, scroll) : null;
       piece.node.visible = opacity > .001 && rect.width > 0
         && rect.top < height + 100 && rect.top + rect.height > -100;
       if (!piece.node.visible) {
@@ -1057,14 +1344,13 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
       piece.node.position.y -= edge * 24;
       piece.node.position.z = -12 - edge * 74 + z;
       piece.node.rotation.set(x + edge * .14, y - travel * .047, 0);
-      piece.glass.material.opacity = opacity;
-      piece.glass.material.depthWrite = opacity >= .995;
-      piece.rim.material.opacity *= opacity;
+      piece.glass.material.opacity = 1;
+      piece.glass.material.depthWrite = true;
       card.setAttribute("data-physical", "");
       projectCopy(card, rect, piece.node, -piece.projectedCenter.x, piece.projectedCenter.y);
     }
     if (opacity > .001) {
-      const progress = clamp(paperRegion.scrollTop / Math.max(1, paperRegion.scrollHeight - paperRegion.clientHeight));
+      const progress = clamp(scroll / Math.max(1, paperRegion.scrollHeight - paperRegion.clientHeight));
       storyPath.getPointAt(progress, storyPathPoint);
     }
     for (const { piece, side, angle } of storyAccents) {
@@ -1142,6 +1428,43 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
     back.style.setProperty("--back-y", `${y}px`);
   }
 
+  function drawScrollingGlass(scroll) {
+    const visible = strips.some(({ piece }) => piece.node.visible)
+      || storyCards.some(({ piece }) => piece.node.visible)
+      || friendSheets.some(({ node }) => node.visible && node.layers.isEnabled(SCROLL_LAYER));
+    if (!visible) {
+      scrollGlass.hidden = true;
+      return;
+    }
+
+    const surface = scrollGlass.parentElement;
+    const left = surface.getBoundingClientRect().left;
+    const top = paperRegion.getBoundingClientRect().top + paperRegion.clientTop;
+    const viewWidth = Math.min(surface.clientWidth, width - left);
+    const viewHeight = Math.min(paperRegion.clientHeight, height - top);
+    scrollGlass.hidden = viewWidth <= 0 || viewHeight <= 0;
+    if (scrollGlass.hidden) return;
+
+    const dpr = renderer.getPixelRatio();
+    const x = Math.round(left * dpr);
+    const y = Math.round(top * dpr);
+    const w = Math.min(Math.round(viewWidth * dpr), canvas.width - x);
+    const h = Math.min(Math.round(viewHeight * dpr), canvas.height - y);
+    if (scrollGlass.width !== w || scrollGlass.height !== h) {
+      scrollGlass.width = w;
+      scrollGlass.height = h;
+    }
+    scrollGlass.style.width = `${viewWidth}px`;
+    scrollGlass.style.height = `${viewHeight}px`;
+    // The sampled image and HTML advance by the same native scroll delta between renders.
+    scrollGlass.style.transform = `translate3d(0, ${scroll}px, 0)`;
+    camera.layers.set(SCROLL_LAYER);
+    renderer.render(scene, camera);
+    scrollGlassContext.globalCompositeOperation = "copy";
+    scrollGlassContext.drawImage(canvas, x, y, w, h, 0, 0, w, h);
+    camera.layers.set(0);
+  }
+
   function renderFrame(detailOpen) {
     const foregroundNav = keepNavigation && stripView === "friend-links" && friendUniverse.usesUniverse() && navPiece.node.visible;
     const moving = transitionGlassContext && (detailMorph?.piece.node.visible ? detailMorph.piece : foregroundNav ? navPiece : undefined);
@@ -1205,9 +1528,10 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
     const elapsed = now - phaseAt;
     last = now;
     if (dirty) measure(now);
-    const onPlate = phase === "arrival" || phase === "plate-out";
-    const phaseLength = phase === "arrival" ? arrivalDuration() : onPlate ? arrivalLength : detailLength;
-    if (phase !== "rest" && phase !== "ready" && elapsed >= phaseLength) {
+    const arriving = phase === "arrival";
+    const arrivalFinished = arriving && elapsed >= arrivalDuration();
+    const detailFinished = (phase === "in" || phase === "out") && elapsed >= detailLength;
+    if (arrivalFinished || detailFinished) {
       const returning = phase === "in";
       finishDetailMorph(now);
       if (returning) {
@@ -1221,7 +1545,13 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
     const animateSeams = idleHero && !touchLayout;
     if (animateSeams) cutTime += dt * THREE.MathUtils.smoothstep(now - wakeAt, 0, .48);
     const friendDesktop = stripView === "friend-links" && friendUniverse.usesUniverse();
-    const activeGroup = !friendDesktop && !leavingHome && (paper || phase === "in") ? stripGroups.get(stripView) : undefined;
+    friendUniverse.flushFrame(ms);
+    const scroll = paperRegion.scrollTop;
+    const fallingInfo = friendUniverse.getFallingInfo();
+    const activeGroup = leavingHome ? undefined : fallingInfo
+      ? fallingInfo.size ? infoStrips : undefined : friendDesktop
+      ? paper && infoStrips[0]?.row.closest("[data-info-ready]") ? infoStrips : undefined
+      : paper || phase === "in" ? stripGroups.get(stripView) : undefined;
     const stripsOpen = paper && Boolean(activeGroup);
     const storyOpen = !touchLayout && paper && !storyPanel.hidden && !leavingHome;
     if (activeGroup) updateStrips(activeGroup);
@@ -1232,14 +1562,21 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
     slab.rotation.x += (((movingPointer ? -mouse.y * 5.5 * wake : 0) + .8) * RADIANS - slab.rotation.x) * blend;
     scene.updateMatrixWorld(true);
 
-    const floatingCards = stripView === "friend-links" && document.documentElement.hasAttribute("data-friend-view")
-      ? friendUniverse.getSheets() : [];
-    stars.update(friendDesktop && document.documentElement.hasAttribute("data-friend-view")
+    const showingFriends = fallingInfo || (friendDesktop && document.documentElement.hasAttribute("data-friend-view"));
+    const floatingCards = showingFriends ? friendUniverse.getSheets() : [];
+    stars.update(showingFriends
       ? friendUniverse.getAtmosphere() : null, width / height, renderer.getPixelRatio());
-    drawFriendSheets(floatingCards, dt);
+    const tiltList = friendDesktop && paper && movingPointer && touchPointer === undefined;
+    friendPlane.rotation.set(
+      spring(planePitch, tiltList ? -mouse.y * .065 : 0, dt),
+      spring(planeYaw, tiltList ? mouse.x * .085 : 0, dt), 0,
+    );
+    friendPlane.updateMatrixWorld();
+    drawFriendSheets(floatingCards, dt, tiltList, scroll, Boolean(fallingInfo));
     if (movingPointer && (touchPointer !== undefined || wake > .3)) {
       const detailPieces = storyOpen ? storyCards : stripsOpen ? activeGroup : undefined;
-      const targets = friendDesktop ? [] : detailPieces?.filter(({ piece }) => piece.node.visible).map(({ piece }) => piece.glass);
+      const targets = detailPieces?.filter(({ piece }) => piece.node.visible).map(({ piece }) => piece.glass)
+        ?? (friendDesktop ? [] : undefined);
       if (targets && keepNavigation) targets.unshift(navPiece.glass);
       pick(targets);
     }
@@ -1249,9 +1586,10 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
     }
     hoverFade += ((movingPointer ? wake : 0) - hoverFade) * (1 - Math.exp(-dt * 7));
     glow.facetGlow.value = hoverFade;
-    const plateMoving = onPlate && (phase !== "arrival" || elapsed > ARRIVAL_CRACK + ARRIVAL_STAGGER);
+    const plateMoving = (phase === "plate-out" && rebuilt < phaseAt + arrivalLength)
+      || (phase === "arrival" && elapsed > ARRIVAL_CRACK + ARRIVAL_STAGGER);
     const geometryInterval = touchLayout ? 1 / 30 : FRAME;
-    if ((animateSeams || plateMoving) && now - rebuilt >= geometryInterval) {
+    if (arrivalFinished || ((animateSeams || plateMoving) && now - rebuilt >= geometryInterval)) {
       rebuild(now);
       rebuilt = now - ((now - rebuilt) % geometryInterval);
     }
@@ -1271,9 +1609,15 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
     if (idleHero || keepNavigation || leavingHome) {
       projectCopy(nav, navBounds, navPiece.node, -navPiece.projectedCenter.x, navPiece.projectedCenter.y);
     }
-    drawStrips(dt, activeGroup);
-    drawStory(dt, storyOpen);
+    drawStrips(dt, activeGroup, fallingInfo, scroll);
+    drawStory(dt, storyOpen, scroll);
+    drawScrollingGlass(scroll);
     renderFrame((paper || phase === "in") && !keepNavigation && !leavingHome);
+    if (arrivalFinished) {
+      const complete = onArrivalComplete;
+      onArrivalComplete = undefined;
+      complete?.();
+    }
     if (phase !== "ready") frame = requestAnimationFrame(tick);
   }
 
@@ -1338,6 +1682,7 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
     const now = performance.now() / 1000;
     flightStart = pieces.map(piece => flightProgress(piece, now - phaseAt));
     sliverStart = sliverAmount;
+    onArrivalComplete = undefined;
     phase = nextPhase;
     phaseAt = now;
     if (paused) frame = requestAnimationFrame(tick);
@@ -1363,11 +1708,11 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
       navPiece.node.visible = false;
       renderer.render(scene, camera);
     },
-    revealFromPlate() {
+    revealFromPlate(complete) {
+      onArrivalComplete = complete;
       phase = "arrival";
       phaseAt = performance.now() / 1000;
       frame = requestAnimationFrame(tick);
-      return Math.ceil(arrivalDuration() * 1000) + 25;
     },
     setPaper(open, button, view) {
       finishDetailMorph(performance.now() / 1000);
@@ -1388,6 +1733,7 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
     restoreHero() {
       leavingHome = false;
       phase = "rest";
+      dirty = true;
       restartIdle(performance.now() / 1000);
     },
     setMaterial(name, value) {
@@ -1396,6 +1742,27 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
     },
     setTextOpacity(value) { textOpacity = value; },
     refreshLabels() { dirty = true; },
+    refreshStripPrint(row) { dirtyStripPrints.add(row); },
+    refreshFriendRows() {
+      for (const { row, piece } of stripGroups.get("friend-links")) {
+        stripResize.unobserve(row);
+        piece.node.removeFromParent();
+        piece.ink.material.map.dispose();
+        for (const mesh of piece.node.children) {
+          mesh.geometry.dispose();
+          mesh.material.dispose();
+        }
+      }
+      for (const copies of friendPrints.values()) {
+        for (const copy of copies) copy?.texture.dispose();
+      }
+      friendPrints.clear();
+      const group = stripRows.get("friend-links").map(createStrip);
+      stripGroups.set("friend-links", group);
+      strips = [...stripGroups.values()].flat().concat(infoStrips);
+      for (const { row } of group) stripResize.observe(row);
+      stripsDirty = true;
+    },
     destroy() {
       destroyed = true;
       listeners.abort();
@@ -1411,10 +1778,8 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
         piece.ink?.material.map.dispose();
         piece.button?.removeAttribute("style");
       }
-      for (const shape of friendShapes.values()) {
-        geometries.add(shape.glass.geometry);
-        geometries.add(shape.rim.geometry);
-      }
+      geometries.add(cornerTemplate.glass.geometry);
+      geometries.add(cornerTemplate.rim.geometry);
       for (const geometry of geometries) geometry.dispose();
       environment.dispose();
       for (const copies of friendPrints.values()) for (const copy of copies) copy?.texture.dispose();
@@ -1423,12 +1788,18 @@ export function startGlass(elements, initiallyPaper, onLoss, fromHome = false, i
       billboards.dispose();
       renderer.dispose();
       nav.style.transform = panel.style.transform = "";
-      for (const { row } of strips) row.style.removeProperty("transform");
+      for (const { row } of strips) {
+        row.style.removeProperty("transform");
+        row.style.removeProperty("--friend-row-projection");
+        row.style.removeProperty("--friend-row-order");
+      }
       for (const { card } of storyCards) {
         card.removeAttribute("data-physical");
         card.style.removeProperty("transform");
       }
       backGlass.hidden = true;
+      scrollGlass.hidden = true;
+      scrollGlass.width = scrollGlass.height = 1;
       transitionGlass?.setAttribute("hidden", "");
       back.style.removeProperty("--back-x");
       back.style.removeProperty("--back-y");

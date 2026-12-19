@@ -1,74 +1,68 @@
-:root {
-  --flow-sky: #5ea8ff94;
-  --flow-violet: #b294ff80;
-  --flow-rose: #ffa8c87a;
-  --flow-mint: #78e0b287;
-  --flow-spring: cubic-bezier(.34, 1.56, .64, 1);
+/* A static fallback when the shared wallpaper is unavailable. */
+html:not([data-xigua-wallpaper]) body {
+  background-image: radial-gradient(ellipse at left top, #40ae9826, transparent 55%),
+    radial-gradient(ellipse at right bottom, #789ee72b, transparent 50%);
+}
+.xigua-wallpaper { --xigua-art-opacity: .29; }
+[data-theme="dark"] .xigua-wallpaper { --xigua-art-opacity: .22; }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  html:not([data-xigua-wallpaper]) body { background-image: none; }
 }
 
-[data-theme="dark"] {
-  --flow-sky: #2e6edc80;
-  --flow-violet: #7852dc68;
-  --flow-rose: #c8508c55;
-  --flow-mint: #1ea07867;
+/* Both views keep the brand and navigation in the same slots. */
+.farm-header {
+  display: flex;
+  align-items: center;
+  gap: clamp(.75rem, 1.7vw, 1.5rem);
+  margin-block: .5rem var(--gap);
 }
-
-.flow {
-  position: fixed;
-  z-index: -1;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
+.farm-brand {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  font-size: clamp(1.45rem, 2.6vw, 2rem);
+  font-weight: 770;
+  letter-spacing: -.045em;
+  line-height: 1.15;
 }
-
-.flow i {
-  position: absolute;
-  width: 68vmax;
-  aspect-ratio: 1;
-  background: radial-gradient(ellipse at center, var(--spot), transparent 68%);
-  animation: drift var(--period) ease-in-out infinite alternate;
+.farm-brand svg { width: 1.23em; height: 1.23em; color: var(--accent); stroke-width: 2.3; }
+.farm-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 13.5rem;
+  padding: .19rem;
+  margin-right: auto;
+  border-radius: var(--pill);
+  background-color: var(--pane);
 }
-
-.flow i:nth-child(1) {
-  inset: -24vmax auto auto -20vmax;
-  --spot: var(--flow-sky);
-  --period: 38s;
-  --x: 9vw;
-  --y: 7vh;
+.farm-tabs a { padding-inline: .4rem; color: var(--muted); }
+.farm-tabs [aria-current] {
+  background: var(--ink);
+  color: var(--canvas);
+  box-shadow: inset 0 1px 1px #ffffff52, 0 2px 4px #10242620;
 }
-
-.flow i:nth-child(2) {
-  inset: -18vmax -24vmax auto auto;
-  --spot: var(--flow-violet);
-  --period: 46s;
-  --x: -8vw;
-  --y: 10vh;
+@container farm (max-width: 43.25rem) {
+  .farm-header {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: .65rem;
+    min-height: calc(var(--touch) * 2 + 1.2rem);
+    grid-template-rows: minmax(var(--touch), auto) auto;
+    margin-top: 0;
+  }
+  .farm-tabs { grid-row: 2; grid-column: 1 / -1; width: min(13.5rem, 100% - 4.5rem); }
 }
-
-.flow i:nth-child(3) {
-  inset: auto auto -29vmax 3%;
-  --spot: var(--flow-rose);
-  --period: 42s;
-  --x: 10vw;
-  --y: -8vh;
+@container farm (max-width: 20.5rem) {
+  .farm-header { gap: .4rem; }
+  .farm-brand { font-size: 1.25rem; gap: .25rem; }
+  .farm-tabs a { font-size: .84rem; }
 }
-
-.flow i:nth-child(4) {
-  inset: auto -17vmax -23vmax auto;
-  --spot: var(--flow-mint);
-  --period: 34s;
-  --x: -9vw;
-  --y: -6vh;
-}
-
-@keyframes drift {
-  to { transform: translate3d(var(--x), var(--y), 0) scale(1.16); }
-}
-
-@media (orientation: portrait) {
-  .flow i { width: 80vmax; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .flow i { animation: none; }
+@container farm (max-width: 18rem) {
+  .farm-header { grid-template-columns: minmax(0, 1fr) auto; }
+  .farm-brand { font-size: 1.1rem; }
+  .farm-tabs {
+    width: 100%;
+    grid-template-columns: repeat(auto-fit, minmax(min(4.5rem, 100%), 1fr));
+    border-radius: 1.6rem;
+  }
 }

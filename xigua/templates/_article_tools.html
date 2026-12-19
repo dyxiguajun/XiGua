@@ -1,0 +1,25 @@
+{% from "_ui.html" import icon %}
+<section class="blog-module" aria-labelledby="article-search-title">
+  <h2 class="module-heading" id="article-search-title">{{ icon("search", sprite) }} 搜索文章</h2>
+  <form class="search-wrap" role="search" action="{{ url_for('blog/') }}" method="get">
+    <label class="sr-only" for="search">搜索文章</label>
+    <input id="search" class="xigua-control" name="q" type="search" placeholder="标题、摘要或标签…" autocomplete="off" spellcheck="false">
+    <button type="reset" class="button button-ghost xigua-control clear-search" hidden>{{ icon("clear", sprite) }} 清除</button>
+    <kbd class="search-hint" aria-hidden="true">/</kbd>
+  </form>
+  <p id="search-count" class="search-count" role="status" hidden></p>
+</section>
+
+{% if tags %}
+<nav class="blog-module topic-module" aria-labelledby="topic-title">
+  <div class="module-top">
+    <h2 class="module-heading" id="topic-title">{{ icon("tag", sprite) }} 按主题浏览</h2>
+    <a class="button button-ghost xigua-control" href="{{ url_for('tags/') }}">全部标签</a>
+  </div>
+  <ul class="tag-cloud">
+    {% for tag in tags %}
+    <li><a class="xigua-control" href="{{ url_for('tags/' ~ tag.slug ~ '/') }}">{{ tag.name }}<span>{{ tag.count }} 篇</span></a></li>
+    {% endfor %}
+  </ul>
+</nav>
+{% endif %}

@@ -7,31 +7,15 @@
 <main id="main" class="wrap">
   <header class="page-head">
     <div>
-      <h1>新闻与博客</h1>
+      <h1>文章</h1>
       <p class="muted">{{ posts | length }} 篇 · {{ site.description or '按时间倒序排列。' }}</p>
     </div>
-    <a class="button button-ghost" href="{{ url_for('feed.xml') }}">RSS</a>
+    <a class="button button-ghost xigua-control" href="{{ url_for('subscribe/') }}">{{ icon("rss", sprite) }} RSS 订阅</a>
   </header>
 
-  {% if tags %}
-  <nav class="tag-cloud" aria-label="全部标签">
-    {% for tag in tags %}
-    <a href="{{ url_for('tags/' ~ tag.slug ~ '/') }}">#{{ tag.name }}<span>{{ tag.count }}</span></a>
-    {% endfor %}
-  </nav>
-  {% endif %}
+  {% include "_article_tools.html" %}
 
   {% if posts %}
-  <section class="blog-module search-module" aria-label="筛选文章">
-    <form class="search-wrap" role="search">
-      <label class="sr-only" for="search">搜索文章</label>
-      <svg class="xigua-icon" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></g></svg>
-      <input id="search" type="search" name="q" placeholder="搜索标题、摘要或标签…" autocomplete="off" spellcheck="false">
-      <button class="button clear-search" type="reset" hidden>清除</button>
-      <kbd class="search-hint" aria-hidden="true">/</kbd>
-    </form>
-    <p id="search-count" class="search-count" role="status" hidden></p>
-  </section>
   <ul class="post-list post-list-full" id="post-list">
     {% for post in posts %}
     <li class="post-item" data-search="{{ (post.title ~ ' ' ~ post.excerpt ~ ' ' ~ post.tags | join(' ')) | lower }}">

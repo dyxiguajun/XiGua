@@ -8,15 +8,17 @@
 
 <script setup>
 import { Icon } from "@vicons/utils";
-import { Github, Link, Video } from "@vicons/fa";
+import { Github, Link } from "@vicons/fa";
+import BilibiliLogo from "@/components/BilibiliLogo.vue";
 import socialLinks from "@/assets/socialLinks.json";
 
-const socialIcon = { Github, Video };
+const socialIcon = { Github, Bilibili: BilibiliLogo };
 </script>
 
 <style lang="scss" scoped>
 .social {
   display: flex;
+  justify-content: center;
   gap: 0.4rem;
   margin-top: 0.75rem;
 
@@ -25,12 +27,23 @@ const socialIcon = { Github, Video };
     place-items: center;
     width: 2.8rem;
     height: 2.8rem;
-    border-radius: 6px;
+    border: 1px solid var(--social-edge);
+    border-radius: 50%;
+    background: var(--card-bg);
+    color: var(--link-icon-ink);
+    box-shadow: var(--social-shadow);
+    transition: background-color var(--xigua-motion-fast) var(--xigua-ease-out);
 
     &:hover,
     &:focus-visible {
-      background: #0005;
+      background: var(--social-hover);
     }
+  }
+
+  :deep([data-brand="bilibili"]) {
+    // Normalize the glyph's sweep around its center to the GitHub icon.
+    transform: scale(0.846);
+    transform-origin: center;
   }
 }
 </style>
