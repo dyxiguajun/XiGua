@@ -3,7 +3,7 @@ ARG SITE_URL=https://home.dyxiguajun.dpdns.org
 FROM python:3.13-slim AS blog
 
 WORKDIR /site
-COPY pyproject.toml README.md ./
+COPY pyproject.toml README.md LICENSE ./
 COPY xigua/ xigua/
 RUN pip install --no-cache-dir .
 

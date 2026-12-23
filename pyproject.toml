@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77.0.3", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,6 +8,8 @@ version = "1.0.0"
 description = "A tiny static site generator for a personal homepage and Markdown blog."
 readme = "README.md"
 requires-python = ">=3.11"
+license = "LicenseRef-MITNC-1.0"
+license-files = ["LICENSE"]
 authors = [{ name = "XiGua contributors" }]
 keywords = ["static-site-generator", "blog", "markdown", "personal-website"]
 classifiers = [
