@@ -1,6 +1,7 @@
 *
 !Dockerfile
 !README.md
+!LICENSE
 !pyproject.toml
 !xigua.toml
 !xigua/

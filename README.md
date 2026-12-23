@@ -83,7 +83,9 @@ cp -R homepage/dist/. dist/
 - NAS 通过 [Compose](compose.yaml)启动。部署自己的域名时，设置 Compose 的 `SITE_URL` 构建参数，并调整 [Nginx HTTPS 跳转目标](deploy/nginx.conf)。
 - 更多配置和命令见[使用手册](docs/README.md)，也可阅读[完整搭建教程](https://home.dyxiguajun.dpdns.org/blog/%E7%94%A8-xigua-%E6%90%AD%E4%B8%80%E4%B8%AA%E8%87%AA%E5%B7%B1%E7%9A%84%E4%B8%BB%E9%A1%B5%E5%92%8C%E5%8D%9A%E5%AE%A2/)。
 
-## 参与贡献与致谢
+## 许可、贡献与致谢
+
+本项目自有代码和文档采用 [MIT + NO CLAUDE (MITNC-1.0)](LICENSE)。第三方模板、字体与插画保留各自的许可。
 
 改动前请读[贡献指南](CONTRIBUTING.md)。可以通过 [Issues](https://github.com/dyxiguajun/XiGua/issues) 提交复现步骤和浏览器版本。
 
