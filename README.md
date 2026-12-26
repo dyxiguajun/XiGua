@@ -36,7 +36,7 @@ GitHub Pages 直接加载同源[作品清单](xigua/static/xigua-art/catalogue.j
 
 ## 在本机预览
 
-安装 Docker Compose 后，可以在本地启动公开版主页、静态博客和 AI Farm 演示。在线主页的账号和投稿服务不属于这套静态站点。
+要看完整公开版，用 Docker Compose 启动 Vue 首页、About、静态博客和 AI Farm 演示。在线主页的账号和投稿服务不属于这套静态站点。
 
 ```sh
 git clone https://github.com/dyxiguajun/XiGua.git
@@ -44,9 +44,9 @@ cd XiGua
 docker compose up -d --build --wait
 ```
 
-浏览器打开 <http://127.0.0.1:18880/>。修改首页或文章后，再运行上一条 Compose 命令更新预览。
+浏览器打开 <http://127.0.0.1:18880/>。也可以直接访问 `/About/`、`/blog/` 或 `/ai-farm/`。修改首页或文章后，再运行上一条 Compose 命令更新预览。
 
-只修改博客或试用生成器时，用 Python 3.11+ 启动带自动重建的预览。
+只修改文章或试用生成器时，在仓库根目录用 Python 3.11+ 启动自动重建。这个预览使用 Python 模板首页，不构建 Vue、About 或 AI Farm。
 
 ```sh
 python -m venv .venv
@@ -55,7 +55,7 @@ python -m pip install -e .
 xigua serve
 ```
 
-Windows 上用 `.venv\Scripts\activate` 激活环境。打开 <http://127.0.0.1:8000/>。要创建独立站点，可以运行 `xigua init my-site --title "我的站点"`。
+Windows PowerShell 上把激活命令换成 `.\.venv\Scripts\Activate.ps1`。打开 <http://127.0.0.1:8000/blog/> 预览文章。要创建独立站点，可以运行 `xigua init my-site --title "我的站点"`。
 
 ## 修改内容
 
@@ -63,14 +63,15 @@ Windows 上用 `.venv\Scripts\activate` 激活环境。打开 <http://127.0.0.1:
 | --- | --- |
 | 首页简介和引文 | [profile.json](homepage/src/assets/profile.json) |
 | 首页项目卡片和社交链接 | [siteLinks.json](homepage/src/assets/siteLinks.json) 和 [socialLinks.json](homepage/src/assets/socialLinks.json) |
-| 博客配置、个人资料和项目列表 | [xigua.toml](xigua.toml) |
+| About 和 AI Farm 演示 | [About/](homepage/public/About/) 和 [ai-farm/](homepage/public/ai-farm/) |
+| 博客配置、Python 模板首页的个人资料和项目列表 | [xigua.toml](xigua.toml) |
 | 文章 | [posts/](posts/) |
 
 运行 `xigua new "我的第一篇文章" --tags Python,笔记` 创建文章。可以在文章中填写摘要、标签和自定义 URL。`draft: true` 的文章会跳过默认构建。
 
 ## 构建与部署
 
-Vue 首页需要 Node.js 24。合并后的 `dist/` 可直接用于静态托管。
+按上文安装 Python 包，准备 Node.js 24，然后在仓库根目录执行（以下使用 POSIX shell）。先生成博客，再把 Vue 产物合并进 `dist/`，用 Vue 首页替换模板首页。
 
 ```sh
 xigua build
@@ -79,7 +80,9 @@ npm --prefix homepage run build
 cp -R homepage/dist/. dist/
 ```
 
-- GitHub Pages 通过仓库的 [Pages 工作流](.github/workflows/pages.yml)发布。使用自己的域名时，设置 `xigua.toml` 的 `site.url` 和首页构建时的 `VITE_SITE_URL`。
+合并后的 `dist/` 可直接用于静态托管。再次运行 `xigua build` 或 `xigua serve` 默认会清空输出目录；要保留完整站点，请在重建博客后重新合并 Vue 产物。
+
+- GitHub Pages：推送到 `main` 会触发 [Pages 工作流](.github/workflows/pages.yml)，只改文档也会触发。使用自己的域名时，设置 `xigua.toml` 的 `site.url` 和首页构建时的 `VITE_SITE_URL`。
 - NAS 通过 [Compose](compose.yaml)启动。部署自己的域名时，设置 Compose 的 `SITE_URL` 构建参数，并调整 [Nginx HTTPS 跳转目标](deploy/nginx.conf)。
 - 更多配置和命令见[使用手册](docs/README.md)，也可阅读[完整搭建教程](https://home.dyxiguajun.dpdns.org/blog/%E7%94%A8-xigua-%E6%90%AD%E4%B8%80%E4%B8%AA%E8%87%AA%E5%B7%B1%E7%9A%84%E4%B8%BB%E9%A1%B5%E5%92%8C%E5%8D%9A%E5%AE%A2/)。
 

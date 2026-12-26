@@ -1,8 +1,10 @@
 # XiGua 使用手册
 
-这份文档补充 README 里没有展开的细节：配置字段、构建行为、模板结构和常见问题。
+这份手册介绍 Python 静态站点生成器。`xigua init` 创建独立站点，不复制本仓库的 Vue 首页。要同时预览 Vue、About 和 AI Farm，见[完整站点预览](../README.md#在本机预览)。
 
 ## 安装
+
+需要 Python 3.11 或更新版本。以下命令使用 Bash。
 
 ```bash
 git clone https://github.com/dyxiguajun/XiGua.git
@@ -62,7 +64,7 @@ xigua init blog --title "我的站点" --force
 | `headline` | 简短的方向介绍，例如 `Python / Flutter / Arduino` |
 | `bio` | 简介，支持换行 |
 | `location` | 地点 |
-| `avatar` | 头像 URL；留空时显示站点标题首字 |
+| `avatar` | 头像 URL；头像和 `nameplate` 都留空时显示站点标题首字 |
 | `backdrop` | 首页背景图的站点相对路径，例如 `assets/home-oregon-coast.webp` |
 
 ### `[[links]]`
@@ -113,7 +115,7 @@ label = "关于"
 href = "about/"
 ```
 
-`href` 相对于站点根目录。`about/` 需要你自己在 `static/about/index.html` 里放页面。
+`href` 相对于站点根目录。独立站点可以在 `static/about/index.html` 放入上例的页面。本仓库的[关于页](../homepage/public/About/)由 Vue 构建复制，完整站点请用 `href = "About/"`，注意大写 `A`。
 
 ### `[content]` 和 `[build]`
 
@@ -126,7 +128,7 @@ static = "static" # 额外静态资源目录
 out = "dist"      # 输出目录
 ```
 
-路径相对于 `xigua.toml` 所在目录。
+路径相对于 `xigua.toml` 所在目录。生成器仅读取文章目录顶层的 `.md` 和 `.markdown` 文件，跳过以 `.` 或 `_` 开头的文件。
 
 ## 文章格式
 
@@ -177,7 +179,7 @@ Hello World     ->  blog/hello-world/
 
 ## 输出内容
 
-每次构建默认会清空输出目录，然后写入：
+`xigua build` 默认清空输出目录。以下是生成器的主要产物，不含额外复制的 Vue 首页：
 
 ```text
 dist/
@@ -191,7 +193,10 @@ dist/
 ├── .nojekyll
 ├── assets/
 │   ├── style.css
+│   ├── ui.css
 │   ├── app.js
+│   ├── xigua-art/
+│   ├── noto-sans-sc-v41/
 │   ├── pygments.css
 │   └── favicon.svg
 ├── blog/
@@ -223,9 +228,9 @@ xigua serve --no-watch
 
 - 对 `/blog/` 这类路径返回对应的 `index.html`；
 - 找不到页面时返回自定义 `404.html`；
-- 监听配置、文章、模板和内置静态文件，改动后自动重新构建。
+- 监听配置、文章、`static/`、模板和内置静态文件，改动后自动重新构建；不监听 `homepage/`。
 
-`serve` 会把 `site.url` 覆盖成 `http://localhost:<端口>`，避免本地预览时 canonical 指向线上地址。
+`serve` 用预览地址临时覆盖 `site.url`，默认是 `http://127.0.0.1:8000`。指定 `--host` 和 `--port` 后使用对应的地址和端口；监听 `0.0.0.0` 或 `::` 时，链接中的主机名改用 `localhost`。
 
 ## 构建时覆盖站点地址
 
@@ -254,7 +259,7 @@ curl -fsSL http://127.0.0.1:18880/api/wallpaper -o wallpaper.webp
 
 ### 添加或更换插画
 
-1. 在 [Openverse](https://api.openverse.org/v1/images/)、[Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Pepper%26Carrot) 或作者官网核对作者、内容、原始文件与再分发许可。不要直接把未经检查的外链放进页面。
+1. 可通过 [Openverse](https://api.openverse.org/v1/images/) 查找作品，再到原作页核对作者、原始文件和再分发许可。当前[客户端校验](../xigua/static/xigua-art/api.js)只接受 `work` 指向 `https://commons.wikimedia.org` 或 `https://krita.org` 的作品，许可须为 CC BY 4.0 或 CC BY-SA 4.0。
 2. 将图片转为 WebP。短边至少 1080 像素、长边至少 1920 像素。按照[清单](../xigua/static/xigua-art/catalogue.json)记录原作链接、来源 ID、原始与转码摘要、明暗、焦点、尺寸和署名。
 3. 同步 [Nginx](../deploy/nginx.conf) 的 `split_clients` 图名与权重。若调整作者或许可，更新署名页和项目说明。运行下面的检查，提交时附上作者与许可链接。
 
