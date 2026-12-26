@@ -17,10 +17,24 @@
 </p>
 
 <p align="center">
-  <a href="https://dyxiguajun.github.io/XiGua/blog/"><img src="docs/images/blog.webp" alt="XiGua 新闻与博客，显示插画背景、搜索、阅读设置和单列文章卡片" width="800"></a>
+  <a href="https://dyxiguajun.github.io/XiGua/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/images/home-dark.webp">
+      <img src="docs/images/home.webp" alt="XiGua 公开版首页：左侧是个人简介，右侧是本地时间、博客和项目入口" width="840">
+    </picture>
+  </a>
 </p>
 
-<p align="center"><sub>截图背景：<a href="https://commons.wikimedia.org/wiki/File:2023-03-30_Concept-art-for-a-fictive-video-game-Save-Point_by-David-Revoy.jpg">Save Point</a> · David Revoy · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>，经缩放、裁切和浅色叠加。</sub></p>
+<p align="center"><sub>公开版 Vue 首页 · <a href="docs/images/home.webp">浅色</a> / <a href="docs/images/home-dark.webp">深色</a> · <a href="https://dyxiguajun.github.io/XiGua/">打开演示</a></sub></p>
+
+<details>
+<summary>查看博客：按标签浏览、搜索文章和调整阅读设置</summary>
+
+<p align="center">
+  <a href="https://dyxiguajun.github.io/XiGua/blog/"><img src="docs/images/blog.webp" alt="公开版博客的阅读设置、标签、站内搜索、紧凑模式开关和两篇示例文章" width="800"></a>
+</p>
+
+</details>
 
 ## 关于项目
 
@@ -93,5 +107,6 @@ cp -R homepage/dist/. dist/
 改动前请读[贡献指南](CONTRIBUTING.md)。可以通过 [Issues](https://github.com/dyxiguajun/XiGua/issues) 提交复现步骤和浏览器版本。
 
 - 首页基于 [imsyy/home](https://github.com/imsyy/home)。[模板 MIT 许可](homepage/public/licenses/imsyy-home.txt) · [Pacifico 字体许可](homepage/public/licenses/pacifico.txt)
+- 截图壁纸均为 David Revoy 的作品（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，经裁切和调色）：浅色首页 [Autumn Run](https://commons.wikimedia.org/wiki/File:2020-09-06_Autumn-Run_by-David-Revoy.jpg)、深色首页 [Rain City](https://commons.wikimedia.org/wiki/File:2022-12-06_Rain-City_by-David-Revoy.jpg)、博客 [Save Point](https://commons.wikimedia.org/wiki/File:2023-03-30_Concept-art-for-a-fictive-video-game-Save-Point_by-David-Revoy.jpg)。
 - [Inter](xigua/static/xigua-art/Inter-OFL.txt) 用于拉丁字母和数字，[Noto Sans SC](xigua/static/noto-sans-sc-v41/OFL.txt) 按需载入中文分片。两者均按 SIL Open Font License 1.1 分发。
 - David Revoy 的插画采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，Tyson Tan 的 [Kiki 插画](https://krita.org/en/about/mascot/)采用 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。作品经缩放、WebP 转码与屏幕裁切，各自沿用原许可。[查看逐幅作品与来源](https://dyxiguajun.github.io/XiGua/assets/xigua-art/credits.html)。
