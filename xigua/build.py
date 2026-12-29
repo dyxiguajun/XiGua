@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import heapq
 import html
 import json
 import logging
@@ -103,16 +104,19 @@ def _tag_index(posts: list[Post]) -> tuple[list[dict[str, Any]], dict[str, str]]
     return tags, slug_by_name
 
 
-def _related(post: Post, posts: list[Post], limit: int = 3) -> list[Post]:
-    scored: list[tuple[int, int, Post]] = []
-    for other in posts:
-        if other.slug == post.slug:
-            continue
-        shared = len(set(post.tags) & set(other.tags))
-        if shared:
-            scored.append((shared, other.date.toordinal(), other))
-    scored.sort(key=lambda item: (-item[0], -item[1]))
-    return [item[2] for item in scored[:limit]]
+def _related(post: Post, by_tag: dict[str, list[Post]], order: dict[str, int], limit: int = 3) -> list[Post]:
+    # Tags are unique per post. Preserve input order when scores and dates tie.
+    scores: dict[str, int] = {}
+    candidates: dict[str, Post] = {}
+    for tag in post.tags:
+        for other in by_tag[tag]:
+            if other.slug != post.slug:
+                scores[other.slug] = scores.get(other.slug, 0) + 1
+                candidates[other.slug] = other
+    return heapq.nsmallest(
+        limit, candidates.values(),
+        key=lambda other: (-scores[other.slug], -other.date.toordinal(), order[other.slug]),
+    )
 
 
 def _jsonld_post(post: Post, config: SiteConfig, url: str) -> dict[str, Any]:
@@ -247,6 +251,8 @@ def build(
         logger.warning("没有设置 site.url，RSS 和 sitemap 里的链接会是相对路径。")
 
     tags, _ = _tag_index(posts)
+    by_tag = {tag["name"]: tag["posts"] for tag in tags}
+    post_order = {post.slug: index for index, post in enumerate(posts)}
     description = config.description or config.profile.bio
     pages = 0
 
@@ -296,7 +302,7 @@ def build(
             post=post,
             prev=prev_post,
             next=next_post,
-            related=_related(post, posts),
+            related=_related(post, by_tag, post_order),
             jsonld=_jsonld_post(post, config, renderer.abs(post.path)),
         )
         pages += 1
@@ -360,7 +366,7 @@ def build(
         }
         for post in posts
     ]
-    _write_text(out / "search-index.json", json.dumps(search_index, ensure_ascii=False, indent=2) + "\n")
+    _write_text(out / "search-index.json", json.dumps(search_index, ensure_ascii=False, separators=(",", ":")) + "\n")
 
     logger.info("已生成 %d 篇文章、%d 个标签、%d 个页面 -> %s", len(posts), len(tags), pages, out)
     return BuildResult(out_dir=out, posts=len(posts), tags=len(tags), pages=pages)
