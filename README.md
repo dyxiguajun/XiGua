@@ -1,10 +1,16 @@
+<p align="center">
+  <img src="static/assets/xigua-favicon.png" width="72" alt="XiGua 站点图标">
+</p>
+
 <h1 align="center">XiGua</h1>
 
 <p align="center">用 Vue 搭一个个人主页，用 Markdown 写博客。整站可以部署到 NAS 或 GitHub Pages。</p>
 
 <p align="center">
-  <a href="https://github.com/dyxiguajun/XiGua/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/dyxiguajun/XiGua/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="https://dyxiguajun.github.io/XiGua/"><img alt="GitHub Pages" src="https://github.com/dyxiguajun/XiGua/actions/workflows/pages.yml/badge.svg"></a>
+  <a href="homepage/src/App.vue"><img src="https://img.shields.io/badge/Vue%203-287954?style=flat&amp;logo=vuedotjs&amp;logoColor=white" alt="Vue 3"></a>
+  <a href="xigua/build.py"><img src="https://img.shields.io/badge/Python-306998?style=flat&amp;logo=python&amp;logoColor=white" alt="Python"></a>
+  <a href="xigua/rendering.py"><img src="https://img.shields.io/badge/Jinja-8B3443?style=flat&amp;logo=jinja&amp;logoColor=white" alt="Jinja"></a>
+  <a href="compose.yaml"><img src="https://img.shields.io/badge/Docker%20Compose-1269B2?style=flat&amp;logo=docker&amp;logoColor=white" alt="Docker Compose"></a>
 </p>
 
 <p align="center">
@@ -13,7 +19,8 @@
   <a href="https://dyxiguajun.github.io/XiGua/ai-farm/">AI Farm 演示</a> ·
   <a href="#在本机预览">快速上手</a> ·
   <a href="docs/README.md">使用手册</a> ·
-  <a href="CONTRIBUTING.md">参与贡献</a>
+  <a href="CONTRIBUTING.md">参与贡献</a> ·
+  <a href="#技术栈与源码">技术栈与源码</a>
 </p>
 
 <p align="center">
@@ -83,7 +90,20 @@ Windows PowerShell 上把激活命令换成 `.\.venv\Scripts\Activate.ps1`。打
 
 运行 `xigua new "我的第一篇文章" --tags Python,笔记` 创建文章。可以在文章中填写摘要、标签和自定义 URL。`draft: true` 的文章会跳过默认构建。
 
+## 技术栈与源码
+
+| 功能 | 实现 |
+| --- | --- |
+| 主页 | [Vue 3](homepage/src/App.vue) 组织卡片和页面交互，[Vite](homepage/vite.config.js) 构建前端。 |
+| 博客 | [Python 构建器](xigua/build.py) 从 Markdown 生成文章和索引，[Jinja 模板](xigua/templates/) 控制页面结构。 |
+| 部署 | [Docker Compose](compose.yaml) 启动站点，[Nginx](deploy/nginx.conf) 负责静态文件与请求路由。 |
+
 ## 构建与部署
+
+<p align="center">
+  <a href="https://github.com/dyxiguajun/XiGua/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/dyxiguajun/XiGua/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://dyxiguajun.github.io/XiGua/"><img alt="GitHub Pages" src="https://github.com/dyxiguajun/XiGua/actions/workflows/pages.yml/badge.svg"></a>
+</p>
 
 按上文安装 Python 包，准备 Node.js 24，然后在仓库根目录执行（以下使用 POSIX shell）。先生成博客，再把 Vue 产物合并进 `dist/`，用 Vue 首页替换模板首页。
 
