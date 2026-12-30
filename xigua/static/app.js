@@ -175,13 +175,14 @@
       items.forEach((item, index) => {
         const match = terms.every(term => corpus[index].includes(term));
         if (match) visible += 1;
-        item.hidden = !match;
-        item.inert = !match; // Never tab into a card while it is fading out.
+        if (item.hidden !== !match) item.hidden = !match;
+        if (item.inert !== !match) item.inert = !match; // Never tab into a card while it is fading out.
       });
-      empty.hidden = visible !== 0;
-      clear.hidden = !search.value;
-      if (hint) hint.hidden = !clear.hidden;
-      count.textContent = (query ? "本页匹配 " : "本页共 ") + visible + " 篇";
+      if (empty.hidden !== (visible !== 0)) empty.hidden = visible !== 0;
+      if (clear.hidden !== !search.value) clear.hidden = !search.value;
+      if (hint && hint.hidden === clear.hidden) hint.hidden = !clear.hidden;
+      const label = (query ? "本页匹配 " : "本页共 ") + visible + " 篇";
+      if (count.textContent !== label) count.textContent = label;
       if (!writeLocation || location.protocol === "file:") return;
       const url = new URL(location.href);
       if (query) url.searchParams.set("q", query);

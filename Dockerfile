@@ -25,8 +25,12 @@ COPY xigua/static/ /site/xigua/static/
 ARG SITE_URL
 RUN VITE_SITE_URL="$SITE_URL" npm run build
 
+# Overlay the Vue build before copying the static tree into the runtime image.
+# Shared fonts and art then occupy only one image layer. Homepage files win.
+FROM blog AS combined
+COPY --from=homepage /site/homepage/dist/ /site/dist/
+
 FROM nginxinc/nginx-unprivileged:stable-alpine
 
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=blog /site/dist/ /usr/share/nginx/html/
-COPY --from=homepage /site/homepage/dist/ /usr/share/nginx/html/
+COPY --from=combined /site/dist/ /usr/share/nginx/html/
